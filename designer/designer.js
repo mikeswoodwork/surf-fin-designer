@@ -255,8 +255,11 @@ function updateFinBase(){
   // displayed and generated values cannot diverge through outline sampling.
   const rootChord=Math.max(0,Number(state.base)||rootLength);
   const L=rootChord*1.20;
-  const center=(rootStart+rootEnd)/2+rootLength*(position-.5);
-  finBaseGroup.add(makeUsBoxBase(center-L/2,L));
+  // Default (50%) aligns the FRONT/leading end of the base with the
+  // leading edge of the fin root. The extra 20% therefore overhangs only
+  // toward the rear/right, matching the user's marked reference screenshot.
+  const baseStart=rootStart+rootLength*(position-.5);
+  finBaseGroup.add(makeUsBoxBase(baseStart,L));
  }else{finMesh.add(finBaseGroup);return;}
  const datum=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.2,12),new THREE.MeshBasicMaterial({color:0xffa45b}));
  datum.position.set((rootStart+rootEnd)/2,1.5,0);datum.userData.referenceOnly=true;finBaseGroup.add(datum);
