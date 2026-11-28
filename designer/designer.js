@@ -142,10 +142,15 @@ function roundedRectShape(length,width,radius){
  s.lineTo(0,r);s.quadraticCurveTo(0,0,r,0);return s;
 }
 function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel=.15){
- // x = chord, y = insertion depth, extrusion z = foil thickness.
- // Map to fin-local coordinates (x, thickness, span): (x,y,z)->(x,z,-y).
+ // FCS1 and US Box are side-profile bodies. In fin-local coordinates:
+ // profile X = root-chord direction, profile Y = span direction DOWN,
+ // extrusion Z = fin thickness. The fin root is exactly local span z=0.
+ // Rotating the extrusion maps profile Y to negative local Z; translate
+ // only across the foil thickness. Do NOT add a positive span offset here:
+ // that embeds the upper part of these bases inside the fin.
  const g=new THREE.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:bevel>0,bevelSegments:2,steps:1,bevelSize:bevel,bevelThickness:Math.min(.15,bevel),curveSegments:20});
- g.rotateX(-Math.PI/2);g.translate(0,-thickness/2,1.2);
+ g.rotateX(-Math.PI/2);
+ g.translate(0,-thickness/2,0);
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1}));
  m.position.set(xOffset,0,zOffset);return m;
 }
