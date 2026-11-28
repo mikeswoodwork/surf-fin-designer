@@ -67,7 +67,9 @@ $("base-position").addEventListener("input",e=>applyBasePosition(e.target.value)
 function applyBaseLateral(v){state.baseLateral=Math.max(-5,Math.min(5,Number(v)));$("base-lateral").value=state.baseLateral;$("base-lateral-value").value=state.baseLateral;$("base-lateral-out").textContent=(state.baseLateral>0?"+":"")+state.baseLateral.toFixed(1)+" mm";updateFinBase();}
 $("base-lateral").addEventListener("input",e=>applyBaseLateral(e.target.value));$("base-lateral").addEventListener("change",()=>update());$("base-lateral-value").addEventListener("input",e=>{if(e.target.value!=="")applyBaseLateral(e.target.value);});$("base-lateral-value").addEventListener("change",()=>update());
 $("base-position-toggle").addEventListener("click",()=>{$("base-position-controls").hidden=!$("base-position-controls").hidden;$("base-position-toggle").textContent=$("base-position-controls").hidden?"Position anpassen":"Position schließen";});
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab,.tab-panel").forEach(n=>n.classList.remove("active"));b.classList.add("active");$("panel-"+b.dataset.tab).classList.add("active");}));
+function applyViewLayout(tab){const grid=document.querySelector(".views-grid");if(!grid)return;grid.classList.remove("view-mode-shape","view-mode-profile");if(tab==="shape")grid.classList.add("view-mode-shape");else if(tab==="foil")grid.classList.add("view-mode-profile");if(renderer)requestAnimationFrame(resize);}
+applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape");
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab,.tab-panel").forEach(n=>n.classList.remove("active"));b.classList.add("active");$("panel-"+b.dataset.tab).classList.add("active");applyViewLayout(b.dataset.tab);}));
 let scene,camera,renderer,controls,finMesh,finBaseGroup,grid,viewMode="3d";
 state.basePosition=50;
 state.baseLateral=0;
@@ -459,7 +461,7 @@ async function importOutline(file){
 }
 function metrics(){const p=outline();let area=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];area+=a[0]*b[1]-b[0]*a[1];}area=Math.abs(area/2);$("read-area").textContent=Math.round(area)+" mm²";$("read-volume").textContent=Math.round(area*state.thickness*.52)+" mm³";}
 function pathFor(points,width,height,pad=12){const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),sx=(width-2*pad)/Math.max(1,maxX-minX),sy=(height-2*pad)/Math.max(1,maxY-minY),scale=Math.min(sx,sy),ox=(width-(maxX-minX)*scale)/2,oy=(height-(maxY-minY)*scale)/2;return points.map((p,i)=>(i?"L":"M")+(ox+(p[0]-minX)*scale).toFixed(2)+","+(height-oy-(p[1]-minY)*scale).toFixed(2)).join(" ")+" Z";}
-function frontMap(){const scale=140/Math.max(1,state.height),ox=160,baseY=155;return {toSvg:p=>[ox+p[0]*scale,baseY-p[1]*scale],toModel:p=>[(p[0]-ox)/scale,(baseY-p[1])/scale]};}
+function frontMap(){const scale=480/Math.max(1,state.height),ox=160,baseY=510;return {toSvg:p=>[ox+p[0]*scale,baseY-p[1]*scale],toModel:p=>[(p[0]-ox)/scale,(baseY-p[1])/scale]};}
 function foilMap(){return {toSvg:p=>[15+p[0]*290,55-p[1]*34],toModel:p=>[(p[0]-15)/290,(55-p[1])/34]};}
 function topFoilMap(){const scale=290/Math.max(1,state.base),scaleY=scale*(state.thickness*.5);return {toSvg:p=>[15+p[0]*290,85-p[1]*scaleY],toModel:p=>[(p[0]-15)/290,(85-p[1])/scaleY]};}
 function renderBezierHandles(svgId,groupId,tangentId,segs,map,selection,kind){
