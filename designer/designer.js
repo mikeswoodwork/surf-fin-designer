@@ -248,13 +248,13 @@ function updateFinBase(){
   finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
   finBaseGroup.add(makeFcsTab(center+centerSpacing/2-tabL/2,0));
  }else if(state.box==="usbox"){
-  // Base is 110% of the fin root chord. The screenshot shows local +X toward
-  // screen-right: align the base start with rootStart and let the extra 10%
-  // extend beyond rootEnd on the SCREEN-RIGHT side (user's arrow).
-  // basePosition remains an offset control around the default 50% position.
+  // Standard US-Box placement: 110% of root chord, centred on the root.
+  // This leaves a small overhang on BOTH sides, as shown in the user's
+  // approved reference screenshot. The position control shifts the whole
+  // base along the root while preserving the symmetric default at 50%.
   const L=rootLength*1.10;
-  const baseStart=rootStart+rootLength*(position-.5);
-  finBaseGroup.add(makeUsBoxBase(baseStart,L));
+  const center=(rootStart+rootEnd)/2+rootLength*(position-.5);
+  finBaseGroup.add(makeUsBoxBase(center-L/2,L));
  }else{finMesh.add(finBaseGroup);return;}
  const datum=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.2,12),new THREE.MeshBasicMaterial({color:0xffa45b}));
  datum.position.set((rootStart+rootEnd)/2,1.5,0);datum.userData.referenceOnly=true;finBaseGroup.add(datum);
