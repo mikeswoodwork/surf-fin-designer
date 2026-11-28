@@ -258,7 +258,10 @@ function updateFinBase(){
   // Default (50%) aligns the FRONT/leading end of the base with the
   // leading edge of the fin root. The extra 20% therefore overhangs only
   // toward the rear/right, matching the user's marked reference screenshot.
-  const baseStart=rootStart+rootLength*(position-.5);
+  // Invert the position mapping: values below 50% move the base toward
+  // screen-right in the standard side view. Default 40% therefore shifts
+  // the base right by 10% of the root chord.
+  const baseStart=rootStart+rootLength*(.5-position);
   finBaseGroup.add(makeUsBoxBase(baseStart,L));
  }else{finMesh.add(finBaseGroup);return;}
  const datum=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.2,12),new THREE.MeshBasicMaterial({color:0xffa45b}));
