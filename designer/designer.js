@@ -259,35 +259,35 @@ function updateFinBase(){
   finMesh.remove(finBaseGroup);
   finBaseGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});
  }
- // Critical: bases are children of the fin mesh. They inherit its exact
- // transform instead of reconstructing a parallel transform independently.
+ // All longitudinal placements are measured from the actual root-chord
+ // endpoints. The existing slider remains a fine adjustment around its
+ // default value (30%); no vertical/depth coordinates are changed here.
  finBaseGroup=new THREE.Group();
- const position=Math.max(0,Math.min(100,state.basePosition??30))/100;
+ const rawPosition=Math.max(0,Math.min(100,Number(state.basePosition??30)));
+ const adjustment=(rawPosition-30)/100;
  const root=outlineAt(0),rootStart=Math.min(...root),rootEnd=Math.max(...root);
- // finBaseGroup is a child of finMesh: coordinates are already in the
- // fin mesh local frame. Do not subtract the swept mesh bounding-box centre.
  const rootLength=rootEnd-rootStart;
  const rp=profile(.5,frontThicknessAt(0));
- // The fin surfaces are defined in the fin-local +Y direction.
- // The base is centred on the local foil mid-plane (not mirrored below it).
+ // Preserve the established vertical seating and lateral foil centring.
  finBaseGroup.position.set(0,(rp.top+rp.bottom)/2+Number(state.baseLateral||0),0);
  if(state.box==="futures"){
-  const L=113.5,center=rootStart+rootLength*position;
+  // Centre the full 113.5 mm base on the root chord by default.
+  // Slider adjustment translates it longitudinally only.
+  const L=113.5,center=(rootStart+rootEnd)/2+rootLength*adjustment;
   finBaseGroup.add(makeFuturesBase(center-L/2,state.setup==="thruster"&&state.finType==="side"));
  }else if(state.box==="fcs1"){
-  const tabL=20.5,centerSpacing=53,center=rootStart+rootLength*position;
+  // Centre the complete two-tab assembly (53 mm centre spacing) on the root.
+  // Slider adjustment translates both tabs together, without changing spacing.
+  const tabL=20.5,centerSpacing=53,center=(rootStart+rootEnd)/2+rootLength*adjustment;
   finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
   finBaseGroup.add(makeFcsTab(center+centerSpacing/2-tabL/2,0));
  }else if(state.box==="usbox"){
-  // Length is explicitly tied to the visible Root Chord control so the
-  // displayed and generated values cannot diverge through outline sampling.
+  // The US Box base starts flush with the leading/root-chord front edge.
+  // The existing slider is a longitudinal offset from that flush datum.
   const rootChord=Math.max(0,Number(state.base)||rootLength);
   const L=rootChord*1.20;
-  // Position has the same meaning as for Futures and FCS:
-  // it defines the BASE CENTRE as a percentage of the fin root chord.
-  // 50% is exactly centred; the default 40% places the base centre at 40%.
-  const center=rootStart+rootLength*position;
-  finBaseGroup.add(makeUsBoxBase(center-L/2,L));
+  const start=rootStart+rootLength*adjustment;
+  finBaseGroup.add(makeUsBoxBase(start,L));
  }else{finMesh.add(finBaseGroup);return;}
  const datum=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.2,12),new THREE.MeshBasicMaterial({color:0xffa45b}));
  datum.position.set((rootStart+rootEnd)/2,1.5,0);datum.userData.referenceOnly=true;finBaseGroup.add(datum);
