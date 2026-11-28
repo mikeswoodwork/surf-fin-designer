@@ -268,9 +268,11 @@ function updateFinBase(){
  // The base-position control is only a manual X adjustment around its neutral
  // default (30). No Y/Z position, profile height or extrusion thickness changes.
  const rootEdges=outlineAt(0);
- const leadingX=Math.min(rootEdges[0],rootEdges[1]);
- const trailingX=Math.max(rootEdges[0],rootEdges[1]);
- const rootChordX=trailingX-leadingX;
+ // outlineAt returns semantic order: [Leading Edge, Trailing Edge].
+ // Do not sort by numeric X: some fin templates have reversed X orientation.
+ const leadingX=rootEdges[0];
+ const trailingX=rootEdges[1];
+ const rootChordX=Math.abs(trailingX-leadingX);
  const sliderValue=Math.max(0,Math.min(100,Number(state.basePosition??30)));
  const xAdjustment=rootChordX*(sliderValue-30)/100;
 
