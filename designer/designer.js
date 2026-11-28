@@ -172,18 +172,19 @@ function makeFuturesFootprint(){
  return sh;
 }
 function makeFuturesBase(xOffset,reverseForSideFin=false){
- // The supplied 2D contour is a SIDE VIEW:
- // shape X = root chord, shape Y = fin span, extrusion = fin thickness.
- // Convert ExtrudeGeometry (x,y,z) to fin-local (x,y,z) as
- // (x,y,z) -> (x,-z,y), placing the 7 mm extrusion symmetrically
- // around the fin mid-plane and the 17.7 mm profile height along the span.
+ // Build in the FIN MESH LOCAL frame. The fin mesh itself is authored as
+ // (x=chord, y=foil thickness, z=span) and then rotated -90deg around X.
+ // Therefore the base's side profile must be mapped as:
+ // profile X -> chord X; profile Y -> negative span Z;
+ // extrusion Z -> foil-thickness Y.
  const shape=makeFuturesFootprint();
  const g=new THREE.ExtrudeGeometry(shape,{depth:7,bevelEnabled:false,steps:1,curveSegments:24});
- g.rotateX(Math.PI/2);
- g.translate(0,3.5,0);
- // In the approved side view the screw bore is at the REAR (x=0)
- // and the 90-degree locking notch is at the FRONT (x=113.5).
- // Fin-local chord direction is opposite to that drawing convention.
+ // (profile x,y,extrusion z) -> (chord x, thickness y, span z)
+ g.rotateX(-Math.PI/2);
+ g.translate(0,-3.5,0);
+ // Drawing: bore/rear at profile x=0, locking notch/front at x=113.5.
+ // Fin outline local chord runs opposite: rootStart is leading edge,
+ // rootEnd is trailing edge. Mirror the profile once for every setup.
  g.scale(-1,1,1);
  g.translate(113.5,0,0);
  g.computeVertexNormals();
