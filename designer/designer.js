@@ -259,14 +259,12 @@ function rootChordSemanticEdges(){
  if(shape.lead?.length&&shape.trail?.length){
   return {leading:shape.lead[0][0],trailing:shape.trail[0][0]};
  }
- // Built-in Blending Curves paths are stored as Bezier segments and their
- // intersection helper sorts X coordinates. That ordering is not semantic:
- // Fin 37 has its leading edge at the low-X end; Fin 7/15/25 at the high-X end.
+ // Built-in Blending Curves outlines use the same root-chord convention:
+ // the leading/front edge is the low-X endpoint and the trailing/rear edge
+ // is the high-X endpoint. Do not infer semantics from Bezier segment order:
+ // bezierHitsAt() sorts intersections by X.
  const edges=outlineAt(0).slice().sort((a,b)=>a-b);
- const leadingIsLowX=state.template==="fin37";
- return leadingIsLowX
-  ? {leading:edges[0],trailing:edges[edges.length-1]}
-  : {leading:edges[edges.length-1],trailing:edges[0]};
+ return {leading:edges[0],trailing:edges[edges.length-1]};
 }
 function updateFinBase(){
  if(!scene||!finMesh)return;
