@@ -142,12 +142,11 @@ function roundedRectShape(length,width,radius){
  s.lineTo(0,r);s.quadraticCurveTo(0,0,r,0);return s;
 }
 function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel=.15,profileHeight=0){
- // All fin-base profiles are authored with their ATTACHMENT EDGE at y=0.
- // After rotation, profile y maps to local -Z, so the base extends DOWN
- // from the fin root. Extrusion maps to local Y and is centred on the foil.
+ // Preserve the established FCS1 and US Box placement.
+ // Their profile datum is offset by profileHeight, as before ux-68.
  const g=new THREE.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:bevel>0,bevelSegments:2,steps:1,bevelSize:bevel,bevelThickness:Math.min(.15,bevel),curveSegments:20});
  g.rotateX(-Math.PI/2);
- g.translate(0,-thickness/2,0);
+ g.translate(0,-thickness/2,profileHeight);
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1}));
  m.position.set(xOffset,0,zOffset);return m;
 }
