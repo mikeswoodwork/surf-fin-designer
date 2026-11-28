@@ -253,6 +253,21 @@ function makeUsBoxBase(xOffset,targetLength){
 
  return makeFootprintMesh(base,9.2,xOffset,0,0,.08);
 }
+function rootChordSemanticEdges(){
+ const shape=getOutlinePoints();
+ // Imported outlines may already carry explicit semantic edge samples.
+ if(shape.lead?.length&&shape.trail?.length){
+  return {leading:shape.lead[0][0],trailing:shape.trail[0][0]};
+ }
+ // Built-in Blending Curves paths are stored as Bezier segments and their
+ // intersection helper sorts X coordinates. That ordering is not semantic:
+ // Fin 37 has its leading edge at the low-X end; Fin 7/15/25 at the high-X end.
+ const edges=outlineAt(0).slice().sort((a,b)=>a-b);
+ const leadingIsLowX=state.template==="fin37";
+ return leadingIsLowX
+  ? {leading:edges[0],trailing:edges[edges.length-1]}
+  : {leading:edges[edges.length-1],trailing:edges[0]};
+}
 function updateFinBase(){
  if(!scene||!finMesh)return;
  if(finBaseGroup){
@@ -267,11 +282,9 @@ function updateFinBase(){
  // Longitudinal datum: X runs from the fin's leading edge to its trailing edge.
  // The base-position control is only a manual X adjustment around its neutral
  // default (30). No Y/Z position, profile height or extrusion thickness changes.
- const rootEdges=outlineAt(0);
- // outlineAt returns semantic order: [Leading Edge, Trailing Edge].
- // Do not sort by numeric X: some fin templates have reversed X orientation.
- const leadingX=rootEdges[0];
- const trailingX=rootEdges[1];
+ const rootEdges=rootChordSemanticEdges();
+ const leadingX=rootEdges.leading;
+ const trailingX=rootEdges.trailing;
  const rootChordX=Math.abs(trailingX-leadingX);
  const sliderValue=Math.max(0,Math.min(100,Number(state.basePosition??30)));
  const xAdjustment=rootChordX*(sliderValue-30)/100;
