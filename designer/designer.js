@@ -182,11 +182,11 @@ function makeFcsTab(xOffset,depthCenter){
  const L=20.5,D=13.5,s=roundedRectShape(L,D,1.4);
  return makeFootprintMesh(s,7.7,xOffset,depthCenter-D/2,0,.12);
 }
-function makeUsBoxBase(xOffset){
- // User-requested working model length: 200 mm (not the 175 mm in the
- // source drawing). The full side profile is scaled in X only; heights,
+function makeUsBoxBase(xOffset,targetLength){
+ // Working model length is derived from the fin root chord (110%). The
+ // 175 mm source profile is scaled in X only; heights,
  // 9.2 mm extrusion thickness, apertures and Ø4.8 mm hole remain unchanged.
- const sourceLength=175,L=200,sx=x=>x*L/sourceLength,base=new THREE.Shape();
+ const sourceLength=175,L=targetLength,sx=x=>x*L/sourceLength,base=new THREE.Shape();
  base.moveTo(sx(0),0);
  base.lineTo(sx(175),0);
  base.bezierCurveTo(sx(175),7,sx(173),22,sx(168),24);
@@ -248,8 +248,10 @@ function updateFinBase(){
   finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
   finBaseGroup.add(makeFcsTab(center+centerSpacing/2-tabL/2,0));
  }else if(state.box==="usbox"){
-  const L=200,center=rootStart+rootLength*position;
-  finBaseGroup.add(makeUsBoxBase(center-L/2));
+  // Slight overhang beyond the fin root, matching the reference fin photo.
+  // Length follows the current root chord instead of being fixed in mm.
+  const L=rootLength*1.10,center=rootStart+rootLength*position;
+  finBaseGroup.add(makeUsBoxBase(center-L/2,L));
  }else{finMesh.add(finBaseGroup);return;}
  const datum=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.2,12),new THREE.MeshBasicMaterial({color:0xffa45b}));
  datum.position.set((rootStart+rootEnd)/2,1.5,0);datum.userData.referenceOnly=true;finBaseGroup.add(datum);
