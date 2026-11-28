@@ -150,31 +150,30 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Plan-view contour traced from the user's supplied yellow-highlighted Futures base.
- // Overall envelope: 113.5 x 17.7 mm. Small locking relief at the left,
- // asymmetrical angled relief at the right. Local contour details remain
- // approximate until checked against the physical fin/base.
- const L=113.5,W=17.7,sh=new THREE.Shape();
+ // Confirmed MALE Futures fin-base SIDE PROFILE (not plan view).
+ // X runs from REAR (left, open screw slot) to FRONT (right, 90-degree lock).
+ // Profile envelope: 113.5 mm length x 17.7 mm height.
+ // The 2D profile is extruded 7 mm perpendicular to the side-view plane.
+ const L=113.5,H=17.7,sh=new THREE.Shape();
  sh.moveTo(0,0);
- sh.lineTo(L-3.8,0);
- sh.lineTo(L-3.8,2.1);
- sh.lineTo(L,5.0);
- sh.lineTo(L,12.2);
- sh.lineTo(L-5.5,17.7);
- sh.lineTo(0,17.7);
- // Left-side retaining notch, dimensioned 3.3 mm from the left datum.
- sh.lineTo(0,10.0);
- sh.lineTo(3.3,10.0);
- sh.quadraticCurveTo(5.0,8.85,5.0,7.7);
- sh.quadraticCurveTo(5.0,6.5,3.3,5.4);
- sh.lineTo(0,5.4);
+ sh.lineTo(L,0);
+ // Front/right locking geometry, traced from the user's approved correction.
+ sh.lineTo(113.5,5.5);
+ sh.lineTo(110.0,8.5);
+ sh.lineTo(113.5,12.0);
+ sh.lineTo(111.4,H); // lower edge shortened by 2.1 mm
+ sh.lineTo(0,H);
+ // Rear/left open-ended screw slot: 3.3 mm entry, Ø4.4 mm rounded end.
+ sh.lineTo(0,8.6);
+ sh.lineTo(3.3,8.6);
+ sh.bezierCurveTo(4.515,8.6,4.515,4.2,3.3,4.2);
+ sh.lineTo(0,4.2);
  sh.closePath();
  return sh;
 }
 function makeFuturesBase(xOffset){
- // Single full-length male tongue. 7.7 mm is the current extrusion thickness;
- // verify against the actual Futures box before manufacturing.
- return makeFootprintMesh(makeFuturesFootprint(),7.7,xOffset,0,0,.12);
+ // 7 mm thickness extruded perpendicular to the confirmed 2D side profile.
+ return makeFootprintMesh(makeFuturesFootprint(),7,xOffset,0,0,.06);
 }
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE: 20.5 mm along the fin root chord and
