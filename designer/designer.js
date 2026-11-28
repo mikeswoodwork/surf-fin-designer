@@ -142,12 +142,12 @@ function roundedRectShape(length,width,radius){
  s.lineTo(0,r);s.quadraticCurveTo(0,0,r,0);return s;
 }
 function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel=.15,profileHeight=0){
- // Side profile is attached by its UPPER edge to the fin root (local span z=0).
- // Profile y=profileHeight maps to z=0; its lower edge extends into -z.
- // Extrusion is centred on the fin mid-thickness: y = +/- thickness/2.
+ // All fin-base profiles are authored with their ATTACHMENT EDGE at y=0.
+ // After rotation, profile y maps to local -Z, so the base extends DOWN
+ // from the fin root. Extrusion maps to local Y and is centred on the foil.
  const g=new THREE.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:bevel>0,bevelSegments:2,steps:1,bevelSize:bevel,bevelThickness:Math.min(.15,bevel),curveSegments:20});
  g.rotateX(-Math.PI/2);
- g.translate(0,-thickness/2,profileHeight);
+ g.translate(0,-thickness/2,0);
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1}));
  m.position.set(xOffset,0,zOffset);return m;
 }
@@ -183,7 +183,7 @@ function makeFuturesBase(xOffset,reverseForSideFin=false){
  const g=new THREE.ExtrudeGeometry(shape,{depth:7,bevelEnabled:false,steps:1,curveSegments:24});
  // (profile x,y,extrusion z) -> (chord x, thickness y, span z)
  g.rotateX(-Math.PI/2);
- g.translate(0,-3.5,17.7);
+ g.translate(0,-3.5,0);
  // Drawing: bore/rear at profile x=0, locking notch/front at x=113.5.
  // Fin outline local chord runs opposite: rootStart is leading edge,
  // rootEnd is trailing edge. Mirror the profile once for every setup.
