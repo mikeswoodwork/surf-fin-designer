@@ -56,7 +56,7 @@ $("finType").addEventListener("change",e=>{
  const restored=restoreDesign(state.setup,next);
  state.finType=next;state.foilType=next==="center"?"symmetric":"flat";
  if(!restored)state.template="fin37";
- restoreControlsFromState();enforceSetupRules();update();
+ restoreControlsFromState();enforceSetupRules();update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
 });
 $("template").addEventListener("change",e=>{if(state.setup!=="single"||!["fin7","fin15"].includes(e.target.value)){enforceSetupRules();restoreControlsFromState();return;}state.template=e.target.value;importedOutline=null;importedAspect=1;outlinePoints=null;$("outline-status").textContent="Blending-Curves-inspirierte Startkontur";templateValues();update();});
 $("foilType").addEventListener("change",e=>{state.foilType=e.target.value;update();});
