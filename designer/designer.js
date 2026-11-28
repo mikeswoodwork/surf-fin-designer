@@ -177,15 +177,18 @@ function makeFuturesBase(xOffset){
  return makeFootprintMesh(makeFuturesFootprint(),7.7,xOffset,0,0,.12);
 }
 function makeFcsTab(xOffset,depthCenter){
- // Accepted first-pass FCS I tab model: 20.5 x 13.5 mm plan envelope,
- // two tab centres 53 mm apart. 7.7 mm extrusion thickness remains provisional.
- const L=20.5,D=13.5,s=roundedRectShape(L,D,1.4);
- return makeFootprintMesh(s,7.7,xOffset,depthCenter-D/2,0,.12);
+ // FCS I male tab SIDE PROFILE: 20.5 mm along the fin root chord and
+ // 13.5 mm down into the plug. Extrude 7.7 mm across fin thickness.
+ // makeFootprintMesh maps profile (x,height) into fin-local (x,0,-height)
+ // and the extrusion into fin-local Y, i.e. the intended side-view orientation.
+ const profileLength=20.5,insertDepth=13.5,tabThickness=7.7;
+ const sideProfile=roundedRectShape(profileLength,insertDepth,1.4);
+ return makeFootprintMesh(sideProfile,tabThickness,xOffset,depthCenter-insertDepth/2,0,.12);
 }
 function makeUsBoxBase(xOffset,targetLength){
- // Working model length is derived from the fin root chord (110%). The
- // 175 mm source profile is scaled in X only; heights,
- // 9.2 mm extrusion thickness, apertures and Ø4.8 mm hole remain unchanged.
+ // The target length is passed explicitly as 120% of the visible Root Chord
+ // control (state.base). Only the longitudinal X coordinates are scaled;
+ // side-profile height, 9.2 mm extrusion thickness and hole diameter remain fixed.
  const sourceLength=175,L=targetLength,sx=x=>x*L/sourceLength,base=new THREE.Shape();
  base.moveTo(sx(0),0);
  base.lineTo(sx(175),0);
@@ -248,9 +251,10 @@ function updateFinBase(){
   finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
   finBaseGroup.add(makeFcsTab(center+centerSpacing/2-tabL/2,0));
  }else if(state.box==="usbox"){
-  // Standard US-Box placement: 120% of root chord. Keep the current
-  // default placement; only increase the base length as requested.
-  const L=rootLength*1.20;
+  // Length is explicitly tied to the visible Root Chord control so the
+  // displayed and generated values cannot diverge through outline sampling.
+  const rootChord=Math.max(0,Number(state.base)||rootLength);
+  const L=rootChord*1.20;
   const center=(rootStart+rootEnd)/2+rootLength*(position-.5);
   finBaseGroup.add(makeUsBoxBase(center-L/2,L));
  }else{finMesh.add(finBaseGroup);return;}
