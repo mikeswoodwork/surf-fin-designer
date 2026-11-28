@@ -172,18 +172,20 @@ function makeFuturesFootprint(){
  return sh;
 }
 function makeFuturesBase(xOffset,reverseForSideFin=false){
- // Approved 2D side profile, extruded 7 mm across the fin thickness.
- // Keel/center fin: reverse chord axis. Thruster side fins: use the
- // opposite local chord direction so the lock remains at the leading edge.
+ // The supplied 2D contour is a SIDE VIEW:
+ // shape X = root chord, shape Y = fin span, extrusion = fin thickness.
+ // Convert ExtrudeGeometry (x,y,z) to fin-local (x,y,z) as
+ // (x,y,z) -> (x,-z,y), placing the 7 mm extrusion symmetrically
+ // around the fin mid-plane and the 17.7 mm profile height along the span.
  const shape=makeFuturesFootprint();
  const g=new THREE.ExtrudeGeometry(shape,{depth:7,bevelEnabled:false,steps:1,curveSegments:24});
- if(reverseForSideFin){
-  g.scale(1,-1,1);
-  g.translate(0,0,-3.5);
- }else{
-  g.scale(-1,-1,1);
-  g.translate(113.5,0,-3.5);
- }
+ g.rotateX(Math.PI/2);
+ g.translate(0,3.5,0);
+ // In the approved side view the screw bore is at the REAR (x=0)
+ // and the 90-degree locking notch is at the FRONT (x=113.5).
+ // Fin-local chord direction is opposite to that drawing convention.
+ g.scale(-1,1,1);
+ g.translate(113.5,0,0);
  g.computeVertexNormals();
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1}));
  m.position.set(xOffset,0,0);
