@@ -248,11 +248,9 @@ function updateFinBase(){
   finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
   finBaseGroup.add(makeFcsTab(center+centerSpacing/2-tabL/2,0));
  }else if(state.box==="usbox"){
-  // Standard US-Box placement: 110% of root chord, centred on the root.
-  // This leaves a small overhang on BOTH sides, as shown in the user's
-  // approved reference screenshot. The position control shifts the whole
-  // base along the root while preserving the symmetric default at 50%.
-  const L=rootLength*1.10;
+  // Standard US-Box placement: 120% of root chord. Keep the current
+  // default placement; only increase the base length as requested.
+  const L=rootLength*1.20;
   const center=(rootStart+rootEnd)/2+rootLength*(position-.5);
   finBaseGroup.add(makeUsBoxBase(center-L/2,L));
  }else{finMesh.add(finBaseGroup);return;}
