@@ -248,12 +248,12 @@ function updateFinBase(){
   finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
   finBaseGroup.add(makeFcsTab(center+centerSpacing/2-tabL/2,0));
  }else if(state.box==="usbox"){
-  // Base is 110% of the fin root chord. Align its leading/start edge with
-  // the fin root start; the extra 10% projects beyond the opposite end,
-  // matching the asymmetric overhang visible in the reference fin photo.
+  // Base is 110% of the fin root chord. In the current 3D camera/orientation,
+  // increasing local X projects to screen-left. Start 10% before rootStart so
+  // the extra length projects beyond the SCREEN-RIGHT end (the user's arrow).
   // basePosition remains an offset control around the default 50% position.
   const L=rootLength*1.10;
-  const baseStart=rootStart+rootLength*(position-.5);
+  const baseStart=rootStart-rootLength*.10+rootLength*(position-.5);
   finBaseGroup.add(makeUsBoxBase(baseStart,L));
  }else{finMesh.add(finBaseGroup);return;}
  const datum=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.2,12),new THREE.MeshBasicMaterial({color:0xffa45b}));
