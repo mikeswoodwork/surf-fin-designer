@@ -150,44 +150,43 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Generic full-length single Futures-style tongue. The envelope is a working
- // model, not a manufacturer tolerance drawing or a verified locking profile.
- const L=113.5,D=17.7,r=2.2,s=new THREE.Shape();
- s.moveTo(r,0);s.lineTo(L-5,0);s.quadraticCurveTo(L,0,L,D/2);
- s.quadraticCurveTo(L,D,L-5,D);s.lineTo(r,D);
- s.quadraticCurveTo(0,D,r,D-r);s.lineTo(r,r);
- s.quadraticCurveTo(0,0,r,0);s.closePath();
- return s;
+ // Plan-view contour traced from the user's supplied yellow-highlighted Futures base.
+ // Overall envelope: 113.5 x 17.7 mm. Small locking relief at the left,
+ // asymmetrical angled relief at the right. Local contour details remain
+ // approximate until checked against the physical fin/base.
+ const L=113.5,W=17.7,sh=new THREE.Shape();
+ sh.moveTo(0,0);
+ sh.lineTo(L-3.8,0);
+ sh.lineTo(L-3.8,2.1);
+ sh.lineTo(L,5.0);
+ sh.lineTo(L,12.2);
+ sh.lineTo(L-5.5,17.7);
+ sh.lineTo(0,17.7);
+ // Left-side retaining notch, dimensioned 3.3 mm from the left datum.
+ sh.lineTo(0,10.0);
+ sh.lineTo(3.3,10.0);
+ sh.quadraticCurveTo(5.0,8.85,5.0,7.7);
+ sh.quadraticCurveTo(5.0,6.5,3.3,5.4);
+ sh.lineTo(0,5.4);
+ sh.closePath();
+ return sh;
 }
 function makeFuturesBase(xOffset){
- // One full-length single tab; the rear relief is part of the same solid.
+ // Single full-length male tongue. 7.7 mm is the current extrusion thickness;
+ // verify against the actual Futures box before manufacturing.
  return makeFootprintMesh(makeFuturesFootprint(),7.7,xOffset,0,0,.12);
 }
 function makeFcsTab(xOffset,depthCenter){
- const L=19,D=10.8,s=roundedRectShape(L,D,1.8);
+ // Accepted first-pass FCS I tab model: 20.5 x 13.5 mm plan envelope,
+ // two tab centres 53 mm apart. 7.7 mm extrusion thickness remains provisional.
+ const L=20.5,D=13.5,s=roundedRectShape(L,D,1.4);
  return makeFootprintMesh(s,7.7,xOffset,depthCenter-D/2,0,.12);
 }
 function makeUsBoxBase(xOffset){
- // Bahne US surf box: dimensions transcribed from the user's 1:1 drawing.
- // 175 mm is the complete box length, not the removable fin tongue.
- // Section A-A defines 96.5 mm engagement span, 16.4 mm section depth,
- // 60 degree lead-in ramp and a 35 mm rear end zone. Top view gives 9.2 mm
- // width; the 9 mm dimension is the front end land. 24 mm is the complete
- // box envelope height. Screw and retaining pin are intentionally omitted.
- const L=96.5,W=9.2,D=16.4,lead=9.0,rear=35.0;
- const s=new THREE.Shape(),rampRun=D/Math.tan(Math.PI/3),rearStart=L-rear;
- // Male insert profile derived as the complementary engagement tongue.
- // Keep the 60° entry ramp and 35 mm terminal seating section distinct.
- s.moveTo(0,0);
- s.lineTo(lead,0);
- s.lineTo(lead+rampRun,D);
- s.lineTo(rearStart,D);
- s.lineTo(rearStart,D-2.4);
- s.lineTo(L-5,D-2.4);
- s.lineTo(L,D-5.0);
- s.lineTo(L,0);
- s.closePath();
- return makeFootprintMesh(s,W,xOffset,0,0,0);
+ // Intentionally disabled: the supplied drawing describes the FEMALE box,
+ // not the male fin tongue. Its cavity cannot be converted into an exact
+ // male outline without the actual fin-foot drawing or a physical measurement.
+ return null;
 }
 function updateFinBase(){
  if(!scene||!finMesh)return;
@@ -211,13 +210,12 @@ function updateFinBase(){
   const L=113.5,center=rootStart+rootLength*position;
   finBaseGroup.add(makeFuturesBase(center-L/2));
  }else if(state.box==="fcs1"){
-  const tabL=19,spacing=34,center=rootStart+rootLength*position;
-  finBaseGroup.add(makeFcsTab(center-spacing/2-tabL/2,0));
-  finBaseGroup.add(makeFcsTab(center+spacing/2-tabL/2,0));
+  const tabL=20.5,centerSpacing=53,center=rootStart+rootLength*position;
+  finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
+  finBaseGroup.add(makeFcsTab(center+centerSpacing/2-tabL/2,0));
  }else if(state.box==="usbox"){
-  const L=96.5;
-  const center=rootStart+rootLength*position;
-  finBaseGroup.add(makeUsBoxBase(center-L/2));
+  // No male US-Box foot is shown until its own outline is supplied/verified.
+  finMesh.add(finBaseGroup);return;
  }else{finMesh.add(finBaseGroup);return;}
  const datum=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.2,12),new THREE.MeshBasicMaterial({color:0xffa45b}));
  datum.position.set((rootStart+rootEnd)/2,1.5,0);datum.userData.referenceOnly=true;finBaseGroup.add(datum);
