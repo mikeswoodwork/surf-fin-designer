@@ -35,7 +35,7 @@ function restoreControlsFromState(){$("finType").value=state.finType;$("setup").
 const definitions=[["height","Height",60,300,1],["base","Root chord",55,240,1],["tip","Tip chord",0,110,1],["sweep","Sweep / Rake",0,100,1],["thickness","Max. thickness",3,18,.5],["cant","Cant angle",-5,15,.5]];
 const foilDefs=[["concavity","Innenkonkavität",0,3,.1]];
 function buildControls(){ $("shape-controls").innerHTML=definitions.slice(0,4).map(field).join("");$("foil-controls").innerHTML=definitions.slice(4).map(field).join("")+foilDefs.map(field).join("");bindRanges(); }
-function field([id,label,min,max,step]){return `<div class="range-field"><div><label for="${id}">${label}</label><output id="${id}-out"></output></div><div class="range-input-row"><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${state[id]??0}"><input class="value-input" type="number" id="${id}-value" min="${min}" max="${max}" step="${step}" value="${state[id]??0}" aria-label="${label} als Zahlenwert"></div></div>`;}
+function field([id,label,min,max,step]){return `<div class="range-field"><div><label for="${id}">${label}</label><output id="${id}-out"></output></div><div class="range-input-row"><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${fmtNum(state[id]??0)}"><input class="value-input" type="number" id="${id}-value" min="${min}" max="${max}" step="${step}" value="${state[id]??0}" aria-label="${label} als Zahlenwert"></div></div>`;}
 let controlFrame=0;
 function applyControlValue(id,value){
  const def=[...definitions,...foilDefs].find(d=>d[0]===id);if(!def)return;
