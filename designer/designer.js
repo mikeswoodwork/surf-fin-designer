@@ -141,12 +141,11 @@ function roundedRectShape(length,width,radius){
  s.lineTo(r,width);s.quadraticCurveTo(0,width,0,width-r);
  s.lineTo(0,r);s.quadraticCurveTo(0,0,r,0);return s;
 }
-function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel=.15,profileHeight=0){
- // Preserve the established FCS1 and US Box placement.
- // Their profile datum is offset by profileHeight, as before ux-68.
+function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel=.15){
+ // x = chord, y = insertion depth, extrusion z = foil thickness.
+ // Map to fin-local coordinates (x, thickness, span): (x,y,z)->(x,z,-y).
  const g=new THREE.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:bevel>0,bevelSegments:2,steps:1,bevelSize:bevel,bevelThickness:Math.min(.15,bevel),curveSegments:20});
- g.rotateX(-Math.PI/2);
- g.translate(0,-thickness/2,profileHeight);
+ g.rotateX(-Math.PI/2);g.translate(0,-thickness/2,1.2);
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1}));
  m.position.set(xOffset,0,zOffset);return m;
 }
@@ -200,7 +199,7 @@ function makeFcsTab(xOffset,depthCenter){
  // and the extrusion into fin-local Y, i.e. the intended side-view orientation.
  const profileLength=20.5,insertDepth=13.5,tabThickness=7.7;
  const sideProfile=roundedRectShape(profileLength,insertDepth,1.4);
- return makeFootprintMesh(sideProfile,tabThickness,xOffset,depthCenter-insertDepth/2,0,.12,insertDepth);
+ return makeFootprintMesh(sideProfile,tabThickness,xOffset,depthCenter-insertDepth/2,0,.12);
 }
 function makeUsBoxBase(xOffset,targetLength){
  // The target length is passed explicitly as 120% of the visible Root Chord
@@ -240,7 +239,7 @@ function makeUsBoxBase(xOffset,targetLength){
  screwHole.absarc(sx(168),13,2.4,0,Math.PI*2,true);
  base.holes.push(screwHole);
 
- return makeFootprintMesh(base,9.2,xOffset,0,0,.08,24);
+ return makeFootprintMesh(base,9.2,xOffset,0,0,.08);
 }
 function updateFinBase(){
  if(!scene||!finMesh)return;
