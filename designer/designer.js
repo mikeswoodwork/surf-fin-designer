@@ -172,8 +172,25 @@ function makeFuturesFootprint(){
  return sh;
 }
 function makeFuturesBase(xOffset){
- // 7 mm thickness extruded perpendicular to the confirmed 2D side profile.
- return makeFootprintMesh(makeFuturesFootprint(),7,xOffset,0,0,.06);
+ // The approved 2D drawing is the SIDE VIEW:
+ // profile X = chord, profile Y = insertion depth into the board.
+ // Extrusion depth = 7 mm across fin thickness (fin-local Z).
+ // Mirror X so the FRONT locking notch is at the fin leading-edge side;
+ // the REAR screw slot remains at the trailing-edge side.
+ const shape=makeFuturesFootprint();
+ const g=new THREE.ExtrudeGeometry(shape,{
+  depth:7,bevelEnabled:false,steps:1,curveSegments:24
+ });
+ // Three.js extrusion is +Z. Map profile Y to fin-local -Y,
+ // reverse chord direction, and centre the 7 mm thickness on Z=0.
+ g.scale(-1,-1,1);
+ g.translate(113.5,-0,-3.5);
+ g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({
+  color:0x9cabb0,roughness:.3,metalness:.1
+ }));
+ m.position.set(xOffset,0,0);
+ return m;
 }
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE: 20.5 mm along the fin root chord and
