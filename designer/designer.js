@@ -257,40 +257,54 @@ function updateFinBase(){
  if(!scene||!finMesh)return;
  if(finBaseGroup){
   finMesh.remove(finBaseGroup);
-  finBaseGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});
+  finBaseGroup.traverse(o=>{
+   if(o.geometry)o.geometry.dispose();
+   if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}
+  });
  }
- // All longitudinal placements are measured from the actual root-chord
- // endpoints. The existing slider remains a fine adjustment around its
- // default value (30%); no vertical/depth coordinates are changed here.
  finBaseGroup=new THREE.Group();
- const rawPosition=Math.max(0,Math.min(100,Number(state.basePosition??30)));
- const adjustment=(rawPosition-30)/100;
- const root=outlineAt(0),rootStart=Math.min(...root),rootEnd=Math.max(...root);
- const rootLength=rootEnd-rootStart;
+
+ // Longitudinal datum: X runs from the fin's leading edge to its trailing edge.
+ // The base-position control is only a manual X adjustment around its neutral
+ // default (30). No Y/Z position, profile height or extrusion thickness changes.
+ const rootEdges=outlineAt(0);
+ const leadingX=Math.min(rootEdges[0],rootEdges[1]);
+ const trailingX=Math.max(rootEdges[0],rootEdges[1]);
+ const rootChordX=trailingX-leadingX;
+ const sliderValue=Math.max(0,Math.min(100,Number(state.basePosition??30)));
+ const xAdjustment=rootChordX*(sliderValue-30)/100;
+
+ // Preserve the existing vertical and lateral seating exactly.
  const rp=profile(.5,frontThicknessAt(0));
- // Preserve the established vertical seating and lateral foil centring.
  finBaseGroup.position.set(0,(rp.top+rp.bottom)/2+Number(state.baseLateral||0),0);
+
  if(state.box==="futures"){
-  // Centre the full 113.5 mm base on the root chord by default.
-  // Slider adjustment translates it longitudinally only.
-  const L=113.5,center=(rootStart+rootEnd)/2+rootLength*adjustment;
-  finBaseGroup.add(makeFuturesBase(center-L/2,state.setup==="thruster"&&state.finType==="side"));
+  // Centre the complete 113.5 mm male base on the root-chord midpoint.
+  const baseLength=113.5;
+  const rootMidX=(leadingX+trailingX)/2;
+  finBaseGroup.add(makeFuturesBase(rootMidX-baseLength/2+xAdjustment,state.setup==="thruster"&&state.finType==="side"));
  }else if(state.box==="fcs1"){
-  // Centre the complete two-tab assembly (53 mm centre spacing) on the root.
-  // Slider adjustment translates both tabs together, without changing spacing.
-  const tabL=20.5,centerSpacing=53,center=(rootStart+rootEnd)/2+rootLength*adjustment;
-  finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
-  finBaseGroup.add(makeFcsTab(center+centerSpacing/2-tabL/2,0));
+  // Centre the complete two-tab assembly (20.5 mm tabs, 53 mm centre spacing).
+  const tabLength=20.5,tabCenterSpacing=53;
+  const assemblyLength=tabCenterSpacing+tabLength;
+  const rootMidX=(leadingX+trailingX)/2;
+  const assemblyStart=rootMidX-assemblyLength/2+xAdjustment;
+  finBaseGroup.add(makeFcsTab(assemblyStart,0));
+  finBaseGroup.add(makeFcsTab(assemblyStart+tabCenterSpacing,0));
  }else if(state.box==="usbox"){
-  // The US Box base starts flush with the leading/root-chord front edge.
-  // The existing slider is a longitudinal offset from that flush datum.
-  const rootChord=Math.max(0,Number(state.base)||rootLength);
-  const L=rootChord*1.20;
-  const start=rootStart+rootLength*adjustment;
-  finBaseGroup.add(makeUsBoxBase(start,L));
- }else{finMesh.add(finBaseGroup);return;}
+  // Align the front/start end of the male US Box base exactly with the fin's
+  // leading edge. The base length remains 120% of the current root chord.
+  const baseLength=Math.max(0,Number(state.base)||rootChordX)*1.20;
+  finBaseGroup.add(makeUsBoxBase(leadingX+xAdjustment,baseLength));
+ }else{
+  finMesh.add(finBaseGroup);
+  return;
+ }
+
  const datum=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.2,12),new THREE.MeshBasicMaterial({color:0xffa45b}));
- datum.position.set((rootStart+rootEnd)/2,1.5,0);datum.userData.referenceOnly=true;finBaseGroup.add(datum);
+ datum.position.set((leadingX+trailingX)/2,1.5,0);
+ datum.userData.referenceOnly=true;
+ finBaseGroup.add(datum);
  finMesh.add(finBaseGroup);
 }
 // Exact cubic Bezier segments extracted from the supplied Blending Curves PDFs.
