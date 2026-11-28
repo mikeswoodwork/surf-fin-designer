@@ -183,10 +183,52 @@ function makeFcsTab(xOffset,depthCenter){
  return makeFootprintMesh(s,7.7,xOffset,depthCenter-D/2,0,.12);
 }
 function makeUsBoxBase(xOffset){
- // Intentionally disabled: the supplied drawing describes the FEMALE box,
- // not the male fin tongue. Its cavity cannot be converted into an exact
- // male outline without the actual fin-foot drawing or a physical measurement.
- return null;
+ // Male US-Box fin base reconstructed from the user's V3 FRONT/SIDE profile.
+ // The 2D profile is the SIDE VIEW: 175 mm length x 24 mm total height.
+ // It is extruded across the fin thickness by 9.2 mm.
+ // Coordinate mapping in makeFootprintMesh places profile height down into
+ // negative fin-local Z and the 9.2 mm extrusion along fin-local Y.
+ const L=175,H=24,base=new THREE.Shape();
+ base.moveTo(0,0);
+ base.lineTo(L,0);
+ // Rounded right-hand end down to the full 24 mm lower edge.
+ base.bezierCurveTo(175,7,173,22,168,24);
+ base.lineTo(58,24);
+ // Curved transition from the deep central underside to the 13 mm left land.
+ base.bezierCurveTo(49,24,47,13,39,13);
+ base.lineTo(0,13);
+ base.closePath();
+
+ // Two through-openings visible in the supplied side-view drawing.
+ // Their outlines are traced from the image; no separate opening dimensions
+ // were supplied, so their exact radii/positions remain adjustable later.
+ const leftOpening=new THREE.Path();
+ leftOpening.moveTo(49,5.3);
+ leftOpening.lineTo(60,5.3);
+ leftOpening.bezierCurveTo(63,5.3,64,7.3,62,9.2);
+ leftOpening.lineTo(58,13.2);
+ leftOpening.bezierCurveTo(56,15,54,14.8,52,12.4);
+ leftOpening.lineTo(47,7.7);
+ leftOpening.bezierCurveTo(46,6.2,47,5.3,49,5.3);
+ leftOpening.closePath();
+ base.holes.push(leftOpening);
+
+ const rightOpening=new THREE.Path();
+ rightOpening.moveTo(148,5.3);
+ rightOpening.lineTo(160,5.3);
+ rightOpening.bezierCurveTo(163,5.3,164,7.2,162,9.2);
+ rightOpening.lineTo(159,12);
+ rightOpening.lineTo(148,12);
+ rightOpening.bezierCurveTo(146,11,146,7,148,5.3);
+ rightOpening.closePath();
+ base.holes.push(rightOpening);
+
+ // Ø4.8 mm through-hole near the right end.
+ const screwHole=new THREE.Path();
+ screwHole.absarc(168,13,2.4,0,Math.PI*2,true);
+ base.holes.push(screwHole);
+
+ return makeFootprintMesh(base,9.2,xOffset,0,0,.08);
 }
 function updateFinBase(){
  if(!scene||!finMesh)return;
@@ -214,8 +256,8 @@ function updateFinBase(){
   finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
   finBaseGroup.add(makeFcsTab(center+centerSpacing/2-tabL/2,0));
  }else if(state.box==="usbox"){
-  // No male US-Box foot is shown until its own outline is supplied/verified.
-  finMesh.add(finBaseGroup);return;
+  const L=175,center=rootStart+rootLength*position;
+  finBaseGroup.add(makeUsBoxBase(center-L/2));
  }else{finMesh.add(finBaseGroup);return;}
  const datum=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.2,12),new THREE.MeshBasicMaterial({color:0xffa45b}));
  datum.position.set((rootStart+rootEnd)/2,1.5,0);datum.userData.referenceOnly=true;finBaseGroup.add(datum);
