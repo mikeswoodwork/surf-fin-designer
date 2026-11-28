@@ -183,40 +183,41 @@ function makeFcsTab(xOffset,depthCenter){
  return makeFootprintMesh(s,7.7,xOffset,depthCenter-D/2,0,.12);
 }
 function makeUsBoxBase(xOffset){
- // Male US-Box fin base: 175 mm overall length from the user's dimensioned
- // side-view drawing, 24 mm total profile height, extruded 9.2 mm.
- const L=175,base=new THREE.Shape();
- base.moveTo(0,0);
- base.lineTo(L,0);
- base.bezierCurveTo(175,7,173,22,168,24);
- base.lineTo(58,24);
- base.bezierCurveTo(49,24,47,13,39,13);
- base.lineTo(0,13);
+ // User-requested working model length: 200 mm (not the 175 mm in the
+ // source drawing). The full side profile is scaled in X only; heights,
+ // 9.2 mm extrusion thickness, apertures and Ø4.8 mm hole remain unchanged.
+ const sourceLength=175,L=200,sx=x=>x*L/sourceLength,base=new THREE.Shape();
+ base.moveTo(sx(0),0);
+ base.lineTo(sx(175),0);
+ base.bezierCurveTo(sx(175),7,sx(173),22,sx(168),24);
+ base.lineTo(sx(58),24);
+ base.bezierCurveTo(sx(49),24,sx(47),13,sx(39),13);
+ base.lineTo(sx(0),13);
  base.closePath();
 
  const leftOpening=new THREE.Path();
- leftOpening.moveTo(49,5.3);
- leftOpening.lineTo(60,5.3);
- leftOpening.bezierCurveTo(63,5.3,64,7.3,62,9.2);
- leftOpening.lineTo(58,13.2);
- leftOpening.bezierCurveTo(56,15,54,14.8,52,12.4);
- leftOpening.lineTo(47,7.7);
- leftOpening.bezierCurveTo(46,6.2,47,5.3,49,5.3);
+ leftOpening.moveTo(sx(49),5.3);
+ leftOpening.lineTo(sx(60),5.3);
+ leftOpening.bezierCurveTo(sx(63),5.3,sx(64),7.3,sx(62),9.2);
+ leftOpening.lineTo(sx(58),13.2);
+ leftOpening.bezierCurveTo(sx(56),15,sx(54),14.8,sx(52),12.4);
+ leftOpening.lineTo(sx(47),7.7);
+ leftOpening.bezierCurveTo(sx(46),6.2,sx(47),5.3,sx(49),5.3);
  leftOpening.closePath();
  base.holes.push(leftOpening);
 
  const rightOpening=new THREE.Path();
- rightOpening.moveTo(148,5.3);
- rightOpening.lineTo(160,5.3);
- rightOpening.bezierCurveTo(163,5.3,164,7.2,162,9.2);
- rightOpening.lineTo(159,12);
- rightOpening.lineTo(148,12);
- rightOpening.bezierCurveTo(146,11,146,7,148,5.3);
+ rightOpening.moveTo(sx(148),5.3);
+ rightOpening.lineTo(sx(160),5.3);
+ rightOpening.bezierCurveTo(sx(163),5.3,sx(164),7.2,sx(162),9.2);
+ rightOpening.lineTo(sx(159),12);
+ rightOpening.lineTo(sx(148),12);
+ rightOpening.bezierCurveTo(sx(146),11,sx(146),7,sx(148),5.3);
  rightOpening.closePath();
  base.holes.push(rightOpening);
 
  const screwHole=new THREE.Path();
- screwHole.absarc(168,13,2.4,0,Math.PI*2,true);
+ screwHole.absarc(sx(168),13,2.4,0,Math.PI*2,true);
  base.holes.push(screwHole);
 
  return makeFootprintMesh(base,9.2,xOffset,0,0,.08);
@@ -247,7 +248,7 @@ function updateFinBase(){
   finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
   finBaseGroup.add(makeFcsTab(center+centerSpacing/2-tabL/2,0));
  }else if(state.box==="usbox"){
-  const L=175,center=rootStart+rootLength*position;
+  const L=200,center=rootStart+rootLength*position;
   finBaseGroup.add(makeUsBoxBase(center-L/2));
  }else{finMesh.add(finBaseGroup);return;}
  const datum=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.2,12),new THREE.MeshBasicMaterial({color:0xffa45b}));
