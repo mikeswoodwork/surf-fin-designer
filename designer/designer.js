@@ -171,24 +171,21 @@ function makeFuturesFootprint(){
  sh.closePath();
  return sh;
 }
-function makeFuturesBase(xOffset){
- // The approved 2D drawing is the SIDE VIEW:
- // profile X = chord, profile Y = insertion depth into the board.
- // Extrusion depth = 7 mm across fin thickness (fin-local Z).
- // Mirror X so the FRONT locking notch is at the fin leading-edge side;
- // the REAR screw slot remains at the trailing-edge side.
+function makeFuturesBase(xOffset,reverseForSideFin=false){
+ // Approved 2D side profile, extruded 7 mm across the fin thickness.
+ // Keel/center fin: reverse chord axis. Thruster side fins: use the
+ // opposite local chord direction so the lock remains at the leading edge.
  const shape=makeFuturesFootprint();
- const g=new THREE.ExtrudeGeometry(shape,{
-  depth:7,bevelEnabled:false,steps:1,curveSegments:24
- });
- // Three.js extrusion is +Z. Map profile Y to fin-local -Y,
- // reverse chord direction, and centre the 7 mm thickness on Z=0.
- g.scale(-1,-1,1);
- g.translate(113.5,-0,-3.5);
+ const g=new THREE.ExtrudeGeometry(shape,{depth:7,bevelEnabled:false,steps:1,curveSegments:24});
+ if(reverseForSideFin){
+  g.scale(1,-1,1);
+  g.translate(0,0,-3.5);
+ }else{
+  g.scale(-1,-1,1);
+  g.translate(113.5,0,-3.5);
+ }
  g.computeVertexNormals();
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({
-  color:0x9cabb0,roughness:.3,metalness:.1
- }));
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1}));
  m.position.set(xOffset,0,0);
  return m;
 }
@@ -261,7 +258,7 @@ function updateFinBase(){
  finBaseGroup.position.set(0,(rp.top+rp.bottom)/2+Number(state.baseLateral||0),0);
  if(state.box==="futures"){
   const L=113.5,center=rootStart+rootLength*position;
-  finBaseGroup.add(makeFuturesBase(center-L/2));
+  finBaseGroup.add(makeFuturesBase(center-L/2,state.setup==="thruster"&&state.finType==="side"));
  }else if(state.box==="fcs1"){
   const tabL=20.5,centerSpacing=53,center=rootStart+rootLength*position;
   finBaseGroup.add(makeFcsTab(center-centerSpacing/2-tabL/2,0));
