@@ -125,10 +125,23 @@ function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMes
  for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v,edges=outlineAt(v),leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
  const row=chordSteps+1,layer=(segments+1)*row;
  for(let side=0;side<2;side++){const offset=side*layer;for(let i=0;i<segments;i++)for(let j=0;j<chordSteps;j++){const a=offset+i*row+j,b=a+row,c=b+1,d=a+1;if(side===0)indices.push(a,b,d,b,c,d);else indices.push(a,d,b,b,d,c);}}
- // close leading/trailing edges and root/tip perimeter
- // Leading and trailing edges have zero foil thickness: the upper and lower surfaces meet there.
- // Do not create zero-area side-wall triangles; Safari/WebKit can rasterize these as stray spikes.
- for(let j=0;j<chordSteps;j++){const a=j,b=j+1,c=layer+a,d=layer+b;if(j>0)indices.push(a,b,c);if(j<chordSteps-1)indices.push(b,d,c);const e=segments*row+j,f=e+1,g=layer+e,h=layer+f;if(j>0)indices.push(e,g,f);if(j<chordSteps-1)indices.push(f,g,h);}
+ // Close leading and trailing edges along the full span.
+ // These edges taper to zero thickness; omit degenerate end triangles.
+ for(let i=0;i<segments;i++){
+  const a=i*row,b=a+row,c=layer+a,d=layer+b;
+  const an=a+chordSteps,bn=b+chordSteps,cn=c+chordSteps,dn=d+chordSteps;
+  indices.push(a,b,c,b,d,c);
+  indices.push(an,cn,bn,bn,cn,dn);
+ }
+ // Close the root and tip perimeter. Previously both walls were missing,
+ // leaving the two foil skins as an open shell and making the fin look hollow.
+ const rootTop=0,rootBottom=layer,tipTop=segments*row,tipBottom=layer+segments*row;
+ for(let j=0;j<chordSteps;j++){
+  const r0=rootTop+j,r1=rootTop+j+1,rb0=rootBottom+j,rb1=rootBottom+j+1;
+  indices.push(r0,rb0,r1,r1,rb0,rb1);
+  const t0=tipTop+j,t1=tipTop+j+1,tb0=tipBottom+j,tb1=tipBottom+j+1;
+  indices.push(t0,t1,tb0,t1,tb1,tb0);
+ }
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
  finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();controls.target.set(0,0,0); }
 
@@ -167,20 +180,21 @@ function makeFuturesFootprint(){
  // Profile envelope: 113.5 mm length x 17.7 mm height.
  // The 2D profile is extruded 7 mm perpendicular to the side-view plane.
  const L=113.5,H=17.7,sh=new THREE.Shape();
- sh.moveTo(0,0);
- sh.lineTo(L,0);
+ // Extend the seating edge 0.5 mm into the fin root to eliminate a visible seam.
+ sh.moveTo(0,-0.5);
+ sh.lineTo(L,-0.5);
  // Front/right locking geometry, traced from the user's approved correction.
  sh.lineTo(113.5,5.5);
  sh.lineTo(110.0,8.5);
  sh.lineTo(113.5,12.0);
  sh.lineTo(111.4,H); // lower edge shortened by 2.1 mm
  sh.lineTo(0,H);
- // Rear/left open-ended screw slot: 3.3 mm entry, Ø4.4 mm rounded end.
- sh.lineTo(0,8.6);
- sh.lineTo(3.3,8.6);
- sh.bezierCurveTo(4.515,8.6,4.515,4.2,3.3,4.2);
- sh.lineTo(0,4.2);
+ // Closed Ø4.4 mm screw through-hole; no open slot at the rear edge.
+ // Hole centre: 3.3 mm from the rear edge and 6.4 mm below the top edge.
  sh.closePath();
+ const screwHole=new THREE.Path();
+ screwHole.absarc(3.3,H-6.4,2.2,0,Math.PI*2,true);
+ sh.holes.push(screwHole);
  return sh;
 }
 function makeFuturesBase(xOffset,reverseForSideFin=false){
