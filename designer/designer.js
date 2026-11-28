@@ -142,15 +142,22 @@ function roundedRectShape(length,width,radius){
  s.lineTo(0,r);s.quadraticCurveTo(0,0,r,0);return s;
 }
 function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel=.15){
- // FCS1 and US Box are side-profile bodies. In fin-local coordinates:
- // profile X = root-chord direction, profile Y = span direction DOWN,
- // extrusion Z = fin thickness. The fin root is exactly local span z=0.
- // Rotating the extrusion maps profile Y to negative local Z; translate
- // only across the foil thickness. Do NOT add a positive span offset here:
- // that embeds the upper part of these bases inside the fin.
- const g=new THREE.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:bevel>0,bevelSegments:2,steps:1,bevelSize:bevel,bevelThickness:Math.min(.15,bevel),curveSegments:20});
- g.rotateX(-Math.PI/2);
- g.translate(0,-thickness/2,0);
+ // FCS1 and US Box SIDE VIEW profiles, expressed in finMesh-local axes.
+ // Fin mesh axes: X=root chord, Y=foil thickness, Z=fin height (root at Z=0).
+ // Required base mapping: profile X -> X, profile Y -> -Z (below root),
+ // extrusion Z -> Y (across foil thickness).
+ // Use an explicit matrix so the nested finMesh rotation cannot change the
+ // intended mapping. Bevel is disabled at the root datum: no geometry may
+ // protrude into the fin above Z=0.
+ const g=new THREE.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:false,steps:1,curveSegments:24});
+ const map=new THREE.Matrix4().set(
+  1,0,0,0,
+  0,0,1,-thickness/2,
+  0,-1,0,0,
+  0,0,0,1
+ );
+ g.applyMatrix4(map);
+ g.computeBoundingBox();
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1}));
  m.position.set(xOffset,0,zOffset);return m;
 }
