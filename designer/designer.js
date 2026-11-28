@@ -305,11 +305,11 @@ function updateFinBase(){
   finBaseGroup.add(makeFcsTab(assemblyStart,0));
   finBaseGroup.add(makeFcsTab(assemblyStart+tabCenterSpacing,0));
  }else if(state.box==="usbox"){
-  // Align the rear/end of the male US Box base exactly with the fin's
-  // trailing edge. The base length remains 120% of the current root chord.
+  // Align the front/start of the male US Box base exactly with the fin's
+  // leading edge. The base length remains 120% of the current root chord.
   // The manual position control remains available as an offset from this datum.
   const baseLength=Math.max(0,Number(state.base)||rootChordX)*1.20;
-  finBaseGroup.add(makeUsBoxBase(trailingX-baseLength+xAdjustment,baseLength));
+  finBaseGroup.add(makeUsBoxBase(leadingX+xAdjustment,baseLength));
  }else{
   finMesh.add(finBaseGroup);
   return;
