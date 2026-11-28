@@ -207,7 +207,10 @@ function makeFuturesBase(xOffset,reverseForSideFin=false){
  const g=new THREE.ExtrudeGeometry(shape,{depth:7,bevelEnabled:false,steps:1,curveSegments:24});
  // (profile x,y,extrusion z) -> (chord x, thickness y, span z)
  g.rotateX(-Math.PI/2);
- g.translate(0,-3.5,0);
+ g.translate(0,-3.5,17.7);
+ // The profile's long upper edge is the fin-root seating edge at local Z=0.
+ // After rotation profile Y maps to -Z, so shift by the full 17.7 mm height.
+ // This places the entire base below the root instead of leaving a 17.7 mm gap.
  // Drawing: bore/rear at profile x=0, locking notch/front at x=113.5.
  // Fin outline local chord runs opposite: rootStart is leading edge,
  // rootEnd is trailing edge. Mirror the profile once for every setup.
