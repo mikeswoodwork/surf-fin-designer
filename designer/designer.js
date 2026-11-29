@@ -327,7 +327,7 @@ function updateFinBase(){
   // The manual position control remains available as an offset from this datum.
   const baseLength=Math.max(0,Number(state.base)||rootChordX)*1.20;
   // The mirrored profile's local positive direction is opposite to the fin's semantic LE→TE axis.
-  const chordDirection=-(Math.sign(trailingX-leadingX)||1);
+  const chordDirection=(Math.sign(trailingX-leadingX)||1);
    finBaseGroup.add(makeUsBoxBase(leadingX+xAdjustment,baseLength,chordDirection));
  }else{
   finMesh.add(finBaseGroup);
