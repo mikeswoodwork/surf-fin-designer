@@ -11,7 +11,7 @@ const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
 function designKey(setup=state.setup,finType=state.finType){return setup==="thruster"?"thruster:shared":setup+":"+finType;}
 function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
-function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),saved=all[designKey(setup,finType)];if(!saved)return false;state={...state,...saved.state,setup,finType};if(state.basePosition===30)state.basePosition=25;outlinePoints=cloneData(saved.outlinePoints)||null;if(outlinePoints?.segments&&!outlinePoints.le&&!outlinePoints.trail)migrateOutlineToCanonical(outlinePoints,state.template);foilSpline=cloneData(saved.foilSpline)||foilSpline;frontSpline=cloneData(saved.frontSpline)??null;importedOutline=cloneData(saved.importedOutline)||null;importedAspect=Number(saved.importedAspect)||1;return true;}catch(err){console.warn("FINLAB: gespeicherter Entwurf konnte nicht geladen werden",err);return false;}}
+function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),saved=all[designKey(setup,finType)];if(!saved)return false;state={...state,...saved.state,setup,finType};if(state.basePosition===30)state.basePosition=25;outlinePoints=cloneData(saved.outlinePoints)||null;if(outlinePoints?.segments&&!(outlinePoints.lead?.length&&outlinePoints.trail?.length))migrateOutlineToCanonical(outlinePoints,state.template);foilSpline=cloneData(saved.foilSpline)||foilSpline;frontSpline=cloneData(saved.frontSpline)??null;importedOutline=cloneData(saved.importedOutline)||null;importedAspect=Number(saved.importedAspect)||1;return true;}catch(err){console.warn("FINLAB: gespeicherter Entwurf konnte nicht geladen werden",err);return false;}}
 function prepareSetupEntry(setup){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(all._activeSetup&&all._activeSetup!==setup)localStorage.removeItem(DESIGN_STORAGE_KEY);}catch(err){console.warn("FINLAB: Setup-Speicher konnte nicht geprüft werden",err);}}
 function setFinTypeVisibility(){
  const finWrap=$("fin-type-field"),templateSelect=$("template"),templateFixed=$("template-fixed");
@@ -443,19 +443,14 @@ function outlineSideSign(p){const hits=rawSplineIntersections(p[1]);if(hits.leng
 function outlineDisplayPoint(p,sign=outlineSideSign(p)){const shape=getOutlinePoints(),src=sourceSplines[state.template]||sourceSplines.fin37,sc=state.base/(shape.base||src.base),ys=state.height/(shape.height||src.height),t=p[1]/(shape.height||src.height),tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [p[0]*sc+shift+sign*tip,p[1]*ys];}
 function outlineViewMap(){
  const shape=getOutlinePoints(),segs=shape.segments,src=sourceSplines[state.template]||sourceSplines.fin37;
- // Use the semantic root anchors as the display datum. Leading edge is
- // always at display X=0 and trailing edge always at positive display X.
- // Stored Bézier coordinates and their segment order remain untouched.
- const rawLeading=segs[0]?.[0]?.[0]??0,rawTrailing=segs[segs.length-1]?.[3]?.[0]??0;
- const leadingDisplayX=outlineDisplayPoint(segs[0][0])[0];
- const trailingDisplayX=outlineDisplayPoint(segs[segs.length-1][3])[0];
- const direction=Math.sign(trailingDisplayX-leadingDisplayX)||1;
- const displayPoint=p=>{const q=outlineDisplayPoint(p);return [(q[0]-leadingDisplayX)*direction,q[1]];};
+ // All built-in templates and migrated saves already use LE=(0,0), TE=(base,0).
+ // The 2D view renders this shared coordinate system directly.
+ const displayPoint=p=>outlineDisplayPoint(p);
  const pts=[];segs.forEach(seg=>{for(let i=0;i<=80;i++)pts.push(displayPoint(bezierPoint(seg,i/80)));});
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(0,...ys),maxY=Math.max(state.height,...ys);
  const scale=Math.min(290/Math.max(1,maxX-minX),330/Math.max(1,maxY-minY)),ox=(320-(maxX-minX)*scale)/2,oy=(360-(maxY-minY)*scale)/2;
  const toScreen=([x,y])=>[ox+(x-minX)*scale,360-oy-(y-minY)*scale];
- return {scale,minX,minY,ox,oy,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[((x-ox)/scale+minX)/direction+leadingDisplayX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw),sc=state.base/(shape.base||src.base),t=shown[1]/state.height,tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [(shown[0]-shift-sign*tip)/sc,shown[1]*(shape.height||src.height)/state.height];}};
+ return {scale,minX,minY,ox,oy,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw),sc=state.base/(shape.base||src.base),t=shown[1]/state.height,tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [(shown[0]-shift-sign*tip)/sc,shown[1]*(shape.height||src.height)/state.height];}};
 }
 function bezierOutlinePath(map){
  const segs=getOutlinePoints().segments;if(!segs?.length)return "";
@@ -682,7 +677,7 @@ async function loadProject(file){
  for(const [key,,min,max] of definitions.concat(foilDefs)){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Zahlenwert: "+key);state[key]=Math.max(min,Math.min(max,n));}}
  for(const key of ["basePosition","baseLateral"]){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Basiswert: "+key);state[key]=key==="basePosition"?Math.max(0,Math.min(100,n)):Math.max(-5,Math.min(5,n));}}
  const validSpline=s=>Array.isArray(s)&&s.length>0&&s.every(seg=>Array.isArray(seg)&&seg.length===4&&seg.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
- if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(!outlinePoints.lead&&!outlinePoints.trail)migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
+ if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(!(outlinePoints.lead?.length&&outlinePoints.trail?.length))migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
  if(data.foilSpline){if(!validSpline(data.foilSpline))throw new Error("Ungültiges Foil-Profil.");foilSpline=data.foilSpline;}
  frontSpline=data.frontSpline===null?null:data.frontSpline? (validSpline(data.frontSpline)?data.frontSpline:(()=>{throw new Error("Ungültiger Dickenverlauf.");})()):null;
  $("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??30);$("base-lateral").value=fmtNum(state.baseLateral??0);
