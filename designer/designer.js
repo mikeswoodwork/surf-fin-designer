@@ -320,7 +320,7 @@ function updateFinBase(){
   // Centre the complete 113.5 mm male base on the root-chord midpoint.
   const baseLength=113.5;
   const rootMidX=(leadingX+trailingX)/2;
-  finBaseGroup.add(makeFuturesBase(rootMidX-baseLength/2+xAdjustment,state.setup==="thruster"&&state.finType==="side"));
+  finBaseGroup.add(makeFuturesBase(rootMidX-baseLength/2+xAdjustment));
  }else if(state.box==="fcs1"){
   // Centre the complete two-tab assembly (20.5 mm tabs, 53 mm centre spacing).
   const tabLength=20.5,tabCenterSpacing=53;
