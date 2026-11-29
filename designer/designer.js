@@ -178,29 +178,12 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Male Futures SIDE PROFILE, converted to the same convention as US Box/FCS:
- // profile y=0 is the seating edge at the fin root; positive y extends below it.
- // X is mirrored here (rather than by a post-extrusion scale) to preserve the
- // previously approved rear/front orientation of the Futures base.
+ // Male Futures SIDE PROFILE. The rear screw seat is a 4.4 mm circular
+ // opening that breaks through the rear edge; the slot is part of the
+ // outer contour, so ExtrudeGeometry carries it through the full 7 mm width.
  const L=113.5,H=17.7,sh=new THREE.Shape();
  const p=(x,y)=>[L-x,H-y];
- let q=p(0,-0.5);sh.moveTo(q[0],q[1]);
- q=p(L,-0.5);sh.lineTo(q[0],q[1]);
- q=p(113.5,5.5);sh.lineTo(q[0],q[1]);
- q=p(110.0,8.5);sh.lineTo(q[0],q[1]);
- q=p(113.5,12.0);sh.lineTo(q[0],q[1]);
- q=p(111.4,H);sh.lineTo(q[0],q[1]);
- q=p(0,H);sh.lineTo(q[0],q[1]);
- sh.closePath();
- // Rear-open Ø4.4 mm keyhole slot, open through the full 7 mm extrusion.
- // The circular seat is centred 3.3 mm from the rear edge and 6.4 mm
- // below the upper edge. Its rear half opens directly to the rear boundary.
- // Build one continuous outer contour instead of a closed circular hole.
  const cx=3.3,cy=H-6.4,r=2.2;
- const [topX,topY]=p(cx,cy+r);
- const [bottomX,bottomY]=p(cx,cy-r);
- const [rearTopX,rearTopY]=p(0,cy+r);
- const [rearBottomX,rearBottomY]=p(0,cy-r);
  sh.moveTo(...p(0,-0.5));
  sh.lineTo(...p(L,-0.5));
  sh.lineTo(...p(113.5,5.5));
@@ -208,10 +191,13 @@ function makeFuturesFootprint(){
  sh.lineTo(...p(113.5,12.0));
  sh.lineTo(...p(111.4,H));
  sh.lineTo(...p(0,H));
- sh.lineTo(rearTopX,rearTopY);
- // The exposed half-circle runs around the forward half of the seat.
- sh.absarc(L-cx,H-cy,r,Math.PI/2,Math.PI*3/2,false);
- sh.lineTo(rearBottomX,rearBottomY);
+ // Travel down the rear edge to the upper end of the open screw seat.
+ sh.lineTo(...p(0,cy+r));
+ sh.lineTo(...p(cx,cy+r));
+ // Trace the forward (inboard) half of the Ø4.4 mm circle to its lower end.
+ // In the mirrored profile coordinates this is the left-hand semicircle.
+ sh.absarc(L-cx,H-cy,r,-Math.PI/2,-3*Math.PI/2,true);
+ sh.lineTo(...p(0,cy-r));
  sh.closePath();
  return sh;
 }
