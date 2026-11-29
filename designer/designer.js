@@ -431,17 +431,19 @@ function outlineSideSign(p){const hits=rawSplineIntersections(p[1]);if(hits.leng
 function outlineDisplayPoint(p,sign=outlineSideSign(p)){const shape=getOutlinePoints(),src=sourceSplines[state.template]||sourceSplines.fin37,sc=state.base/(shape.base||src.base),ys=state.height/(shape.height||src.height),t=p[1]/(shape.height||src.height),tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [p[0]*sc+shift+sign*tip,p[1]*ys];}
 function outlineViewMap(){
  const shape=getOutlinePoints(),segs=shape.segments,src=sourceSplines[state.template]||sourceSplines.fin37;
- // Normalize only the 2D display direction from the semantic root anchors:
- // first anchor = leading edge, final root endpoint = trailing edge.
- // This never changes stored Bézier coordinates or their segment order.
- const leadingRoot=segs[0]?.[0]?.[0]??0,trailingRoot=segs[segs.length-1]?.[3]?.[0]??0;
- const direction=leadingRoot>=trailingRoot?1:-1;
- const displayPoint=p=>{const q=outlineDisplayPoint(p);return [q[0]*direction,q[1]];};
+ // Use the semantic root anchors as the display datum. Leading edge is
+ // always at display X=0 and trailing edge always at positive display X.
+ // Stored Bézier coordinates and their segment order remain untouched.
+ const rawLeading=segs[0]?.[0]?.[0]??0,rawTrailing=segs[segs.length-1]?.[3]?.[0]??0;
+ const leadingDisplayX=outlineDisplayPoint(segs[0][0])[0];
+ const trailingDisplayX=outlineDisplayPoint(segs[segs.length-1][3])[0];
+ const direction=Math.sign(trailingDisplayX-leadingDisplayX)||1;
+ const displayPoint=p=>{const q=outlineDisplayPoint(p);return [(q[0]-leadingDisplayX)*direction,q[1]];};
  const pts=[];segs.forEach(seg=>{for(let i=0;i<=80;i++)pts.push(displayPoint(bezierPoint(seg,i/80)));});
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(0,...ys),maxY=Math.max(state.height,...ys);
  const scale=Math.min(290/Math.max(1,maxX-minX),330/Math.max(1,maxY-minY)),ox=(320-(maxX-minX)*scale)/2,oy=(360-(maxY-minY)*scale)/2;
  const toScreen=([x,y])=>[ox+(x-minX)*scale,360-oy-(y-minY)*scale];
- return {scale,minX,minY,ox,oy,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[((x-ox)/scale+minX)*direction,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw),sc=state.base/(shape.base||src.base),t=shown[1]/state.height,tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [(shown[0]-shift-sign*tip)/sc,shown[1]*(shape.height||src.height)/state.height];}};
+ return {scale,minX,minY,ox,oy,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[((x-ox)/scale+minX)/direction+leadingDisplayX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw),sc=state.base/(shape.base||src.base),t=shown[1]/state.height,tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [(shown[0]-shift-sign*tip)/sc,shown[1]*(shape.height||src.height)/state.height];}};
 }
 function bezierOutlinePath(map){
  const segs=getOutlinePoints().segments;if(!segs?.length)return "";
