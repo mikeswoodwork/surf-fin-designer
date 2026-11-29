@@ -686,7 +686,7 @@ const sourceSplines={
  }
 };
 // Canonical source data: leading-edge root=(0,0), trailing-edge root=(base,0).
-// Fin 37's rake correction is baked into its Bézier coordinates exactly once.
+// Fin 37 keeps the source PDF's original rake; no shear is applied.
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
  const marker=points.coordinateConvention||"";
