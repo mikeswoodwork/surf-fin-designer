@@ -154,7 +154,7 @@ function roundedRectShape(length,width,radius){
  s.lineTo(r,width);s.quadraticCurveTo(0,width,0,width-r);
  s.lineTo(0,r);s.quadraticCurveTo(0,0,r,0);return s;
 }
-function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel=.15){
+function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel=.15,materialSide=THREE.FrontSide){
  // FCS1 and US Box SIDE VIEW profiles, expressed in finMesh-local axes.
  // Fin mesh axes: X=root chord, Y=foil thickness, Z=fin height (root at Z=0).
  // Required base mapping: profile X -> X, profile Y -> -Z (below root),
@@ -171,7 +171,10 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  );
  g.applyMatrix4(map);
  g.computeBoundingBox();
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1}));
+ // Rebuild normals after the coordinate transform; allow callers to request
+ // DoubleSide where a profile's winding convention differs.
+ g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1,side:materialSide}));
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
@@ -198,7 +201,7 @@ function makeFuturesFootprint(){
 }
 function makeFuturesBase(xOffset){
  // Use exactly the same axis mapping and centred 7 mm extrusion as US Box/FCS.
- return makeFootprintMesh(makeFuturesFootprint(),7,xOffset,0,0,0);
+ return makeFootprintMesh(makeFuturesFootprint(),7,xOffset,0,0,0,THREE.DoubleSide);
 }
 function makeFuturesBase(xOffset,reverseForSideFin=false){
  // Build in the FIN MESH LOCAL frame. The fin mesh itself is authored as
