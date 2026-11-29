@@ -687,8 +687,8 @@ function outlineSideSign(p){const hits=rawSplineIntersections(p[1]);if(hits.leng
 function outlineDisplayPoint(p,sign=outlineSideSign(p)){const shape=getOutlinePoints(),src=sourceSplines[state.template]||sourceSplines.fin37,sc=state.base/(shape.base||src.base),ys=state.height/(shape.height||src.height),t=p[1]/(shape.height||src.height),tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [p[0]*sc+shift+sign*tip,p[1]*ys];}
 function outlineViewMap(){
  const shape=getOutlinePoints(),segs=shape.segments,src=sourceSplines[state.template]||sourceSplines.fin37;
- // All built-in templates and migrated saves already use LE=(0,0), TE=(base,0).
- // The 2D view renders this shared coordinate system directly.
+ // The 2D view renders each template in its stored coordinate frame without rotation or reflection.
+ // Fin 37 intentionally keeps the native PDF direction: its trailing edge lies at negative X.
  const displayPoint=p=>outlineDisplayPoint(p);
  const pts=[];segs.forEach(seg=>{for(let i=0;i<=80;i++)pts.push(displayPoint(bezierPoint(seg,i/80)));});
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(0,...ys),maxY=Math.max(state.height,...ys);
