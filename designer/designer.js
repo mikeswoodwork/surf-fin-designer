@@ -175,27 +175,30 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Confirmed MALE Futures fin-base SIDE PROFILE (not plan view).
- // X runs from REAR (left, open screw slot) to FRONT (right, 90-degree lock).
- // Profile envelope: 113.5 mm length x 17.7 mm height.
- // The 2D profile is extruded 7 mm perpendicular to the side-view plane.
+ // Male Futures SIDE PROFILE, converted to the same convention as US Box/FCS:
+ // profile y=0 is the seating edge at the fin root; positive y extends below it.
+ // X is mirrored here (rather than by a post-extrusion scale) to preserve the
+ // previously approved rear/front orientation of the Futures base.
  const L=113.5,H=17.7,sh=new THREE.Shape();
- // Extend the seating edge 0.5 mm into the fin root to eliminate a visible seam.
- sh.moveTo(0,-0.5);
- sh.lineTo(L,-0.5);
- // Front/right locking geometry, traced from the user's approved correction.
- sh.lineTo(113.5,5.5);
- sh.lineTo(110.0,8.5);
- sh.lineTo(113.5,12.0);
- sh.lineTo(111.4,H); // lower edge shortened by 2.1 mm
- sh.lineTo(0,H);
- // Closed Ø4.4 mm screw through-hole; no open slot at the rear edge.
- // Hole centre: 3.3 mm from the rear edge and 6.4 mm below the top edge.
+ const p=(x,y)=>[L-x,H-y];
+ let q=p(0,-0.5);sh.moveTo(q[0],q[1]);
+ q=p(L,-0.5);sh.lineTo(q[0],q[1]);
+ q=p(113.5,5.5);sh.lineTo(q[0],q[1]);
+ q=p(110.0,8.5);sh.lineTo(q[0],q[1]);
+ q=p(113.5,12.0);sh.lineTo(q[0],q[1]);
+ q=p(111.4,H);sh.lineTo(q[0],q[1]);
+ q=p(0,H);sh.lineTo(q[0],q[1]);
  sh.closePath();
- const screwHole=new THREE.Path();
- screwHole.absarc(3.3,H-6.4,2.2,0,Math.PI*2,true);
- sh.holes.push(screwHole);
+ // Closed Ø4.4 mm through-hole; transform its centre with the profile.
+ const hole=new THREE.Path();
+ const [hx,hy]=p(3.3,H-6.4);
+ hole.absarc(hx,hy,2.2,0,Math.PI*2,true);
+ sh.holes.push(hole);
  return sh;
+}
+function makeFuturesBase(xOffset){
+ // Use exactly the same axis mapping and centred 7 mm extrusion as US Box/FCS.
+ return makeFootprintMesh(makeFuturesFootprint(),7,xOffset,0,0,0);
 }
 function makeFuturesBase(xOffset,reverseForSideFin=false){
  // Build in the FIN MESH LOCAL frame. The fin mesh itself is authored as
