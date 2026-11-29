@@ -395,6 +395,9 @@ for(const [name,s] of Object.entries(sourceSplines)){
 }
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
+ // UX-125 already wrote this coordinate frame into saved outlines.
+ // Treat both markers as canonical; never apply the reflection twice.
+ if(["leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6"].includes(points.coordinateConvention))return points;
  const segs=points.segments,first=segs[0]?.[0],last=segs[segs.length-1]?.[3];
  if(!first||!last)return points;
  // Decide from geometry, not a stored version tag: LE must be x=0 and TE > 0.
