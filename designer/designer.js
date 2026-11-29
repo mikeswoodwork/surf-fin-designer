@@ -188,7 +188,7 @@ function makeFuturesFootprint(){
  sh.lineTo(...p(L,-0.5));
  sh.lineTo(...p(113.5,5.5));
  sh.lineTo(...p(110.0,8.5));
- sh.lineTo(...p(113.5,12.0));
+ sh.lineTo(...p(113.5,H-7.7));
  sh.lineTo(...p(111.4,H));
  sh.lineTo(...p(0,H));
  // Travel down the rear edge to the upper end of the open screw seat.
