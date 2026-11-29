@@ -359,16 +359,16 @@ function updateFinBase(){
 // Coordinates are millimetres in a local frame: root chord on y=0, span on +y.
 const sourceSplines={
  fin37:{height:114.3,base:110.8251,segments:[
- [[0,0],[0,0],[6.3232,16.063],[6.3232,35.2421]],
- [[6.3232,35.2421],[-22.0112,68.6343],[-50.3462,88.8802],[-33.0069,96.6442]],
- [[-33.0069,96.6442],[-34.9275,98.1124],[-37.8069,100.0125],[-36.5595,103.7579]],
- [[-36.5595,103.7579],[-34.6989,108.5455],[-28.9271,114.3],[14.8752,114.3]],
- [[14.8752,114.3],[35.5995,114.3],[58.??,98.9062],[110.8251,0]]
+ [[0,0],[0,0],[10.504,16.063],[15.496,35.2421]],
+ [[15.496,35.2421],[24.1872,68.6343],[1.1224,88.8802],[-7.8526,96.6442]],
+ [[-7.8526,96.6442],[-9.391,98.1124],[-11.7758,100.0125],[-9.5536,103.7579]],
+ [[-9.5536,103.7579],[-6.4469,108.5455],[0.8227,114.3],[14.8749,114.3]],
+ [[14.8749,114.3],[35.5992,114.3],[84.7536,98.9062],[110.8251,0]]
  ]},
  fin25:{height:126.9996,base:191.9363,segments:[
- [[0,0],[0,0],[106.8327,126.9996],[217.550? ,126.9996]],
- [[217.550?,126.9996],[246.9364,126.9997],[261.??,115.7858],[261.??,109.8425]],
- [[261.??,109.8425],[261.??,95.6299],[197.169,81.2764],[191.9363,0]]
+ [[0,0],[0,0],[106.8327,126.9996],[217.5511,126.9996]],
+ [[217.5511,126.9996],[246.9364,126.9997],[262.0108,115.7858],[262.011,109.8425]],
+ [[262.011,109.8425],[262.0109,95.6299],[197.169,81.2764],[191.9363,0]]
  ]},
  fin15:{height:254,base:180.8438,segments:[
  [[0,0],[33.5407,58.7026],[114.874,254],[219.4356,254]],
@@ -383,18 +383,14 @@ const sourceSplines={
  [[281.9724,235.5173],[269.1296,220.4639],[150.9003,172.6868],[183.8071,0]]
  ]}
 };
-// All built-in templates are stored directly in the shared frame:
-// leading-edge root=(0,0), trailing-edge root=(base,0).
-// Fin 37's rake is redefined in the source data (not sheared at render time)
-// so its tip lies on +X while both root anchors and the Bézier ordering remain fixed.
+// Canonical source data: leading-edge root=(0,0), trailing-edge root=(base,0).
+// Fin 37's rake correction is baked into its Bézier coordinates exactly once.
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
  const marker=points.coordinateConvention||"";
  if(marker==="leading-edge-origin-positive-x-v7")return points;
  const src=sourceSplines[template];
  if(!src)return points;
- // Replace only built-in outlines that were generated from the old native source
- // or from the known v5/v6 conversion. Keep user-authored outlines untouched.
  const oldMarkers=["source-order-native-v4","leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6"];
  if(oldMarkers.includes(marker)){
   points.segments=src.segments.map(seg=>seg.map(p=>[...p]));
