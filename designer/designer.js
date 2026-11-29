@@ -10,8 +10,21 @@ let state={finType:initialFin,template:initialTemplate,foilType:initialFin==="ce
 const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
 function designKey(setup=state.setup,finType=state.finType){return setup==="thruster"?"thruster:shared":setup+":"+finType;}
-function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
-function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),saved=all[designKey(setup,finType)];if(!saved)return false;state={...state,...saved.state,setup,finType};if(state.basePosition===30)state.basePosition=25;outlinePoints=cloneData(saved.outlinePoints)||null;if(outlinePoints?.segments&&!(outlinePoints.lead?.length&&outlinePoints.trail?.length))migrateOutlineToCanonical(outlinePoints,state.template);foilSpline=cloneData(saved.foilSpline)||foilSpline;frontSpline=cloneData(saved.frontSpline)??null;importedOutline=cloneData(saved.importedOutline)||null;importedAspect=Number(saved.importedAspect)||1;return true;}catch(err){console.warn("FINLAB: gespeicherter Entwurf konnte nicht geladen werden",err);return false;}}
+function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={geometrySchemaVersion:7,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
+function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),key=designKey(setup,finType),saved=all[key];if(!saved)return false;state={...state,...saved.state,setup,finType};if(state.basePosition===30)state.basePosition=25;
+ const isBuiltIn=["fin37","fin25","fin7","fin15"].includes(state.template);
+ if(isBuiltIn&&saved.geometrySchemaVersion!==7){
+  // Rebuild legacy built-in outlines from the canonical source once.
+  // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
+  outlinePoints=defaultOutline();
+  saved.outlinePoints=cloneData(outlinePoints);saved.geometrySchemaVersion=7;
+  all[key]=saved;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));
+ }else{
+  outlinePoints=cloneData(saved.outlinePoints)||null;
+  if(outlinePoints?.segments)migrateOutlineToCanonical(outlinePoints,state.template);
+ }
+ foilSpline=cloneData(saved.foilSpline)||foilSpline;frontSpline=cloneData(saved.frontSpline)??null;importedOutline=cloneData(saved.importedOutline)||null;importedAspect=Number(saved.importedAspect)||1;return true;
+ }catch(err){console.warn("FINLAB: gespeicherter Entwurf konnte nicht geladen werden",err);return false;}}
 function prepareSetupEntry(setup){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(all._activeSetup&&all._activeSetup!==setup)localStorage.removeItem(DESIGN_STORAGE_KEY);}catch(err){console.warn("FINLAB: Setup-Speicher konnte nicht geprüft werden",err);}}
 function setFinTypeVisibility(){
  const finWrap=$("fin-type-field"),templateSelect=$("template"),templateFixed=$("template-fixed");
@@ -358,30 +371,318 @@ function updateFinBase(){
 // Exact cubic Bezier segments extracted from the supplied Blending Curves PDFs.
 // Coordinates are millimetres in a local frame: root chord on y=0, span on +y.
 const sourceSplines={
- fin37:{height:114.3,base:110.8251,segments:[
- [[0,0],[0,0],[10.504,16.063],[15.496,35.2421]],
- [[15.496,35.2421],[24.1872,68.6343],[1.1224,88.8802],[-7.8526,96.6442]],
- [[-7.8526,96.6442],[-9.391,98.1124],[-11.7758,100.0125],[-9.5536,103.7579]],
- [[-9.5536,103.7579],[-6.4469,108.5455],[0.8227,114.3],[14.8749,114.3]],
- [[14.8749,114.3],[35.5992,114.3],[84.7536,98.9062],[110.8251,0]]
- ]},
- fin25:{height:126.9996,base:191.9363,segments:[
- [[0,0],[0,0],[106.8327,126.9996],[217.5511,126.9996]],
- [[217.5511,126.9996],[246.9364,126.9997],[262.0108,115.7858],[262.011,109.8425]],
- [[262.011,109.8425],[262.0109,95.6299],[197.169,81.2764],[191.9363,0]]
- ]},
- fin15:{height:254,base:180.8438,segments:[
- [[0,0],[33.5407,58.7026],[114.874,254],[219.4356,254]],
- [[219.4356,254],[239.3351,254],[268.9532,246.0459],[268.9532,228.7651]],
- [[268.9532,228.7651],[268.9532,219.2556],[180.1654,147.773],[169.6639,76.5161]],
- [[169.6639,76.5161],[163.05,31.6445],[180.8438,0],[180.8438,0]]
- ]},
- fin7:{height:254,base:183.8071,segments:[
- [[0,0],[103.9756,229.713],[219.1544,254],[256.8268,254]],
- [[256.8268,254],[270.698,254],[283.0886,251.4081],[283.0886,239.0645]],
- [[283.0886,239.0645],[283.0886,237.7405],[282.7284,236.3978],[281.9724,235.5173]],
- [[281.9724,235.5173],[269.1296,220.4639],[150.9003,172.6868],[183.8071,0]]
- ]}
+ "fin37": {
+  "height": 114.3,
+  "base": 110.8251,
+  "segments": [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     10.5040489711,
+     16.063
+    ],
+    [
+     15.4959508887,
+     35.2421
+    ]
+   ],
+   [
+    [
+     15.4959508887,
+     35.2421
+    ],
+    [
+     24.1872131071,
+     68.6343
+    ],
+    [
+     1.1223798247,
+     88.8802
+    ],
+    [
+     -7.8526201123,
+     96.6442
+    ]
+   ],
+   [
+    [
+     -7.8526201123,
+     96.6442
+    ],
+    [
+     -9.3909796367,
+     98.1124
+    ],
+    [
+     -11.775825,
+     100.0125
+    ],
+    [
+     -9.5535789727,
+     103.7579
+    ]
+   ],
+   [
+    [
+     -9.5535789727,
+     103.7579
+    ],
+    [
+     -6.4468709895,
+     108.5455
+    ],
+    [
+     0.8227,
+     114.3
+    ],
+    [
+     14.8749,
+     114.3
+    ]
+   ],
+   [
+    [
+     14.8749,
+     114.3
+    ],
+    [
+     35.5992,
+     114.3
+    ],
+    [
+     84.7536292105,
+     98.9062
+    ],
+    [
+     110.8251,
+     0
+    ]
+   ]
+  ]
+ },
+ "fin25": {
+  "height": 126.9996,
+  "base": 191.9363,
+  "segments": [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     106.8327,
+     126.9996
+    ],
+    [
+     217.5511,
+     126.9996
+    ]
+   ],
+   [
+    [
+     217.5511,
+     126.9996
+    ],
+    [
+     246.9364,
+     126.9997
+    ],
+    [
+     262.0108,
+     115.7858
+    ],
+    [
+     262.011,
+     109.8425
+    ]
+   ],
+   [
+    [
+     262.011,
+     109.8425
+    ],
+    [
+     262.0109,
+     95.6299
+    ],
+    [
+     197.169,
+     81.2764
+    ],
+    [
+     191.9363,
+     0
+    ]
+   ]
+  ]
+ },
+ "fin15": {
+  "height": 254,
+  "base": 180.8438,
+  "segments": [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     33.5407,
+     58.7026
+    ],
+    [
+     114.874,
+     254
+    ],
+    [
+     219.4356,
+     254
+    ]
+   ],
+   [
+    [
+     219.4356,
+     254
+    ],
+    [
+     239.3351,
+     254
+    ],
+    [
+     268.9532,
+     246.0459
+    ],
+    [
+     268.9532,
+     228.7651
+    ]
+   ],
+   [
+    [
+     268.9532,
+     228.7651
+    ],
+    [
+     268.9532,
+     219.2556
+    ],
+    [
+     180.1654,
+     147.773
+    ],
+    [
+     169.6639,
+     76.5161
+    ]
+   ],
+   [
+    [
+     169.6639,
+     76.5161
+    ],
+    [
+     163.05,
+     31.6445
+    ],
+    [
+     180.8438,
+     0
+    ],
+    [
+     180.8438,
+     0
+    ]
+   ]
+  ]
+ },
+ "fin7": {
+  "height": 254,
+  "base": 183.8071,
+  "segments": [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     103.9756,
+     229.713
+    ],
+    [
+     219.1544,
+     254
+    ],
+    [
+     256.8268,
+     254
+    ]
+   ],
+   [
+    [
+     256.8268,
+     254
+    ],
+    [
+     270.698,
+     254
+    ],
+    [
+     283.0886,
+     251.4081
+    ],
+    [
+     283.0886,
+     239.0645
+    ]
+   ],
+   [
+    [
+     283.0886,
+     239.0645
+    ],
+    [
+     283.0886,
+     237.7405
+    ],
+    [
+     282.7284,
+     236.3978
+    ],
+    [
+     281.9724,
+     235.5173
+    ]
+   ],
+   [
+    [
+     281.9724,
+     235.5173
+    ],
+    [
+     269.1296,
+     220.4639
+    ],
+    [
+     150.9003,
+     172.6868
+    ],
+    [
+     183.8071,
+     0
+    ]
+   ]
+  ]
+ }
 };
 // Canonical source data: leading-edge root=(0,0), trailing-edge root=(base,0).
 // Fin 37's rake correction is baked into its Bézier coordinates exactly once.
@@ -676,7 +977,7 @@ async function loadProject(file){
  for(const [key,,min,max] of definitions.concat(foilDefs)){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Zahlenwert: "+key);state[key]=Math.max(min,Math.min(max,n));}}
  for(const key of ["basePosition","baseLateral"]){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Basiswert: "+key);state[key]=key==="basePosition"?Math.max(0,Math.min(100,n)):Math.max(-5,Math.min(5,n));}}
  const validSpline=s=>Array.isArray(s)&&s.length>0&&s.every(seg=>Array.isArray(seg)&&seg.length===4&&seg.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
- if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(!(outlinePoints.lead?.length&&outlinePoints.trail?.length))migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
+ if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(["fin37","fin25","fin7","fin15"].includes(state.template)&&p.coordinateConvention!=="leading-edge-origin-positive-x-v7")outlinePoints=defaultOutline();else migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
  if(data.foilSpline){if(!validSpline(data.foilSpline))throw new Error("Ungültiges Foil-Profil.");foilSpline=data.foilSpline;}
  frontSpline=data.frontSpline===null?null:data.frontSpline? (validSpline(data.frontSpline)?data.frontSpline:(()=>{throw new Error("Ungültiger Dickenverlauf.");})()):null;
  $("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??30);$("base-lateral").value=fmtNum(state.baseLateral??0);
