@@ -226,11 +226,11 @@ function makeFcsTab(xOffset,depthCenter){
  const sideProfile=roundedRectShape(profileLength,insertDepth,1.4);
  return makeFootprintMesh(sideProfile,tabThickness,xOffset,depthCenter-insertDepth/2,0,.12);
 }
-function makeUsBoxBase(xOffset,targetLength){
- // The target length is passed explicitly as 120% of the visible Root Chord
- // control (state.base). Only the longitudinal X coordinates are scaled;
- // side-profile height, 9.2 mm extrusion thickness and hole diameter remain fixed.
- const sourceLength=175,L=targetLength,sx=x=>x*L/sourceLength,base=new THREE.Shape();
+function makeUsBoxBase(xOffset,targetLength,direction=1){
+ // xOffset is the semantic LEADING EDGE. The profile grows from that edge
+ // toward the TRAILING EDGE, which can be either +X or -X depending on template.
+ // Only longitudinal X is scaled/mirrored; all other dimensions stay fixed.
+ const sourceLength=175,L=targetLength,sx=x=>direction*x*L/sourceLength,base=new THREE.Shape();
  base.moveTo(sx(0),0);
  base.lineTo(sx(175),0);
  base.bezierCurveTo(sx(175),7,sx(173),22,sx(168),24);
@@ -268,16 +268,19 @@ function makeUsBoxBase(xOffset,targetLength){
 }
 function rootChordSemanticEdges(){
  const shape=getOutlinePoints();
- // Imported outlines may already carry explicit semantic edge samples.
+ // Imported outlines can carry explicit semantic edge samples.
  if(shape.lead?.length&&shape.trail?.length){
   return {leading:shape.lead[0][0],trailing:shape.trail[0][0]};
  }
- // Built-in Blending Curves outlines use the same root-chord convention:
- // the leading/front edge is the low-X endpoint and the trailing/rear edge
- // is the high-X endpoint. Do not infer semantics from Bezier segment order:
- // bezierHitsAt() sorts intersections by X.
- const edges=outlineAt(0).slice().sort((a,b)=>a-b);
- return {leading:edges[0],trailing:edges[edges.length-1]};
+ // Built-in templates preserve semantic direction in their ordered outline:
+ // the first segment starts at the LEADING EDGE and the final segment ends
+ // at the TRAILING EDGE. Never sort these endpoints by X: for Fin 37 that
+ // reverses the physical meaning and places the US Box at the wrong end.
+ const src=sourceSplines[state.template]||sourceSplines.fin37;
+ const leadingRaw=shape.segments[0][0][0];
+ const trailingRaw=shape.segments[shape.segments.length-1][3][0];
+ const scale=state.base/(shape.base||src.base);
+ return {leading:leadingRaw*scale,trailing:trailingRaw*scale};
 }
 function updateFinBase(){
  if(!scene||!finMesh)return;
@@ -322,7 +325,8 @@ function updateFinBase(){
   // leading edge. The base length remains 120% of the current root chord.
   // The manual position control remains available as an offset from this datum.
   const baseLength=Math.max(0,Number(state.base)||rootChordX)*1.20;
-  finBaseGroup.add(makeUsBoxBase(leadingX+xAdjustment,baseLength));
+  const chordDirection=Math.sign(trailingX-leadingX)||1;
+   finBaseGroup.add(makeUsBoxBase(leadingX+xAdjustment,baseLength,chordDirection));
  }else{
   finMesh.add(finBaseGroup);
   return;
