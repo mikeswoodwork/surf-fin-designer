@@ -359,80 +359,55 @@ function updateFinBase(){
 // Coordinates are millimetres in a local frame: root chord on y=0, span on +y.
 const sourceSplines={
  fin37:{height:114.3,base:110.8251,segments:[
- [[110.8251,0],[110.8251,0],[104.5019,16.063],[104.5019,35.2421]],
- [[104.5019,35.2421],[104.5019,68.6343],[132.8363,88.8802],[143.8321,96.6442]],
- [[143.8321,96.6442],[145.7526,98.1124],[148.632,100.0125],[147.3846,103.7579]],
- [[147.3846,103.7579],[145.524,108.5455],[139.7522,114.3],[125.7,114.3]],
- [[125.7,114.3],[104.9757,114.3],[51.8146,98.9062],[0,0]]
+ [[0,0],[0,0],[6.3232,16.063],[6.3232,35.2421]],
+ [[6.3232,35.2421],[-22.0112,68.6343],[-50.3462,88.8802],[-33.0069,96.6442]],
+ [[-33.0069,96.6442],[-34.9275,98.1124],[-37.8069,100.0125],[-36.5595,103.7579]],
+ [[-36.5595,103.7579],[-34.6989,108.5455],[-28.9271,114.3],[14.8752,114.3]],
+ [[14.8752,114.3],[35.5995,114.3],[58.??,98.9062],[110.8251,0]]
  ]},
  fin25:{height:126.9996,base:191.9363,segments:[
- [[191.9363,0],[191.9363,0],[85.1036,126.9996],[-25.6148,126.9996]],
- [[-25.6148,126.9996],[-55.0001,126.9997],[-70.0745,115.7858],[-70.0747,109.8425]],
- [[-70.0747,109.8425],[-70.0746,95.6299],[-5.2327,81.2764],[0,0]]
+ [[0,0],[0,0],[106.8327,126.9996],[217.550? ,126.9996]],
+ [[217.550?,126.9996],[246.9364,126.9997],[261.??,115.7858],[261.??,109.8425]],
+ [[261.??,109.8425],[261.??,95.6299],[197.169,81.2764],[191.9363,0]]
  ]},
  fin15:{height:254,base:180.8438,segments:[
- [[180.8438,0],[147.3031,58.7026],[65.9698,254],[-38.5918,254]],
- [[-38.5918,254],[-58.4913,254],[-88.1094,246.0459],[-88.1094,228.7651]],
- [[-88.1094,228.7651],[-88.1094,219.2556],[0.6784,147.773],[11.1799,76.5161]],
- [[11.1799,76.5161],[17.7938,31.6445],[0,0],[0,0]]
+ [[0,0],[33.5407,58.7026],[114.874,254],[219.4356,254]],
+ [[219.4356,254],[239.3351,254],[268.9532,246.0459],[268.9532,228.7651]],
+ [[268.9532,228.7651],[268.9532,219.2556],[180.1654,147.773],[169.6639,76.5161]],
+ [[169.6639,76.5161],[163.05,31.6445],[180.8438,0],[180.8438,0]]
  ]},
  fin7:{height:254,base:183.8071,segments:[
- [[183.8071,0],[79.8315,229.713],[-35.3473,254],[-73.0197,254]],
- [[-73.0197,254],[-86.8909,254],[-99.2815,251.4081],[-99.2815,239.0645]],
- [[-99.2815,239.0645],[-99.2815,237.7405],[-98.9213,236.3978],[-98.1653,235.5173]],
- [[-98.1653,235.5173],[-85.3225,220.4639],[32.9068,172.6868],[0,0]]
+ [[0,0],[103.9756,229.713],[219.1544,254],[256.8268,254]],
+ [[256.8268,254],[270.698,254],[283.0886,251.4081],[283.0886,239.0645]],
+ [[283.0886,239.0645],[283.0886,237.7405],[282.7284,236.3978],[281.9724,235.5173]],
+ [[281.9724,235.5173],[269.1296,220.4639],[150.9003,172.6868],[183.8071,0]]
  ]}
 };
-// Canonicalize source templates once: LE=(0,0), TE=(+base,0), tip on +X.
-// Fin 37 receives a linear rake correction to move its tip to the same side
-// without moving either root anchor.
-for(const [name,s] of Object.entries(sourceSplines)){
- const leading=s.segments[0][0][0];
- const fin37TipOffset=name==="fin37"?2*(125.7-110.8251):0;
- for(const seg of s.segments)for(const p of seg){
-  p[0]=leading-p[0]+fin37TipOffset*(p[1]/s.height);
- }
-}
+// All built-in templates are stored directly in the shared frame:
+// leading-edge root=(0,0), trailing-edge root=(base,0).
+// Fin 37's rake is redefined in the source data (not sheared at render time)
+// so its tip lies on +X while both root anchors and the Bézier ordering remain fixed.
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
- // UX-125 already wrote this coordinate frame into saved outlines.
- // Treat both markers as canonical; never apply the reflection twice.
- if(["leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6"].includes(points.coordinateConvention))return points;
- const segs=points.segments,first=segs[0]?.[0],last=segs[segs.length-1]?.[3];
- if(!first||!last)return points;
- // Decide from geometry, not a stored version tag: LE must be x=0 and TE > 0.
- const rootDirection=Math.sign(last[0]-first[0]);
- const needsRootFlip=rootDirection<0;
- if(needsRootFlip){
-  const leading=first[0];
-  for(const seg of segs)for(const p of seg)p[0]=leading-p[0];
+ const marker=points.coordinateConvention||"";
+ if(marker==="leading-edge-origin-positive-x-v7")return points;
+ const src=sourceSplines[template];
+ if(!src)return points;
+ // Replace only built-in outlines that were generated from the old native source
+ // or from the known v5/v6 conversion. Keep user-authored outlines untouched.
+ const oldMarkers=["source-order-native-v4","leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6"];
+ if(oldMarkers.includes(marker)){
+  points.segments=src.segments.map(seg=>seg.map(p=>[...p]));
+  points.height=src.height;points.base=src.base;points.tip=0;points.sweep=0;
  }
- // Fin 37's original nose rake points opposite to the other templates.
- // Once the root is canonical, move its highest anchor to +X while keeping
- // both root anchors fixed. This is only applied when the tip is still < 0.
- if(template==="fin37"){
-  const height=points.height||state.height||sourceSplines.fin37.height;
-  const anchors=[];
-  segs.forEach((seg,i)=>{if(i===0)anchors.push(seg[0]);anchors.push(seg[3]);});
-  const maxAnchorY=Math.max(...anchors.map(p=>p[1]));
-  const tipAnchors=anchors.filter(p=>Math.abs(p[1]-maxAnchorY)<1e-4);
-  if(tipAnchors.length){
-   const tipX=tipAnchors.reduce((sum,p)=>sum+p[0],0)/tipAnchors.length;
-   if(tipX<0){
-    const correction=-2*tipX;
-    for(const seg of segs)for(const p of seg)p[0]+=correction*(p[1]/height);
-   }
-  }
- }
- points.coordinateConvention="leading-edge-origin-positive-x-v6";
+ points.coordinateConvention="leading-edge-origin-positive-x-v7";
  return points;
 }
 function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
- // Source templates are already stored in the canonical LE-origin frame.
  const segments=s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:"leading-edge-origin-positive-x-v6"};
+ return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:"leading-edge-origin-positive-x-v7"};
 }
 function bezierPoint(seg,t){
  const u=1-t,a=seg[0],b=seg[1],c=seg[2],d=seg[3];
@@ -467,7 +442,7 @@ function sweepOffset(y,s){return state.sweep*(y/s.height);}
 function pointSlope(points,k){return 0;}
 function edgeX(points,y){return 0;}
 function outline(){const p=[],n=2500;for(let i=0;i<=n;i++){const v=i/n;p.push([outlineAt(v)[0],state.height*v]);}for(let i=n;i>=0;i--){const v=i/n;p.push([outlineAt(v)[1],state.height*v]);}return p;}
-function outlineSideSign(p){const hits=rawSplineIntersections(p[1]);if(hits.length<2)return p[0]>=0?1:-1;return p[0]>=(hits[0]+hits[hits.length-1])/2?1:-1;}
+function outlineSideSign(p){const hits=rawSplineIntersections(p[1]);if(hits.length<2)return 1;return p[0]>=(hits[0]+hits[hits.length-1])/2?1:-1;}
 function outlineDisplayPoint(p,sign=outlineSideSign(p)){const shape=getOutlinePoints(),src=sourceSplines[state.template]||sourceSplines.fin37,sc=state.base/(shape.base||src.base),ys=state.height/(shape.height||src.height),t=p[1]/(shape.height||src.height),tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [p[0]*sc+shift+sign*tip,p[1]*ys];}
 function outlineViewMap(){
  const shape=getOutlinePoints(),segs=shape.segments,src=sourceSplines[state.template]||sourceSplines.fin37;
