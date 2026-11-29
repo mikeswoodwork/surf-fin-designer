@@ -178,29 +178,36 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Male Futures SIDE PROFILE reconstructed from the original dimensioned sketch.
- // Coordinates use x from the rear/left edge and y upward from the lower edge.
- // P-D is the diagonal; P-E is perpendicular to P-D; B-E is at 101°
- // to the lower edge (measured from the leftward horizontal).
+ // Male Futures SIDE PROFILE reconstructed from the dimensioned original sketch.
+ // All construction points below are in the original drawing coordinates:
+ // x from the rear/left edge, y upward from the lower edge.
+ // p() then applies the established 180-degree orientation used by FINLAB.
  const L=113.5,H=17.7,sh=new THREE.Shape();
  const p=(x,y)=>[L-x,H-y];
  const cx=3.3,cy=H-6.4,r=2.2;
- // Outer contour: top edge, left locking contour, bottom edge.
- sh.moveTo(...p(0,-0.5));
- sh.lineTo(...p(L,-0.5));
- sh.lineTo(...p(L,H-5.5));       // left end of the base in mirrored X
- sh.lineTo(...p(109.7,7.7));     // P: 3.8 mm from right, 7.7 mm above bottom
- sh.lineTo(...p(112.4459919945,5.3811623158)); // E: P-E perpendicular to P-D; B-E = 101°
- sh.lineTo(...p(111.4,0));       // B: bottom edge shortened by 2.1 mm
+ // Right-hand locking contour:
+ // D is 5.5 mm below the top; P is 3.8 mm from the right and 7.7 mm
+ // above the bottom; E is the intersection of the perpendicular through P
+ // to PD with the line from B at 101 degrees to the lower edge.
+ const D=[113.5,12.2];
+ const P=[109.7,7.7];
+ const E=[112.4459919945,5.3811623158];
+ const B=[111.4,0];
+ // Trace the complete outer perimeter in one continuous, non-crossing loop.
+ sh.moveTo(...p(0,H));
+ sh.lineTo(...p(L,H));
+ sh.lineTo(...p(...D));
+ sh.lineTo(...p(...P));
+ sh.lineTo(...p(...E));
+ sh.lineTo(...p(...B));
  sh.lineTo(...p(0,0));
- // Rear-open Ø4.4 mm screw seat. The arc must face INTO the base (left
- // in mirrored profile coordinates); the opening itself is the right edge.
- // Trace the perimeter in order: bottom edge -> lower mouth -> inner
- // semicircle -> upper mouth -> top-right corner. This avoids a closing
- // segment crossing the slot and turning the base into a hollow-looking frame.
+ // Rear-open Ø4.4 mm screw seat. Its opening breaks through x=0 and
+ // the semicircle bulges into the base (x>0) across the full 7 mm extrusion.
  sh.lineTo(...p(0,cy-r));
- sh.absarc(L-cx,H-cy,r,-Math.PI/2,-3*Math.PI/2,true);
- sh.lineTo(...p(0,-0.5));
+ sh.lineTo(...p(cx,cy-r));
+ // Under the 180-degree p() transform, the inward semicircle is the left half.
+ sh.absarc(...p(cx,cy),r,Math.PI/2,Math.PI*3/2,false);
+ sh.lineTo(...p(0,cy+r));
  sh.closePath();
  return sh;
 }
