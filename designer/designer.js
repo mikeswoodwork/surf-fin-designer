@@ -326,9 +326,11 @@ function updateFinBase(){
   // leading edge. The base length remains 120% of the current root chord.
   // The manual position control remains available as an offset from this datum.
   const baseLength=Math.max(0,Number(state.base)||rootChordX)*1.20;
-  // The mirrored profile's local positive direction is opposite to the fin's semantic LE→TE axis.
-  const chordDirection=(Math.sign(trailingX-leadingX)||1);
-   finBaseGroup.add(makeUsBoxBase(leadingX+xAdjustment,baseLength,chordDirection));
+  // Mirror only the US Box across the leading-edge datum: broad/screw end on the axis,
+  // tapered end extending rearward (opposite the fin's LE→TE direction).
+  const chordDirection=-(Math.sign(trailingX-leadingX)||1);
+  const screwDatumOffset=chordDirection*7*baseLength/175;
+  finBaseGroup.add(makeUsBoxBase(leadingX+xAdjustment-screwDatumOffset,baseLength,chordDirection));
  }else{
   finMesh.add(finBaseGroup);
   return;
