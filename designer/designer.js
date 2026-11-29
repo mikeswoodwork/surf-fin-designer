@@ -394,13 +394,31 @@ for(const [name,s] of Object.entries(sourceSplines)){
  }
 }
 function migrateOutlineToCanonical(points,template){
- if(!points?.segments||points.coordinateConvention==="leading-edge-origin-positive-x-v5")return points;
- const src=sourceSplines[template];if(!src||template==="custom")return points;
- const leading=template==="fin37"?110.8251:src.base;
- const correction=template==="fin37"?2*(125.7-110.8251):0;
- const oldHeight=points.height||src.height;
- for(const seg of points.segments)for(const p of seg)p[0]=leading-p[0]+correction*(p[1]/oldHeight);
- points.coordinateConvention="leading-edge-origin-positive-x-v5";
+ if(!points?.segments?.length||template==="custom")return points;
+ const segs=points.segments,first=segs[0]?.[0],last=segs[segs.length-1]?.[3];
+ if(!first||!last)return points;
+ // Decide from geometry, not a stored version tag: LE must be x=0 and TE > 0.
+ const rootDirection=Math.sign(last[0]-first[0]);
+ const needsRootFlip=rootDirection<0;
+ if(needsRootFlip){
+  const leading=first[0];
+  for(const seg of segs)for(const p of seg)p[0]=leading-p[0];
+ }
+ // Fin 37's original nose rake points opposite to the other templates.
+ // Once the root is canonical, move its highest anchor to +X while keeping
+ // both root anchors fixed. This is only applied when the tip is still < 0.
+ if(template==="fin37"){
+  const height=points.height||state.height||sourceSplines.fin37.height;
+  const tipPoints=segs.flat().filter(p=>Math.abs(p[1]-height)<1e-4);
+  if(tipPoints.length){
+   const tipX=tipPoints.reduce((sum,p)=>sum+p[0],0)/tipPoints.length;
+   if(tipX<0){
+    const correction=-2*tipX;
+    for(const seg of segs)for(const p of seg)p[0]+=correction*(p[1]/height);
+   }
+  }
+ }
+ points.coordinateConvention="leading-edge-origin-positive-x-v6";
  return points;
 }
 function defaultOutline(){
@@ -408,7 +426,7 @@ function defaultOutline(){
  // Source templates are already stored in the canonical LE-origin frame.
  const segments=s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:"leading-edge-origin-positive-x-v5"};
+ return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:"leading-edge-origin-positive-x-v6"};
 }
 function bezierPoint(seg,t){
  const u=1-t,a=seg[0],b=seg[1],c=seg[2],d=seg[3];
@@ -421,7 +439,11 @@ function bezierHitsAt(segs,y){
 }
 function rawSplineIntersections(y){return bezierHitsAt(getOutlinePoints().segments||[],y);}
 function splineIntersections(y){const shape=getOutlinePoints();return bezierHitsAt(shape.segments||[],y*shape.height/state.height);}
-function getOutlinePoints(){if(!outlinePoints)outlinePoints=defaultOutline();return outlinePoints;}
+function getOutlinePoints(){
+ if(!outlinePoints)outlinePoints=defaultOutline();
+ if(outlinePoints.segments&&!(outlinePoints.lead?.length&&outlinePoints.trail?.length))migrateOutlineToCanonical(outlinePoints,state.template);
+ return outlinePoints;
+}
 function outlineAt(v){
  const p=getOutlinePoints(),t=Math.max(0,Math.min(1,v)),y=t*state.height;
  if(p.lead?.length&&p.trail?.length){
