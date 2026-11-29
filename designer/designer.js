@@ -142,7 +142,7 @@ function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMes
   const t0=tipTop+j,t1=tipTop+j+1,tb0=tipBottom+j,tb1=tipBottom+j+1;
   indices.push(t0,t1,tb0,t1,tb1,tb0);
  }
- const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;finMesh.scale.x=state.setup==="twin"?-1:1;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
  finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();controls.target.set(0,0,0); }
 
 // Fin-base construction profiles. All dimensions are mm and remain independent
