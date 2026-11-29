@@ -185,20 +185,22 @@ function makeFuturesFootprint(){
  const L=113.5,H=17.7,sh=new THREE.Shape();
  const p=(x,y)=>[L-x,H-y];
  const cx=3.3,cy=H-6.4,r=2.2;
- // Left side, upper edge and the 5.5 mm remaining right-hand vertical edge.
+ // Outer contour: top edge, left locking contour, bottom edge.
  sh.moveTo(...p(0,-0.5));
  sh.lineTo(...p(L,-0.5));
- sh.lineTo(...p(L,H-5.5));       // D = (113.5, 12.2)
- // D -> P -> E -> B: dimensioned right-hand locking contour.
- sh.lineTo(...p(109.7,7.7));      // P: 3.8 mm from right, 7.7 mm above bottom
- sh.lineTo(...p(112.4459919945,5.3811623158)); // E: intersection of perpendicular and 101° line
- sh.lineTo(...p(111.4,0));        // B: bottom edge shortened by 2.1 mm
+ sh.lineTo(...p(L,H-5.5));       // left end of the base in mirrored X
+ sh.lineTo(...p(109.7,7.7));     // P: 3.8 mm from right, 7.7 mm above bottom
+ sh.lineTo(...p(112.4459919945,5.3811623158)); // E: P-E perpendicular to P-D; B-E = 101°
+ sh.lineTo(...p(111.4,0));       // B: bottom edge shortened by 2.1 mm
  sh.lineTo(...p(0,0));
- // Rear-open Ø4.4 mm screw seat, through the full 7 mm extrusion.
+ // Rear-open Ø4.4 mm screw seat. The arc must face INTO the base (left
+ // in mirrored profile coordinates); the opening itself is the right edge.
+ // Trace the perimeter in order: bottom edge -> lower mouth -> inner
+ // semicircle -> upper mouth -> top-right corner. This avoids a closing
+ // segment crossing the slot and turning the base into a hollow-looking frame.
  sh.lineTo(...p(0,cy-r));
- sh.lineTo(...p(cx,cy-r));
- sh.absarc(L-cx,H-cy,r,Math.PI/2,-Math.PI/2,true);
- sh.lineTo(...p(0,cy+r));
+ sh.absarc(L-cx,H-cy,r,-Math.PI/2,-3*Math.PI/2,true);
+ sh.lineTo(...p(0,-0.5));
  sh.closePath();
  return sh;
 }
