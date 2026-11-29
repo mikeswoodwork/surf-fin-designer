@@ -178,26 +178,27 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Male Futures SIDE PROFILE. The rear screw seat is a 4.4 mm circular
- // opening that breaks through the rear edge; the slot is part of the
- // outer contour, so ExtrudeGeometry carries it through the full 7 mm width.
+ // Male Futures SIDE PROFILE reconstructed from the original dimensioned sketch.
+ // Coordinates use x from the rear/left edge and y upward from the lower edge.
+ // P-D is the diagonal; P-E is perpendicular to P-D; B-E is at 101°
+ // to the lower edge (measured from the leftward horizontal).
  const L=113.5,H=17.7,sh=new THREE.Shape();
  const p=(x,y)=>[L-x,H-y];
  const cx=3.3,cy=H-6.4,r=2.2;
+ // Left side, upper edge and the 5.5 mm remaining right-hand vertical edge.
  sh.moveTo(...p(0,-0.5));
  sh.lineTo(...p(L,-0.5));
- sh.lineTo(...p(113.5,5.5));
- sh.lineTo(...p(110.0,8.5));
- sh.lineTo(...p(113.5,H-7.7));
- sh.lineTo(...p(111.4,H));
- sh.lineTo(...p(0,H));
- // Travel down the rear edge to the upper end of the open screw seat.
- sh.lineTo(...p(0,cy+r));
- sh.lineTo(...p(cx,cy+r));
- // Trace the forward (inboard) half of the Ø4.4 mm circle to its lower end.
- // In the mirrored profile coordinates this is the left-hand semicircle.
- sh.absarc(L-cx,H-cy,r,-Math.PI/2,-3*Math.PI/2,true);
+ sh.lineTo(...p(L,H-5.5));       // D = (113.5, 12.2)
+ // D -> P -> E -> B: dimensioned right-hand locking contour.
+ sh.lineTo(...p(109.7,7.7));      // P: 3.8 mm from right, 7.7 mm above bottom
+ sh.lineTo(...p(112.4459919945,5.3811623158)); // E: intersection of perpendicular and 101° line
+ sh.lineTo(...p(111.4,0));        // B: bottom edge shortened by 2.1 mm
+ sh.lineTo(...p(0,0));
+ // Rear-open Ø4.4 mm screw seat, through the full 7 mm extrusion.
  sh.lineTo(...p(0,cy-r));
+ sh.lineTo(...p(cx,cy-r));
+ sh.absarc(L-cx,H-cy,r,Math.PI/2,Math.PI*3/2,false);
+ sh.lineTo(...p(0,cy+r));
  sh.closePath();
  return sh;
 }
