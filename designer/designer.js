@@ -10,10 +10,10 @@ let state={finType:initialFin,template:initialTemplate,foilType:initialFin==="ce
 const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
 function designKey(setup=state.setup,finType=state.finType){return setup+":"+finType;}
-function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={geometrySchemaVersion:state.template==="fin37"?9:7,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
+function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={geometrySchemaVersion:state.template==="fin37"?10:7,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
 function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),key=designKey(setup,finType),saved=all[key];if(!saved)return false;state={...state,...saved.state,setup,finType};if(state.basePosition===30)state.basePosition=25;
  const isBuiltIn=["fin37","fin25","fin7","fin15"].includes(state.template);
- const expectedGeometryVersion=state.template==="fin37"?9:7;
+ const expectedGeometryVersion=state.template==="fin37"?10:7;
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -299,10 +299,11 @@ function rootChordSemanticEdges(){
  if(shape.lead?.length&&shape.trail?.length){
   return {leading:shape.lead[0][0],trailing:shape.trail[0][0]};
  }
- // Canonical built-in coordinates: LE at x=0, TE at x=base.
+ // Built-in coordinates: LE at the first root anchor. Fin 37 keeps its native PDF
+ // direction (TE at -base); the other templates use +base.
  const src=sourceSplines[state.template]||sourceSplines.fin37;
  const scale=state.base/(shape.base||src.base);
- return {leading:0,trailing:(shape.base||src.base)*scale};
+ return {leading:0,trailing:(state.template==="fin37"?-1:1)*(shape.base||src.base)*scale};
 }
 function updateFinBase(){
  if(!scene||!finMesh)return;
@@ -379,32 +380,32 @@ const sourceSplines={
    [
     [0, 0],
     [0, 0],
-    [10.504, 16.063],
-    [15.496, 35.2421]
+    [-6.3232, 16.063],
+    [-6.3232, 35.2421]
    ],
    [
-    [15.496, 35.2421],
-    [24.1872, 68.6343],
-    [1.1224, 88.8802],
-    [-7.8526, 96.6442]
+    [-6.3232, 35.2421],
+    [-6.3232, 68.6343],
+    [22.0112, 88.8802],
+    [33.007, 96.6442]
    ],
    [
-    [-7.8526, 96.6442],
-    [-9.391, 98.1124],
-    [-11.7758, 100.0125],
-    [-9.5536, 103.7579]
+    [33.007, 96.6442],
+    [34.9275, 98.1124],
+    [37.8069, 100.0125],
+    [36.5595, 103.7579]
    ],
    [
-    [-9.5536, 103.7579],
-    [-6.4469, 108.5455],
-    [0.8227, 114.3],
+    [36.5595, 103.7579],
+    [34.6989, 108.5455],
+    [28.9271, 114.3],
     [14.8749, 114.3]
    ],
    [
     [14.8749, 114.3],
-    [35.5992, 114.3],
-    [84.7536, 98.9062],
-    [110.8251, 0]
+    [-5.8494, 114.3],
+    [-59.0105, 98.9062],
+    [-110.8251, 0]
    ]
   ]
  },
@@ -626,11 +627,11 @@ const sourceSplines={
  }
 };
 // Canonical source data: leading-edge root=(0,0), trailing-edge root=(base,0).
-// Fin 37 is gently sheared in X so its tip follows the positive-X convention used by the other templates.
+// Fin 37 remains in its native PDF coordinate orientation; no rotation, reflection or shear.
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
  const marker=points.coordinateConvention||"";
- if(marker===(template==="fin37"?"leading-edge-origin-positive-x-v9":"leading-edge-origin-positive-x-v7"))return points;
+ if(marker===(template==="fin37"?"fin37-native-pdf-leading-edge-origin-v10":"leading-edge-origin-positive-x-v7"))return points;
  const src=sourceSplines[template];
  if(!src)return points;
  const oldMarkers=["source-order-native-v4","leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6"];
@@ -638,14 +639,14 @@ function migrateOutlineToCanonical(points,template){
   points.segments=src.segments.map(seg=>seg.map(p=>[...p]));
   points.height=src.height;points.base=src.base;points.tip=0;points.sweep=0;
  }
- points.coordinateConvention=template==="fin37"?"leading-edge-origin-positive-x-v9":"leading-edge-origin-positive-x-v7";
+ points.coordinateConvention=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v10":"leading-edge-origin-positive-x-v7";
  return points;
 }
 function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
  const segments=s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"leading-edge-origin-positive-x-v9":"leading-edge-origin-positive-x-v7"};
+ return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v10":"leading-edge-origin-positive-x-v7"};
 }
 function bezierPoint(seg,t){
  const u=1-t,a=seg[0],b=seg[1],c=seg[2],d=seg[3];
@@ -674,13 +675,15 @@ function outlineAt(v){
  if(hits.length===1){const x=hits[0]*scale,tipCorrection=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(p.sweep||0)*scale)*t;return [x+shift-tipCorrection,x+shift+tipCorrection];}
  const left=hits[0]*scale,right=hits[hits.length-1]*scale;
  const tipCorrection=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(p.sweep||0)*scale)*t;
- return [left+shift-tipCorrection,right+shift+tipCorrection];
+ // Fin 37 retains the native PDF direction: LE is the first/root point at x=0,
+ // TE is the last/root point at x=-base. Do not mirror or rotate its side view.
+ return state.template==="fin37"?[right+shift+tipCorrection,left+shift-tipCorrection]:[left+shift-tipCorrection,right+shift+tipCorrection];
 }
 function sweepOffset(y,s){return state.sweep*(y/s.height);}
 function pointSlope(points,k){return 0;}
 function edgeX(points,y){return 0;}
 function outline(){const p=[],n=2500;for(let i=0;i<=n;i++){const v=i/n;p.push([outlineAt(v)[0],state.height*v]);}for(let i=n;i>=0;i--){const v=i/n;p.push([outlineAt(v)[1],state.height*v]);}return p;}
-function outlineSideSign(p){if(state.template==="fin37")return 1;const hits=rawSplineIntersections(p[1]);if(hits.length<2)return 1;return p[0]>=(hits[0]+hits[hits.length-1])/2?1:-1;}
+function outlineSideSign(p){const hits=rawSplineIntersections(p[1]);if(hits.length<2)return 1;return p[0]>=(hits[0]+hits[hits.length-1])/2?1:-1;}
 function outlineDisplayPoint(p,sign=outlineSideSign(p)){const shape=getOutlinePoints(),src=sourceSplines[state.template]||sourceSplines.fin37,sc=state.base/(shape.base||src.base),ys=state.height/(shape.height||src.height),t=p[1]/(shape.height||src.height),tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [p[0]*sc+shift+sign*tip,p[1]*ys];}
 function outlineViewMap(){
  const shape=getOutlinePoints(),segs=shape.segments,src=sourceSplines[state.template]||sourceSplines.fin37;
@@ -918,7 +921,7 @@ async function loadProject(file){
  for(const [key,,min,max] of definitions.concat(foilDefs)){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Zahlenwert: "+key);state[key]=Math.max(min,Math.min(max,n));}}
  for(const key of ["basePosition","baseLateral"]){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Basiswert: "+key);state[key]=key==="basePosition"?Math.max(0,Math.min(100,n)):Math.max(-5,Math.min(5,n));}}
  const validSpline=s=>Array.isArray(s)&&s.length>0&&s.every(seg=>Array.isArray(seg)&&seg.length===4&&seg.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
- if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(["fin37","fin25","fin7","fin15"].includes(state.template)&&p.coordinateConvention!==(state.template==="fin37"?"leading-edge-origin-positive-x-v9":"leading-edge-origin-positive-x-v7"))outlinePoints=defaultOutline();else migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
+ if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(["fin37","fin25","fin7","fin15"].includes(state.template)&&p.coordinateConvention!==(state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v10":"leading-edge-origin-positive-x-v7"))outlinePoints=defaultOutline();else migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
  if(data.foilSpline){if(!validSpline(data.foilSpline))throw new Error("Ungültiges Foil-Profil.");foilSpline=data.foilSpline;}
  frontSpline=data.frontSpline===null?null:data.frontSpline? (validSpline(data.frontSpline)?data.frontSpline:(()=>{throw new Error("Ungültiger Dickenverlauf.");})()):null;
  $("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??30);$("base-lateral").value=fmtNum(state.baseLateral??0);
