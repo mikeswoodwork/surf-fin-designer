@@ -331,7 +331,7 @@ function updateFinBase(){
   // Fin 7/15 root chord runs from the first Bézier anchor (LE) toward
   // the last anchor (TE). The box must project OUTWARD from the LE,
   // therefore opposite to the LE→TE chord direction.
-  const chordDirection=-(Math.sign(trailingX-leadingX)||1);
+  const chordDirection=(state.setup==="single"?-1:1)*(Math.sign(trailingX-leadingX)||1);
   // In the mirrored 175 mm source profile the screw bore is at x=168.
   // Offset the profile origin so that this bore, not the profile endpoint,
   // lands exactly on the LE datum.
