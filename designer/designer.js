@@ -203,35 +203,6 @@ function makeFuturesBase(xOffset){
  // Use exactly the same axis mapping and centred 7 mm extrusion as US Box/FCS.
  return makeFootprintMesh(makeFuturesFootprint(),7,xOffset,0,0,0,THREE.DoubleSide);
 }
-function makeFuturesBase(xOffset,reverseForSideFin=false){
- // Build in the FIN MESH LOCAL frame. The fin mesh itself is authored as
- // (x=chord, y=foil thickness, z=span) and then rotated -90deg around X.
- // Therefore the base's side profile must be mapped as:
- // profile X -> chord X; profile Y -> negative span Z;
- // extrusion Z -> foil-thickness Y.
- const shape=makeFuturesFootprint();
- const g=new THREE.ExtrudeGeometry(shape,{depth:7,bevelEnabled:false,steps:1,curveSegments:24});
- // (profile x,y,extrusion z) -> (chord x, thickness y, span z)
- // Map profile height to fin-local span with the correct sign:
- // profile y=17.7 mm is the seating edge at the fin root (z=0);
- // smaller profile y values must extend below the root (negative z).
- // Rotate +90° so (profile x,y,extrusion z) -> (x,-extrusion z,+profile y).
- g.rotateX(Math.PI/2);
- // Center the 7 mm extrusion across foil thickness and overlap root by 0.5 mm.
- g.translate(0,-3.5,-18.2);
- // The profile's long upper edge is the fin-root seating edge at local Z=0.
- // After rotation profile Y maps to -Z, so shift by the full 17.7 mm height.
- // This places the entire base below the root instead of leaving a 17.7 mm gap.
- // Drawing: bore/rear at profile x=0, locking notch/front at x=113.5.
- // Fin outline local chord runs opposite: rootStart is leading edge,
- // rootEnd is trailing edge. Mirror the profile once for every setup.
- g.scale(-1,1,1);
- g.translate(113.5,0,0);
- g.computeVertexNormals();
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1}));
- m.position.set(xOffset,0,0);
- return m;
-}
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE: 20.5 mm along the fin root chord and
  // 13.5 mm down into the plug. Extrude 7.7 mm across fin thickness.
