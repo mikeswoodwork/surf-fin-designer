@@ -142,7 +142,7 @@ function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMes
   const t0=tipTop+j,t1=tipTop+j+1,tb0=tipBottom+j,tb1=tipBottom+j+1;
   indices.push(t0,t1,tb0,t1,tb1,tb0);
  }
- const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;finMesh.scale.x=state.setup==="twin"?-1:1;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
  finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();controls.target.set(0,0,0); }
 
 // Fin-base construction profiles. All dimensions are mm and remain independent
@@ -350,7 +350,13 @@ const sourceSplines={
 };
 function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
- const tipHits=bezierHitsAt(s.segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;return {segments:s.segments.map(seg=>seg.map(p=>[...p])),height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[]};
+ // Fin 25 (Keel/Twin) is authored with the opposite root-chord X convention
+ // from Fin 37/7/15. Normalize its template coordinates once, before they
+ // feed the side view, 3D fin, and finbox placement. Do not mirror finMesh:
+ // that would also flip the rendered side view and the box together.
+ const segments=s.segments.map(seg=>seg.map(([x,y])=>[state.template==="fin25"?s.base-x:x,y]));
+ const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
+ return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[]};
 }
 function bezierPoint(seg,t){
  const u=1-t,a=seg[0],b=seg[1],c=seg[2],d=seg[3];
