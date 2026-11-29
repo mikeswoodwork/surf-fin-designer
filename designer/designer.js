@@ -328,7 +328,7 @@ function updateFinBase(){
   const baseLength=Math.max(0,Number(state.base)||rootChordX)*1.20;
   // Mirror only the US Box across the leading-edge datum: broad/screw end on the axis,
   // tapered end extending rearward (opposite the fin's LE→TE direction).
-  const chordDirection=-(Math.sign(trailingX-leadingX)||1);
+  const chordDirection=(Math.sign(trailingX-leadingX)||1);
   const screwDatumOffset=chordDirection*7*baseLength/175;
   finBaseGroup.add(makeUsBoxBase(leadingX+xAdjustment-screwDatumOffset,baseLength,chordDirection));
  }else{
