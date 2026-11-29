@@ -192,11 +192,27 @@ function makeFuturesFootprint(){
  q=p(111.4,H);sh.lineTo(q[0],q[1]);
  q=p(0,H);sh.lineTo(q[0],q[1]);
  sh.closePath();
- // Closed Ø4.4 mm through-hole; transform its centre with the profile.
- const hole=new THREE.Path();
- const [hx,hy]=p(3.3,H-6.4);
- hole.absarc(hx,hy,2.2,0,Math.PI*2,true);
- sh.holes.push(hole);
+ // Rear-open Ø4.4 mm keyhole slot, open through the full 7 mm extrusion.
+ // The circular seat is centred 3.3 mm from the rear edge and 6.4 mm
+ // below the upper edge. Its rear half opens directly to the rear boundary.
+ // Build one continuous outer contour instead of a closed circular hole.
+ const cx=3.3,cy=H-6.4,r=2.2;
+ const [topX,topY]=p(cx,cy+r);
+ const [bottomX,bottomY]=p(cx,cy-r);
+ const [rearTopX,rearTopY]=p(0,cy+r);
+ const [rearBottomX,rearBottomY]=p(0,cy-r);
+ sh.moveTo(...p(0,-0.5));
+ sh.lineTo(...p(L,-0.5));
+ sh.lineTo(...p(113.5,5.5));
+ sh.lineTo(...p(110.0,8.5));
+ sh.lineTo(...p(113.5,12.0));
+ sh.lineTo(...p(111.4,H));
+ sh.lineTo(...p(0,H));
+ sh.lineTo(rearTopX,rearTopY);
+ // The exposed half-circle runs around the forward half of the seat.
+ sh.absarc(L-cx,H-cy,r,Math.PI/2,Math.PI*3/2,false);
+ sh.lineTo(rearBottomX,rearBottomY);
+ sh.closePath();
  return sh;
 }
 function makeFuturesBase(xOffset){
