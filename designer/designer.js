@@ -11,7 +11,7 @@ const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
 function designKey(setup=state.setup,finType=state.finType){return setup==="thruster"?"thruster:shared":setup+":"+finType;}
 function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
-function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),saved=all[designKey(setup,finType)];if(!saved)return false;state={...state,...saved.state,setup,finType};if(state.basePosition===30)state.basePosition=25;outlinePoints=cloneData(saved.outlinePoints)||null;foilSpline=cloneData(saved.foilSpline)||foilSpline;frontSpline=cloneData(saved.frontSpline)??null;importedOutline=cloneData(saved.importedOutline)||null;importedAspect=Number(saved.importedAspect)||1;return true;}catch(err){console.warn("FINLAB: gespeicherter Entwurf konnte nicht geladen werden",err);return false;}}
+function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),saved=all[designKey(setup,finType)];if(!saved)return false;state={...state,...saved.state,setup,finType};if(state.basePosition===30)state.basePosition=25;outlinePoints=cloneData(saved.outlinePoints)||null;if(outlinePoints?.segments&&!outlinePoints.lead&&!outlinePoints.trail&&!outlinePoints.coordinateConvention){if(state.template!=="fin25")outlinePoints.segments.forEach(seg=>seg.forEach(p=>{p[0]=(outlinePoints.base||state.base)-p[0];}));outlinePoints.coordinateConvention="le-x0-te-positive-v1";}foilSpline=cloneData(saved.foilSpline)||foilSpline;frontSpline=cloneData(saved.frontSpline)??null;importedOutline=cloneData(saved.importedOutline)||null;importedAspect=Number(saved.importedAspect)||1;return true;}catch(err){console.warn("FINLAB: gespeicherter Entwurf konnte nicht geladen werden",err);return false;}}
 function prepareSetupEntry(setup){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(all._activeSetup&&all._activeSetup!==setup)localStorage.removeItem(DESIGN_STORAGE_KEY);}catch(err){console.warn("FINLAB: Setup-Speicher konnte nicht geprüft werden",err);}}
 function setFinTypeVisibility(){
  const finWrap=$("fin-type-field"),templateSelect=$("template"),templateFixed=$("template-fixed");
@@ -378,13 +378,14 @@ const sourceSplines={
 };
 function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
- // Fin 25 (Keel/Twin) is authored with the opposite root-chord X convention
- // from Fin 37/7/15. Normalize its template coordinates once, before they
- // feed the side view, 3D fin, and finbox placement. Do not mirror finMesh:
- // that would also flip the rendered side view and the box together.
- const segments=s.segments.map(seg=>seg.map(([x,y])=>[state.template==="fin25"?s.base-x:x,y]));
+ // Canonical coordinates for EVERY built-in fin:
+ // Leading Edge = X 0; Trailing Edge = X +RootChord.
+ // Fin 25 is already authored in this direction; the other templates
+ // are mirrored around their root chord. The ordered Bézier segments
+ // remain intact, so the first anchor always remains the Leading Edge.
+ const segments=s.segments.map(seg=>seg.map(([x,y])=>[state.template==="fin25"?x:s.base-x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[]};
+ return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:"le-x0-te-positive-v1"};
 }
 function bezierPoint(seg,t){
  const u=1-t,a=seg[0],b=seg[1],c=seg[2],d=seg[3];
@@ -649,7 +650,7 @@ async function loadProject(file){
  for(const [key,,min,max] of definitions.concat(foilDefs)){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Zahlenwert: "+key);state[key]=Math.max(min,Math.min(max,n));}}
  for(const key of ["basePosition","baseLateral"]){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Basiswert: "+key);state[key]=key==="basePosition"?Math.max(0,Math.min(100,n)):Math.max(-5,Math.min(5,n));}}
  const validSpline=s=>Array.isArray(s)&&s.length>0&&s.every(seg=>Array.isArray(seg)&&seg.length===4&&seg.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
- if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments))outlinePoints=p;else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
+ if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(!outlinePoints.coordinateConvention&&!outlinePoints.lead&&!outlinePoints.trail){if(state.template!=="fin25")outlinePoints.segments.forEach(seg=>seg.forEach(q=>{q[0]=(outlinePoints.base||state.base)-q[0];}));outlinePoints.coordinateConvention="le-x0-te-positive-v1";}}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
  if(data.foilSpline){if(!validSpline(data.foilSpline))throw new Error("Ungültiges Foil-Profil.");foilSpline=data.foilSpline;}
  frontSpline=data.frontSpline===null?null:data.frontSpline? (validSpline(data.frontSpline)?data.frontSpline:(()=>{throw new Error("Ungültiger Dickenverlauf.");})()):null;
  $("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??30);$("base-lateral").value=fmtNum(state.baseLateral??0);
