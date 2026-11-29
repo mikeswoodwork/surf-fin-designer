@@ -11,7 +11,7 @@ const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
 function designKey(setup=state.setup,finType=state.finType){return setup==="thruster"?"thruster:shared":setup+":"+finType;}
 function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
-function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),saved=all[designKey(setup,finType)];if(!saved)return false;state={...state,...saved.state,setup,finType};if(state.basePosition===30)state.basePosition=25;outlinePoints=cloneData(saved.outlinePoints)||null;if(outlinePoints?.segments&&!outlinePoints.lead&&!outlinePoints.trail&&!outlinePoints.coordinateConvention){if(state.template!=="fin25")outlinePoints.segments.forEach(seg=>seg.forEach(p=>{p[0]=(outlinePoints.base||state.base)-p[0];}));outlinePoints.coordinateConvention="le-x0-te-positive-v1";}foilSpline=cloneData(saved.foilSpline)||foilSpline;frontSpline=cloneData(saved.frontSpline)??null;importedOutline=cloneData(saved.importedOutline)||null;importedAspect=Number(saved.importedAspect)||1;return true;}catch(err){console.warn("FINLAB: gespeicherter Entwurf konnte nicht geladen werden",err);return false;}}
+function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),saved=all[designKey(setup,finType)];if(!saved)return false;state={...state,...saved.state,setup,finType};if(state.basePosition===30)state.basePosition=25;outlinePoints=cloneData(saved.outlinePoints)||null;if(outlinePoints?.segments&&!outlinePoints.lead&&!outlinePoints.trail&&outlinePoints.coordinateConvention!=="le-x0-te-positive-v2"){if(outlinePoints.coordinateConvention!=="le-x0-te-positive-v1"||state.template==="fin25")outlinePoints.segments.forEach(seg=>seg.forEach(p=>{p[0]=(outlinePoints.base||state.base)-p[0];}));outlinePoints.coordinateConvention="le-x0-te-positive-v2";}foilSpline=cloneData(saved.foilSpline)||foilSpline;frontSpline=cloneData(saved.frontSpline)??null;importedOutline=cloneData(saved.importedOutline)||null;importedAspect=Number(saved.importedAspect)||1;return true;}catch(err){console.warn("FINLAB: gespeicherter Entwurf konnte nicht geladen werden",err);return false;}}
 function prepareSetupEntry(setup){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(all._activeSetup&&all._activeSetup!==setup)localStorage.removeItem(DESIGN_STORAGE_KEY);}catch(err){console.warn("FINLAB: Setup-Speicher konnte nicht geprüft werden",err);}}
 function setFinTypeVisibility(){
  const finWrap=$("fin-type-field"),templateSelect=$("template"),templateFixed=$("template-fixed");
@@ -76,6 +76,18 @@ state.basePosition=25;
 state.baseLateral=0;
 function init3d(){const host=$("viewport");try{scene=new THREE.Scene();scene.background=new THREE.Color("#14232c");camera=new THREE.PerspectiveCamera(35,1,.1,3000);camera.position.set(220,170,260);renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;host.innerHTML="";host.appendChild(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(120,180,150);scene.add(key);const fill=new THREE.DirectionalLight(0x8fb6c4,1.1);fill.position.set(-150,30,-100);scene.add(fill);grid=new THREE.GridHelper(260,26,0x52636a,0x30434c);grid.rotation.x=Math.PI/2;grid.position.set(0,0,-15);scene.add(grid);resize();if(window.ResizeObserver)new ResizeObserver(resize).observe(host);else window.addEventListener("resize",resize);animate();}catch(err){host.innerHTML='<div class="preview-error"><strong>3D-Vorschau konnte nicht gestartet werden.</strong><span>'+String(err.message||err)+'</span><small>Bitte Safari neu laden oder WebGL in den Geräteeinstellungen prüfen.</small></div>';console.error("FINLAB 3D init:",err);}}
 function resize(){if(!renderer)return;const w=$("viewport").clientWidth,h=$("viewport").clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function fitCameraToFin(){
+ if(!camera||!controls||!finMesh)return;
+ const bounds=new THREE.Box3().setFromObject(finMesh),sphere=bounds.getBoundingSphere(new THREE.Sphere());
+ const center=sphere.center,radius=Math.max(1,sphere.radius);
+ const direction=camera.position.clone().sub(controls.target||new THREE.Vector3()).normalize();
+ if(!Number.isFinite(direction.length())||direction.length()<.5)direction.set(1,.7,1).normalize();
+ const halfFov=THREE.MathUtils.degToRad(camera.fov*.5),halfHorizontal=Math.atan(Math.tan(halfFov)*camera.aspect);
+ const limitingHalfFov=Math.max(.05,Math.min(halfFov,halfHorizontal));
+ const distance=radius/Math.sin(limitingHalfFov)*1.18;
+ controls.target.copy(center);camera.position.copy(center).add(direction.multiplyScalar(distance));
+ camera.near=Math.max(.1,distance/1000);camera.far=Math.max(3000,distance*10);camera.updateProjectionMatrix();controls.update();
+}
 function animate(){requestAnimationFrame(animate);controls?.update();renderer?.render(scene,camera);}
 // Editable normalized foil: chordwise x=0..1, normalized half-thickness y=0..1.
 let foilSpline=[
@@ -143,7 +155,7 @@ function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMes
   indices.push(t0,t1,tb0,t1,tb1,tb0);
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
- finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();controls.target.set(0,0,0); }
+ finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();fitCameraToFin(); }
 
 // Fin-base construction profiles. All dimensions are mm and remain independent
 // from the fin outline. Reference dimensions are taken only from the supplied drawings.
@@ -383,9 +395,9 @@ function defaultOutline(){
  // Fin 25 is already authored in this direction; the other templates
  // are mirrored around their root chord. The ordered Bézier segments
  // remain intact, so the first anchor always remains the Leading Edge.
- const segments=s.segments.map(seg=>seg.map(([x,y])=>[state.template==="fin25"?x:s.base-x,y]));
+ const segments=s.segments.map(seg=>seg.map(([x,y])=>[s.base-x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:"le-x0-te-positive-v1"};
+ return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:"le-x0-te-positive-v2"};
 }
 function bezierPoint(seg,t){
  const u=1-t,a=seg[0],b=seg[1],c=seg[2],d=seg[3];
@@ -650,7 +662,7 @@ async function loadProject(file){
  for(const [key,,min,max] of definitions.concat(foilDefs)){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Zahlenwert: "+key);state[key]=Math.max(min,Math.min(max,n));}}
  for(const key of ["basePosition","baseLateral"]){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Basiswert: "+key);state[key]=key==="basePosition"?Math.max(0,Math.min(100,n)):Math.max(-5,Math.min(5,n));}}
  const validSpline=s=>Array.isArray(s)&&s.length>0&&s.every(seg=>Array.isArray(seg)&&seg.length===4&&seg.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
- if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(!outlinePoints.coordinateConvention&&!outlinePoints.lead&&!outlinePoints.trail){if(state.template!=="fin25")outlinePoints.segments.forEach(seg=>seg.forEach(q=>{q[0]=(outlinePoints.base||state.base)-q[0];}));outlinePoints.coordinateConvention="le-x0-te-positive-v1";}}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
+ if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(outlinePoints.coordinateConvention!=="le-x0-te-positive-v2"&&!outlinePoints.lead&&!outlinePoints.trail){if(outlinePoints.coordinateConvention!=="le-x0-te-positive-v1"||state.template==="fin25")outlinePoints.segments.forEach(seg=>seg.forEach(q=>{q[0]=(outlinePoints.base||state.base)-q[0];}));outlinePoints.coordinateConvention="le-x0-te-positive-v2";}}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
  if(data.foilSpline){if(!validSpline(data.foilSpline))throw new Error("Ungültiges Foil-Profil.");foilSpline=data.foilSpline;}
  frontSpline=data.frontSpline===null?null:data.frontSpline? (validSpline(data.frontSpline)?data.frontSpline:(()=>{throw new Error("Ungültiger Dickenverlauf.");})()):null;
  $("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??30);$("base-lateral").value=fmtNum(state.baseLateral??0);
