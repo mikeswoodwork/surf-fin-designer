@@ -261,7 +261,8 @@ function makeUsBoxBase(xOffset,targetLength,direction=1){
  base.holes.push(rightOpening);
 
  const screwHole=new THREE.Path();
- screwHole.absarc(sx(168),13,2.4,0,Math.PI*2,true);
+ // Screw seat belongs at the FRONT of the box, immediately behind its leading-edge datum.
+ screwHole.absarc(sx(7),13,2.4,0,Math.PI*2,true);
  base.holes.push(screwHole);
 
  return makeFootprintMesh(base,9.2,xOffset,0,0,.08);
