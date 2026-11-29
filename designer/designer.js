@@ -178,36 +178,38 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Male Futures SIDE PROFILE reconstructed from the dimensioned original sketch.
- // All construction points below are in the original drawing coordinates:
- // x from the rear/left edge, y upward from the lower edge.
- // p() then applies the established 180-degree orientation used by FINLAB.
- const L=113.5,H=17.7,sh=new THREE.Shape();
- const p=(x,y)=>[L-x,H-y];
- const cx=3.3,cy=H-6.4,r=2.2;
- // Right-hand locking contour:
- // D is 5.5 mm below the top; P is 3.8 mm from the right and 7.7 mm
- // above the bottom; E is the intersection of the perpendicular through P
- // to PD with the line from B at 101 degrees to the lower edge.
- const D=[113.5,12.2];
- const P=[109.7,7.7];
- const E=[112.4459919945,5.3811623158];
- const B=[111.4,0];
- // Trace the complete outer perimeter in one continuous, non-crossing loop.
- sh.moveTo(...p(0,H));
- sh.lineTo(...p(L,H));
- sh.lineTo(...p(...D));
- sh.lineTo(...p(...P));
- sh.lineTo(...p(...E));
- sh.lineTo(...p(...B));
- sh.lineTo(...p(0,0));
- // Rear-open Ø4.4 mm screw seat. Its opening breaks through x=0 and
- // the semicircle bulges into the base (x>0) across the full 7 mm extrusion.
- sh.lineTo(...p(0,cy-r));
- sh.lineTo(...p(cx,cy-r));
- // Under the 180-degree p() transform, the inward semicircle is the left half.
- sh.absarc(...p(cx,cy),r,Math.PI/2,Math.PI*3/2,false);
- sh.lineTo(...p(0,cy+r));
+ // Solid male Futures side profile. Coordinates are already in the
+ // FINLAB profile orientation (the previous 180-degree mapping is applied
+ // explicitly to every construction point here).
+ const L=113.5,H=17.7;
+ const cx=L-3.3,cy=6.4,r=2.2;
+ // Build one simple, continuous perimeter. The screw seat is an open
+ // semicircular notch through the rear edge, not a separate closed hole.
+ const pts=[
+  [L,0], [0,0], [0,5.5],
+  [3.8,10.0],                 // P: 3.8 mm from right, 7.7 mm above bottom
+  [1.0540080055,12.3188376842], // E: perpendicular through P to PD; BE=101°
+  [2.1,H],                    // B: bottom edge shortened by 2.1 mm
+  [L,H], [L,8.6], [cx,8.6]
+ ];
+ // Inner half-circle of the Ø4.4 mm rear-open screw seat, bulging into
+ // the body. Polygonal sampling keeps ShapeUtils triangulation deterministic.
+ for(let k=1;k<=24;k++){
+  const t=Math.PI/2+(Math.PI*k/24);
+  pts.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);
+ }
+ pts.push([L,4.2]);
+ // Normalize winding to counter-clockwise before handing the contour to
+ // ExtrudeGeometry. The filled region is the entire enclosed base profile.
+ let area=0;
+ for(let i=0;i<pts.length;i++){
+  const a=pts[i],b=pts[(i+1)%pts.length];
+  area+=a[0]*b[1]-b[0]*a[1];
+ }
+ if(area<0)pts.reverse();
+ const sh=new THREE.Shape();
+ sh.moveTo(pts[0][0],pts[0][1]);
+ for(let i=1;i<pts.length;i++)sh.lineTo(pts[i][0],pts[i][1]);
  sh.closePath();
  return sh;
 }
