@@ -230,7 +230,7 @@ function makeUsBoxBase(xOffset,targetLength,direction=1){
  // xOffset is the semantic LEADING EDGE. The profile grows from that edge
  // toward the TRAILING EDGE, which can be either +X or -X depending on template.
  // Only longitudinal X is scaled/mirrored; all other dimensions stay fixed.
- const sourceLength=175,L=targetLength,sx=x=>direction*x*L/sourceLength,base=new THREE.Shape();
+ const sourceLength=175,L=targetLength,sx=x=>direction*(sourceLength-x)*L/sourceLength,base=new THREE.Shape();
  base.moveTo(sx(0),0);
  base.lineTo(sx(175),0);
  base.bezierCurveTo(sx(175),7,sx(173),22,sx(168),24);
@@ -261,8 +261,8 @@ function makeUsBoxBase(xOffset,targetLength,direction=1){
  base.holes.push(rightOpening);
 
  const screwHole=new THREE.Path();
- // Screw seat belongs at the FRONT of the box, immediately behind its leading-edge datum.
- screwHole.absarc(sx(7),13,2.4,0,Math.PI*2,true);
+ // Mirrored rear end (with screw bore) sits at the leading-edge datum.
+ screwHole.absarc(sx(168),13,2.4,0,Math.PI*2,true);
  base.holes.push(screwHole);
 
  return makeFootprintMesh(base,9.2,xOffset,0,0,.08);
