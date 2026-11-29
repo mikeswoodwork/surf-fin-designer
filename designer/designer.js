@@ -206,8 +206,13 @@ function makeFuturesBase(xOffset,reverseForSideFin=false){
  const shape=makeFuturesFootprint();
  const g=new THREE.ExtrudeGeometry(shape,{depth:7,bevelEnabled:false,steps:1,curveSegments:24});
  // (profile x,y,extrusion z) -> (chord x, thickness y, span z)
- g.rotateX(-Math.PI/2);
- g.translate(0,-3.5,18.7);
+ // Map profile height to fin-local span with the correct sign:
+ // profile y=17.7 mm is the seating edge at the fin root (z=0);
+ // smaller profile y values must extend below the root (negative z).
+ // Rotate +90° so (profile x,y,extrusion z) -> (x,-extrusion z,+profile y).
+ g.rotateX(Math.PI/2);
+ // Center the 7 mm extrusion across foil thickness and overlap root by 0.5 mm.
+ g.translate(0,-3.5,-18.2);
  // The profile's long upper edge is the fin-root seating edge at local Z=0.
  // After rotation profile Y maps to -Z, so shift by the full 17.7 mm height.
  // This places the entire base below the root instead of leaving a 17.7 mm gap.
