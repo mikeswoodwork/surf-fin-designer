@@ -409,9 +409,12 @@ function migrateOutlineToCanonical(points,template){
  // both root anchors fixed. This is only applied when the tip is still < 0.
  if(template==="fin37"){
   const height=points.height||state.height||sourceSplines.fin37.height;
-  const tipPoints=segs.flat().filter(p=>Math.abs(p[1]-height)<1e-4);
-  if(tipPoints.length){
-   const tipX=tipPoints.reduce((sum,p)=>sum+p[0],0)/tipPoints.length;
+  const anchors=[];
+  segs.forEach((seg,i)=>{if(i===0)anchors.push(seg[0]);anchors.push(seg[3]);});
+  const maxAnchorY=Math.max(...anchors.map(p=>p[1]));
+  const tipAnchors=anchors.filter(p=>Math.abs(p[1]-maxAnchorY)<1e-4);
+  if(tipAnchors.length){
+   const tipX=tipAnchors.reduce((sum,p)=>sum+p[0],0)/tipAnchors.length;
    if(tipX<0){
     const correction=-2*tipX;
     for(const seg of segs)for(const p of seg)p[0]+=correction*(p[1]/height);
