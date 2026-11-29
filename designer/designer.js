@@ -197,7 +197,7 @@ function makeFuturesFootprint(){
  // Rear-open Ø4.4 mm screw seat, through the full 7 mm extrusion.
  sh.lineTo(...p(0,cy-r));
  sh.lineTo(...p(cx,cy-r));
- sh.absarc(L-cx,H-cy,r,Math.PI/2,Math.PI*3/2,false);
+ sh.absarc(L-cx,H-cy,r,Math.PI/2,-Math.PI/2,true);
  sh.lineTo(...p(0,cy+r));
  sh.closePath();
  return sh;
