@@ -676,6 +676,9 @@ function trimBezierAtY(seg,targetY){
 }
 function keelBevelGeometry(sourceSegments=sourceSplines.fin25.segments,cut=state.keelBevelCut??0,height=state.keelBevelHeight??12){
  const segs=sourceSegments.map(seg=>seg.map(p=>[...p]));const h=Math.max(0,Math.min(50,Number(height)||0));
+ // With both bevel controls at zero, return the exact untouched Fin 25 source outline.
+ // Do not create a zero-length Bézier segment at the trailing-edge/root junction.
+ if(Number(cut)===0&&h===0)return {segments:segs,angle:0};
  // Keep the original Fin 25 trailing edge intact up to the selected height.
  // Below 12 mm, continue along its original final segment instead of clamping at 12 mm.
  const edgeSegments=h<12?[...segs.slice(2,3),trimBezierAtY(segs[3],h)]:[trimBezierAtY(segs[2],h)];
