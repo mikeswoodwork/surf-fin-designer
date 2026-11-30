@@ -675,17 +675,19 @@ function trimBezierAtY(seg,targetY){
  return [[...seg[0]],[...p01],[...p012],[...p]];
 }
 function keelBevelGeometry(sourceSegments=sourceSplines.fin25.segments,cut=state.keelBevelCut??0,height=state.keelBevelHeight??12){
- const segs=sourceSegments.map(seg=>seg.map(p=>[...p]));const h=Math.max(0,Math.min(50,Number(height)||0));
- // With both bevel controls at zero, return the exact untouched Fin 25 source outline.
- // Do not create a zero-length Bézier segment at the trailing-edge/root junction.
- if(Number(cut)===0&&h===0)return {segments:segs,angle:0};
- // Keep the original Fin 25 trailing edge intact up to the selected height.
- // Below 12 mm, continue along its original final segment instead of clamping at 12 mm.
- const edgeSegments=h<12?[...segs.slice(2,3),trimBezierAtY(segs[3],h)]:[trimBezierAtY(segs[2],h)];
- const start=edgeSegments[edgeSegments.length-1][3],end=[sourceSplines.fin25.base-cut,0];
+ const segs=sourceSegments.map(seg=>seg.map(p=>[...p]));
+ const h=Math.max(0,Math.min(50,Number(height)||0));
+ // Fin 25's fourth source segment is the obsolete bevel from the first implementation.
+ // Keep only the original leading edge, tip and trailing-edge curve (segments 0–2).
+ // The new straight bevel replaces segment 3; it must never be appended to it.
+ const trailingEdgeEndY=segs[2][3][1];
+ const targetY=Math.min(segs[2][0][1],trailingEdgeEndY+h);
+ const trailingEdge=trimBezierAtY(segs[2],targetY);
+ const start=trailingEdge[3];
+ const end=[sourceSplines.fin25.base-Math.max(0,Math.min(100,Number(cut)||0)),0];
  const at=t=>[start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t];
  const bevel=[start,at(1/3),at(2/3),end];
- return {segments:[...segs.slice(0,2),...edgeSegments,bevel],angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
+ return {segments:[...segs.slice(0,2),trailingEdge,bevel],angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
 }
 function syncKeelBevelControls(){
  const visible=state.setup==="twin"&&state.template==="fin25";const card=$("keel-bevel-controls");if(card)card.hidden=!visible;
