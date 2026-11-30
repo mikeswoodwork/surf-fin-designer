@@ -352,7 +352,7 @@ function updateFinBase(){
   // Fin 37 uses its native PDF frame (TE at negative X); Fin 7/15 use
   // positive X. Derive the direction from the actual root-edge coordinates
   // instead of forcing one global sign.
-  const chordDirection=trailingX>=leadingX?1:-1;
+  const chordDirection=trailingX>=leadingX?-1:1;
   // In the mirrored 175 mm source profile the screw bore is at x=168.
   // Offset the profile origin so that this bore, not the profile endpoint,
   // lands exactly on the LE datum in either coordinate convention.
