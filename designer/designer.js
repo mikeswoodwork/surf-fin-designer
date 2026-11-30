@@ -348,15 +348,14 @@ function updateFinBase(){
   // leading edge. The base length remains 120% of the current root chord.
   // The manual position control remains available as an offset from this datum.
   const baseLength=Math.max(0,Number(state.base)||rootChordX)*1.20;
-  // Mirror only the US Box across the leading-edge datum: broad/screw end on the axis,
-  // tapered end extending rearward (opposite the fin's LE→TE direction).
-  // Fin 7/15 root chord runs from the first Bézier anchor (LE) toward
-  // the last anchor (TE). The box must project OUTWARD from the LE,
-  // therefore opposite to the LE→TE chord direction.
-  const chordDirection=-1;
+  // The US Box follows the fin's semantic LE→TE direction.
+  // Fin 37 uses its native PDF frame (TE at negative X); Fin 7/15 use
+  // positive X. Derive the direction from the actual root-edge coordinates
+  // instead of forcing one global sign.
+  const chordDirection=trailingX>=leadingX?1:-1;
   // In the mirrored 175 mm source profile the screw bore is at x=168.
   // Offset the profile origin so that this bore, not the profile endpoint,
-  // lands exactly on the LE datum.
+  // lands exactly on the LE datum in either coordinate convention.
   const screwDatumOffset=chordDirection*7*baseLength/175;
   finBaseGroup.add(makeUsBoxBase(leadingX+xAdjustment-screwDatumOffset,baseLength,chordDirection));
  }else{
