@@ -1027,14 +1027,17 @@ $("reset").addEventListener("click",()=>{
  $("template").value=state.template;$("foilType").value=state.foilType;
  // Resolve the canonical template dimensions BEFORE storing the front-fin snapshot.
  templateValues();
- if(state.setup==="quad"&&quadFin==="rear"){
-  quadMode="proportional";
-  const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
-  all["quad:front"]={geometrySchemaVersion:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
-  all._quad={ratio:quadRatio,mode:quadMode};
-  localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));
-  deriveQuadRear();
-  // Keep the rear role active; do not call templateValues() again here.
+ if(state.setup==="quad"){
+  // A full Quad reset restores both the rear-size ratio and its derivation mode.
+  quadRatio=.75;quadMode="proportional";
+  if(quadFin==="rear"){
+   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
+   all["quad:front"]={geometrySchemaVersion:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
+   all._quad={ratio:quadRatio,mode:quadMode};
+   localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));
+   deriveQuadRear();
+   // Keep the rear role active; do not call templateValues() again here.
+  }
  }
  restoreControlsFromState();syncInputs();syncQuadControls();update();
 });
