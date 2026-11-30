@@ -352,15 +352,13 @@ function updateFinBase(){
   // Fin 37 uses its native PDF frame (TE at negative X); Fin 7/15 use
   // positive X. Derive the direction from the actual root-edge coordinates
   // instead of forcing one global sign.
-  const chordDirection=trailingX>=leadingX?-1:1;
-  // In the mirrored 175 mm source profile the screw bore is at x=168.
-  // Offset the profile origin so that this bore, not the profile endpoint,
-  // lands exactly on the LE datum in either coordinate convention.
-  const screwDatumOffset=chordDirection*7*baseLength/175;
-  // US Box datum is invariant across browsers and saved local settings:
-  // the screw opening is locked to the Leading Edge. Do not apply the
-  // browser-local base-position offset used by Futures/FCS assemblies.
-  finBaseGroup.add(makeUsBoxBase(leadingX-screwDatumOffset,baseLength,chordDirection));
+  // The box starts exactly at the Leading Edge and extends toward the
+  // Trailing Edge. The profile's x=175 endpoint is its front/start datum;
+  // its screw opening remains close to that front end by construction.
+  // Use the semantic LE→TE direction, not its inverse, and do not offset
+  // the box origin to the screw-hole centre.
+  const chordDirection=trailingX>=leadingX?1:-1;
+  finBaseGroup.add(makeUsBoxBase(leadingX,baseLength,chordDirection));
  }else{
   finMesh.add(finBaseGroup);
   return;
