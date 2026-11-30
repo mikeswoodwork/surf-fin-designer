@@ -53,3 +53,17 @@
 /* Keyboard focus for range controls */
 .range-input-row input[type=range]{cursor:pointer;touch-action:pan-y;accent-color:var(--accent);min-height:24px;}
 .range-input-row input[type=range]:focus-visible{outline:2px solid #ff9f43;outline-offset:4px;border-radius:6px;}
+
+/* Twin / Fin 25: dedicated, setup-specific bevel controls */
+.keel-bevel-card{margin:16px 0;padding:14px;background:#14232c;border:1px solid var(--line);border-radius:8px}
+.keel-bevel-card[hidden]{display:none!important}
+.keel-bevel-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.keel-bevel-heading strong{font-size:12px;color:var(--accent)}
+.keel-bevel-heading span{font-size:9px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:4px 7px}
+.keel-bevel-field{margin:14px 0}
+.keel-bevel-field>div:first-child{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.keel-bevel-field label{font-size:10px;color:#dce3e1}
+.keel-bevel-field output{font-size:10px;color:var(--accent);font-variant-numeric:tabular-nums}
+.keel-bevel-angle{display:flex;justify-content:space-between;align-items:center;padding:10px 0 13px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
+.keel-bevel-angle strong{color:#f0d4b1;font-size:12px;font-variant-numeric:tabular-nums}
+.keel-bevel-card button{width:100%;cursor:pointer}
