@@ -11,11 +11,11 @@ let state={finType:initialFin,template:initialTemplate,foilType:initialFin==="ce
 const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
 function designKey(setup=state.setup,finType=state.finType){return setup+":"+finType;}
-function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={geometrySchemaVersion:state.template==="fin37"?(13):(state.template==="fin25"&&state.setup==="twin"?10:7),state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
+function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={geometrySchemaVersion:state.template==="fin37"?(13):(state.template==="fin25"&&state.setup==="twin"?11:7),state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
 function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),key=designKey(setup,finType),saved=all[key];if(!saved)return false;state={...state,...saved.state,setup,finType};const migratedBasePosition=Number(state.basePosition)===25;if(migratedBasePosition)state.basePosition=35;
  const migratedKeelBevelDefault=state.template==="fin25"&&Number(state.keelBevelCut)===0&&Number(state.keelBevelHeight)===12;if(migratedKeelBevelDefault)state.keelBevelCut=keelBevelDefaults.cut;
  const isBuiltIn=["fin37","fin25","fin7","fin15"].includes(state.template);
- const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?10:7);
+ const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?11:7);
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -468,24 +468,6 @@ const sourceSplines={
      39
     ],
     [
-     179.9363,
-     12
-    ]
-   ],
-   [
-    [
-     179.9363,
-     12
-    ],
-    [
-     183.9363,
-     8
-    ],
-    [
-     187.9363,
-     4
-    ],
-    [
      191.9363,
      0
     ]
@@ -654,7 +636,7 @@ const sourceSplines={
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
  const marker=points.coordinateConvention||"";
- const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":template==="fin25"?"fin25-parametric-bevel-v11":"leading-edge-origin-positive-x-v7";
+ const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":template==="fin25"?"fin25-parametric-bevel-v12":"leading-edge-origin-positive-x-v7";
  if(marker===expectedMarker)return points;
  const src=sourceSplines[template];
  if(!src)return points;
@@ -708,7 +690,7 @@ function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
  const segments=state.template==="fin25"?keelBevelGeometry(s.segments).segments:s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-parametric-bevel-v11":"leading-edge-origin-positive-x-v7"};
+ return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-parametric-bevel-v12":"leading-edge-origin-positive-x-v7"};
 }
 function ensureFin37NativeOrientation(){
  if(state.template!=="fin37")return false;
@@ -1003,7 +985,7 @@ async function loadProject(file){
  for(const key of ["basePosition","baseLateral"]){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Basiswert: "+key);state[key]=key==="basePosition"?Math.max(0,Math.min(100,n)):Math.max(-5,Math.min(5,n));}}
  for(const [key,min,max,def] of [["keelBevelCut",0,100,50],["keelBevelHeight",0,50,12]]){const n=Number(saved[key]??def);if(!Number.isFinite(n))throw new Error("Ungültiger Wert: "+key);state[key]=Math.max(min,Math.min(max,n));}
  const validSpline=s=>Array.isArray(s)&&s.length>0&&s.every(seg=>Array.isArray(seg)&&seg.length===4&&seg.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
- if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(["fin37","fin25","fin7","fin15"].includes(state.template)&&p.coordinateConvention!==(state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-parametric-bevel-v11":"leading-edge-origin-positive-x-v7"))outlinePoints=defaultOutline();else migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
+ if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(["fin37","fin25","fin7","fin15"].includes(state.template)&&p.coordinateConvention!==(state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-parametric-bevel-v12":"leading-edge-origin-positive-x-v7"))outlinePoints=defaultOutline();else migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
  if(data.foilSpline){if(!validSpline(data.foilSpline))throw new Error("Ungültiges Foil-Profil.");foilSpline=data.foilSpline;}
  frontSpline=data.frontSpline===null?null:data.frontSpline? (validSpline(data.frontSpline)?data.frontSpline:(()=>{throw new Error("Ungültiger Dickenverlauf.");})()):null;
  $("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??35);$("base-lateral").value=fmtNum(state.baseLateral??0);
