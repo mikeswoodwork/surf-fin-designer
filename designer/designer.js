@@ -650,7 +650,8 @@ const sourceSplines={
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
  const marker=points.coordinateConvention||"";
- if(marker===(template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":"leading-edge-origin-positive-x-v7"))return points;
+ const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":template==="fin25"?"fin25-keel-bevel-v8":"leading-edge-origin-positive-x-v8";
+ if(marker===expectedMarker)return points;
  const src=sourceSplines[template];
  if(!src)return points;
  const oldMarkers=["source-order-native-v4","leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6","leading-edge-origin-positive-x-v7","fin25-keel-pre-bevel-v7"];
