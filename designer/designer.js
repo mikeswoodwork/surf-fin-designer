@@ -357,7 +357,10 @@ function updateFinBase(){
   // Offset the profile origin so that this bore, not the profile endpoint,
   // lands exactly on the LE datum in either coordinate convention.
   const screwDatumOffset=chordDirection*7*baseLength/175;
-  finBaseGroup.add(makeUsBoxBase(leadingX+xAdjustment-screwDatumOffset,baseLength,chordDirection));
+  // US Box datum is invariant across browsers and saved local settings:
+  // the screw opening is locked to the Leading Edge. Do not apply the
+  // browser-local base-position offset used by Futures/FCS assemblies.
+  finBaseGroup.add(makeUsBoxBase(leadingX-screwDatumOffset,baseLength,chordDirection));
  }else{
   finMesh.add(finBaseGroup);
   return;
