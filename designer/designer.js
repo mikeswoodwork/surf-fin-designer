@@ -159,7 +159,7 @@ function frontThicknessAt(v){const p=splineValue(getFrontSpline(),v,1,state.heig
 
 function disposeMeshTree(root){root.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose());else obj.material.dispose();}});}
 function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);}
- const H=state.height,B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?80:1000,chordSteps=interactive?10:36,verts=[],indices=[];
+ const H=state.height,B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?32:1000,chordSteps=interactive?6:36,verts=[],indices=[];
  // Two foil surfaces; z is span, x is chord, y is thickness.
  for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v,edges=outlineAt(v),leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
  const row=chordSteps+1,layer=(segments+1)*row;
@@ -182,7 +182,7 @@ function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMes
   indices.push(t0,t1,tb0,t1,tb1,tb0);
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
- finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();fitCameraToFin(); }
+ finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin(); }
 
 // Fin-base construction profiles. All dimensions are mm and remain independent
 // from the fin outline. Reference dimensions are taken only from the supplied drawings.
@@ -1011,5 +1011,31 @@ $("clear-outline").addEventListener("click",()=>{importedOutline=null;importedAs
 $("export-stl").addEventListener("click",exportSTL);$("export-svg").addEventListener("click",exportSVG);$("export-dxf").addEventListener("click",exportDXF);$("export-json").addEventListener("click",()=>download("finlab-project.json",new Blob([JSON.stringify({format:"FINLAB_PROJECT",version:1,state,outlinePoints,foilSpline,frontSpline},null,2)],{type:"application/json"})));
 $("reset-keel-bevel").addEventListener("click",()=>{state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;outlinePoints=defaultOutline();syncKeelBevelControls();update();});
 for(const [key,id] of [["keelBevelCut","keel-bevel-cut"],["keelBevelHeight","keel-bevel-height"]]){const range=$(id),number=$(id+"-value");range.addEventListener("input",()=>applyKeelBevelValue(key,range.value));range.addEventListener("change",()=>update());number.addEventListener("input",()=>{if(number.value!=="")applyKeelBevelValue(key,number.value);});number.addEventListener("change",()=>{if(number.value==="")number.value=fmtNum(state[key]);applyKeelBevelValue(key,number.value);update();});}
-$("reset").addEventListener("click",()=>{state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;importedOutline=null;importedAspect=1;outlinePoints=null;frontSpline=null;foilSpline=[[[0,0],[.10,.34],[.22,.86],[.38,1]],[[.38,1],[.58,1],[.84,.28],[1,0]]];state.basePosition=35;state.baseLateral=0;$("base-position").value=35;$("base-position-value").value=fmtNum(35);$("base-position-out").textContent="35%";$("base-lateral").value=0;$("base-lateral-value").value=fmtNum(0);$("base-lateral-out").textContent="0 mm";$("base-position-controls").hidden=true;$("base-position-toggle").textContent="Position anpassen";$("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;const resetTemplate=state.setup==="single"?(state.template==="fin15"?"fin15":"fin7"):state.setup==="twin"?"fin25":"fin37";Object.assign(state,{...presets[state.finType],template:resetTemplate,foilType:state.setup==="single"||state.finType==="center"?"symmetric":"flat"});frontSelection=null;frontDrag=null;foilSelection=null;foilDrag=null;selectedPoint=null;dragPoint=null;enforceSetupRules();if(state.setup==="quad"&&quadFin==="rear"){quadMode="proportional";const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all["quad:front"]={geometrySchemaVersion:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._quad={ratio:quadRatio,mode:quadMode};localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));deriveQuadRear();} $("template").value=state.template;$("foilType").value=state.foilType;templateValues();restoreControlsFromState();syncInputs();update();});
+$("reset").addEventListener("click",()=>{
+ state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;
+ importedOutline=null;importedAspect=1;outlinePoints=null;frontSpline=null;
+ foilSpline=[[[0,0],[.10,.34],[.22,.86],[.38,1]],[[.38,1],[.58,1],[.84,.28],[1,0]]];
+ state.basePosition=35;state.baseLateral=0;
+ $("base-position").value=35;$("base-position-value").value=fmtNum(35);$("base-position-out").textContent="35%";
+ $("base-lateral").value=0;$("base-lateral-value").value=fmtNum(0);$("base-lateral-out").textContent="0 mm";
+ $("base-position-controls").hidden=true;$("base-position-toggle").textContent="Position anpassen";
+ $("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";
+ frontSelection=null;frontDrag=null;foilSelection=null;foilDrag=null;selectedPoint=null;dragPoint=null;
+ const resetTemplate=state.setup==="single"?(state.template==="fin15"?"fin15":"fin7"):state.setup==="twin"?"fin25":"fin37";
+ Object.assign(state,{...presets[state.finType],template:resetTemplate,foilType:state.setup==="single"||state.finType==="center"?"symmetric":"flat"});
+ enforceSetupRules();
+ $("template").value=state.template;$("foilType").value=state.foilType;
+ // Resolve the canonical template dimensions BEFORE storing the front-fin snapshot.
+ templateValues();
+ if(state.setup==="quad"&&quadFin==="rear"){
+  quadMode="proportional";
+  const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
+  all["quad:front"]={geometrySchemaVersion:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
+  all._quad={ratio:quadRatio,mode:quadMode};
+  localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));
+  deriveQuadRear();
+  // Keep the rear role active; do not call templateValues() again here.
+ }
+ restoreControlsFromState();syncInputs();syncQuadControls();update();
+});
 bindOutlineEditor();bindProfileEditors();bindPointKeyboard();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if(state.template!=="custom"&&!outlinePoints)templateValues();buildControls();init3d();update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
