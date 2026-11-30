@@ -10,10 +10,10 @@ let state={finType:initialFin,template:initialTemplate,foilType:initialFin==="ce
 const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
 function designKey(setup=state.setup,finType=state.finType){return setup+":"+finType;}
-function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={geometrySchemaVersion:state.template==="fin37"?(state.setup==="quad"?12:11):7,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
+function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={geometrySchemaVersion:state.template==="fin37"?(state.setup==="quad"?12:11):(state.template==="fin25"&&state.setup==="twin"?8:7),state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
 function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),key=designKey(setup,finType),saved=all[key];if(!saved)return false;state={...state,...saved.state,setup,finType};const migratedBasePosition=Number(state.basePosition)===25;if(migratedBasePosition)state.basePosition=35;
  const isBuiltIn=["fin37","fin25","fin7","fin15"].includes(state.template);
- const expectedGeometryVersion=state.template==="fin37"?(setup==="quad"?12:11):7;
+ const expectedGeometryVersion=state.template==="fin37"?(setup==="quad"?12:11):(state.template==="fin25"&&setup==="twin"?8:7);
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -412,6 +412,7 @@ const sourceSplines={
  "fin25": {
   "height": 126.9996,
   "base": 191.9363,
+  "bevel": {"height": 12, "length": 12},
   "segments": [
    [
     [
@@ -455,12 +456,30 @@ const sourceSplines={
      109.8425
     ],
     [
-     262.0109,
-     95.6299
+     260.5,
+     91
     ],
     [
-     197.169,
-     81.2764
+     193,
+     39
+    ],
+    [
+     179.9363,
+     12
+    ]
+   ],
+   [
+    [
+     179.9363,
+     12
+    ],
+    [
+     183.9363,
+     8
+    ],
+    [
+     187.9363,
+     4
     ],
     [
      191.9363,
@@ -634,19 +653,19 @@ function migrateOutlineToCanonical(points,template){
  if(marker===(template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":"leading-edge-origin-positive-x-v7"))return points;
  const src=sourceSplines[template];
  if(!src)return points;
- const oldMarkers=["source-order-native-v4","leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6"];
+ const oldMarkers=["source-order-native-v4","leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6","leading-edge-origin-positive-x-v7","fin25-keel-pre-bevel-v7"];
  if(oldMarkers.includes(marker)){
   points.segments=src.segments.map(seg=>seg.map(p=>[...p]));
   points.height=src.height;points.base=src.base;points.tip=0;points.sweep=0;
  }
- points.coordinateConvention=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":"leading-edge-origin-positive-x-v7";
+ points.coordinateConvention=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":template==="fin25"?"fin25-keel-bevel-v8":"leading-edge-origin-positive-x-v8";
  return points;
 }
 function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
  const segments=s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":"leading-edge-origin-positive-x-v7"};
+ return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":state.template==="fin25"?"fin25-keel-bevel-v8":"leading-edge-origin-positive-x-v8"};
 }
 function ensureFin37NativeOrientation(){
  if(state.template!=="fin37")return;
