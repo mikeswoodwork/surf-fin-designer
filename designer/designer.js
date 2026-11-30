@@ -88,7 +88,7 @@ $("finType").addEventListener("change",e=>{
 });
 $("template").addEventListener("change",e=>{if(state.setup!=="single"||!["fin7","fin15"].includes(e.target.value)){enforceSetupRules();restoreControlsFromState();return;}state.template=e.target.value;importedOutline=null;importedAspect=1;outlinePoints=null;$("outline-status").textContent="Blending-Curves-inspirierte Startkontur";templateValues();update();});
 $("foilType").addEventListener("change",e=>{state.foilType=e.target.value;update();});
-$("setup").addEventListener("change",e=>{if(e.target.value===state.setup)return;saveDesign();startFreshSetup(e.target.value);enforceSetupRules();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));});
+$("setup").addEventListener("change",e=>{if(e.target.value===state.setup)return;saveDesign();if(e.target.value==="quad"){quadFin="front";quadRatio=.75;quadMode="proportional";}startFreshSetup(e.target.value);enforceSetupRules();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));});
 $("box").addEventListener("change",e=>{state.box=e.target.value;updateFinBase();saveDesign();});
 function applyBasePosition(v){state.basePosition=Math.max(0,Math.min(100,Number(v)));$("base-position").value=fmtNum(state.basePosition);$("base-position-value").value=fmtNum(state.basePosition);$("base-position-out").textContent=fmtNum(state.basePosition)+"%";updateFinBase();}
 $("base-position").addEventListener("input",e=>applyBasePosition(e.target.value));$("base-position").addEventListener("change",()=>update());$("base-position-value").addEventListener("input",e=>{if(e.target.value!=="")applyBasePosition(e.target.value);});$("base-position-value").addEventListener("change",()=>update());
@@ -866,6 +866,7 @@ function syncOutlineParametersAfterEdit(){
  const sweepDelta=rawSweep-(shape.sweep||0),tipDelta=rawTip-(shape.tip??rawTip),oldStateHeight=state.height;shape.base=rawBase;state.base=rawBase*oldScale;shape.height=rawHeight;state.height=rawHeight*oldHeightScale;if(frontSpline){const hScale=state.height/oldStateHeight;frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=hScale));}shape.sweep=rawSweep;state.sweep+=sweepDelta*oldScale;shape.tip=rawTip;state.tip+=tipDelta*oldScale;sourceTipWidth=rawTip*oldScale;syncInputs();[...definitions,...foilDefs].forEach(([id])=>{if($(id+"-out"))$(id+"-out").textContent=fmtNum(state[id]??0)+(id==="cant"?"°":" mm");});
 }
 function nudgeOutlinePoint(segIndex,cp,dx,dy){
+ markQuadRearEdited();
  const segs=getOutlinePoints().segments,seg=segs[segIndex];if(!seg)return;
  const p=[seg[cp][0]+dx,seg[cp][1]+dy];
  if(cp===0||cp===3){p[1]=Math.max(0,Math.min(state.height,p[1]));syncBezierJoin(segIndex,cp,p);}else seg[cp]=p;
@@ -888,7 +889,7 @@ function bindPointKeyboard(){
   if(["input","textarea","select"].includes(tag)||e.target?.isContentEditable)return;
   const focused=e.target?.matches?.(".handle-hit[data-kind][data-seg][data-cp]")?e.target:null;
   const active=focused?{kind:focused.dataset.kind,seg:Number(focused.dataset.seg),cp:Number(focused.dataset.cp),svgId:focused.closest("svg")?.id}:activeEditorPoint;
-  if(active&&["front","foil"].includes(active.kind)){
+  if(active&&["front","foil"].includes(active.kind)){markQuadRearEdited();
    const isTangent=active.cp===1||active.cp===2,svgId=active.svgId||focused?.closest("svg")?.id,topView=svgId==="top-view",frontView=active.kind==="front",baseStep=topView?(isTangent?5/3:0.25):frontView&&isTangent?5/3:(isTangent?5:0.5),step=e.altKey?baseStep*.2:e.shiftKey?baseStep*4:baseStep,dx=e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0,dy=e.key==="ArrowDown"?-step:e.key==="ArrowUp"?step:0;
    e.preventDefault();e.stopPropagation();
    const kind=active.kind,si=active.seg,cp=active.cp,segs=kind==="front"?getFrontSpline():foilSpline,seg=segs[si];if(!seg)return;
