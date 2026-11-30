@@ -793,6 +793,8 @@ function drawOutlineHandles(refreshFields=true){
   seg.forEach((p,pi)=>{
    // A shared join is drawn once, using the preceding segment's end.
    if(pi===0&&si>0)return;
+   // Fin 25's trailing-edge/root junction closes the outline; it is not an editable anchor.
+   if(state.template==="fin25"&&si===segs.length-1&&pi===3)return;
    const [x,y]=map.toSvg(p,si,pi),active=selectedPoint?.seg===si&&selectedPoint?.cp===pi;
    const anchor=pi===0||pi===3;
    const hit='<circle class="handle-hit" data-seg="'+si+'" data-cp="'+pi+'" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="14" tabindex="0" role="button" aria-label="'+(anchor?"Ankerpunkt":"Tangentenpunkt")+(si+1)+'"/>';(anchor?anchorHits:tangentHits).push(hit);
