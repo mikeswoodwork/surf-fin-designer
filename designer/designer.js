@@ -653,10 +653,16 @@ function ensureFin37NativeOrientation(){
  const shape=getOutlinePoints(),segs=shape?.segments;
  if(!segs?.length)return;
  const first=segs[0][0],last=segs[segs.length-1][3];
- // Fin 37's native PDF frame has LE at x=0 and TE at negative X.
- // A positive root-chord direction indicates that a prior saved transform
- // or setup transition reintroduced the old mirrored coordinate frame.
- if(!(last[0]<first[0]-1e-4)){
+ // Fin 37's native PDF frame starts at the LE root (y=0) and ends
+ // at the TE root (y=0, negative X). All span coordinates point upward.
+ // Check the complete anchor/control-point frame: checking only the root
+ // chord direction misses vertical reflections and 180-degree rotations.
+ const points=segs.flat();
+ const tol=1e-3;
+ const rootAnchors=Math.abs(first[1])<=tol&&Math.abs(last[1])<=tol;
+ const spanUp=points.every(p=>p[1]>=-tol);
+ const chordDirection=last[0]<first[0]-tol;
+ if(!rootAnchors||!spanUp||!chordDirection){
   outlinePoints=defaultOutline();
   sourceTipWidth=0;
  }
