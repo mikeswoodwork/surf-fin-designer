@@ -10,10 +10,10 @@ let state={finType:initialFin,template:initialTemplate,foilType:initialFin==="ce
 const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
 function designKey(setup=state.setup,finType=state.finType){return setup+":"+finType;}
-function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={geometrySchemaVersion:state.template==="fin37"?10:7,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
+function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");all[designKey()]={geometrySchemaVersion:state.template==="fin37"?11:7,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
 function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),key=designKey(setup,finType),saved=all[key];if(!saved)return false;state={...state,...saved.state,setup,finType};if(state.basePosition===30)state.basePosition=25;
  const isBuiltIn=["fin37","fin25","fin7","fin15"].includes(state.template);
- const expectedGeometryVersion=state.template==="fin37"?10:7;
+ const expectedGeometryVersion=state.template==="fin37"?11:7;
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -631,7 +631,7 @@ const sourceSplines={
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
  const marker=points.coordinateConvention||"";
- if(marker===(template==="fin37"?"fin37-native-pdf-leading-edge-origin-v10":"leading-edge-origin-positive-x-v7"))return points;
+ if(marker===(template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":"leading-edge-origin-positive-x-v7"))return points;
  const src=sourceSplines[template];
  if(!src)return points;
  const oldMarkers=["source-order-native-v4","leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6"];
@@ -639,14 +639,27 @@ function migrateOutlineToCanonical(points,template){
   points.segments=src.segments.map(seg=>seg.map(p=>[...p]));
   points.height=src.height;points.base=src.base;points.tip=0;points.sweep=0;
  }
- points.coordinateConvention=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v10":"leading-edge-origin-positive-x-v7";
+ points.coordinateConvention=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":"leading-edge-origin-positive-x-v7";
  return points;
 }
 function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
  const segments=s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v10":"leading-edge-origin-positive-x-v7"};
+ return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":"leading-edge-origin-positive-x-v7"};
+}
+function ensureFin37NativeOrientation(){
+ if(state.template!=="fin37")return;
+ const shape=getOutlinePoints(),segs=shape?.segments;
+ if(!segs?.length)return;
+ const first=segs[0][0],last=segs[segs.length-1][3];
+ // Fin 37's native PDF frame has LE at x=0 and TE at negative X.
+ // A positive root-chord direction indicates that a prior saved transform
+ // or setup transition reintroduced the old mirrored coordinate frame.
+ if(!(last[0]<first[0]-1e-4)){
+  outlinePoints=defaultOutline();
+  sourceTipWidth=0;
+ }
 }
 function bezierPoint(seg,t){
  const u=1-t,a=seg[0],b=seg[1],c=seg[2],d=seg[3];
@@ -888,7 +901,7 @@ function renderBezierHandles(svgId,groupId,tangentId,segs,map,selection,kind){
 }
 function updateTechnicalViews(interactive=false){const map=outlineViewMap();$("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(!interactive);const tm=topFoilMap(),scale=foilDisplayScale(),fmt=p=>{const q=[15+p[0]*290,85-p[1]*scale];return q[0].toFixed(2)+","+q[1].toFixed(2);};const topEdge=[],bottomEdge=[];for(let i=0;i<=120;i++){const u=i/120,f=profile(u,state.thickness);topEdge.push([u,f.top]);bottomEdge.push([u,f.bottom]);}let topPath="M"+fmt(topEdge[0]);for(let i=1;i<topEdge.length;i++)topPath+=" L"+fmt(topEdge[i]);for(let i=bottomEdge.length-1;i>=0;i--)topPath+=" L"+fmt(bottomEdge[i]);topPath+=" Z";$("top-view-path").setAttribute("d",topPath);const front=[];for(let i=0;i<=80;i++){const v=i/80,z=state.height*v,f=profile(.38,frontThicknessAt(v));front.push([f.top,z]);}for(let i=80;i>=0;i--){const v=i/80,z=state.height*v,f=profile(.38,frontThicknessAt(v));front.push([f.bottom,z]);}const fm=frontMap();$("front-view-path").setAttribute("d",front.map((p,i)=>{const q=fm.toSvg(p);return (i?"L":"M")+q[0].toFixed(2)+","+q[1].toFixed(2);}).join(" ")+" Z");renderBezierHandles("front-view","front-handles","front-tangents",getFrontSpline(),frontMap(),frontSelection,"front");renderBezierHandles("foil-svg","foil-handles","foil-tangents",foilSpline,foilMap(),foilSelection,"foil");renderBezierHandles("top-view","top-foil-handles","top-foil-tangents",foilSpline,topFoilMap(),foilSelection,"foil");}
 function updateFoil(){const pts=[],scale=foilDisplayScale();for(let i=0;i<=120;i++){const u=i/120,f=profile(u,state.thickness);pts.push([15+u*290,55-f.top*scale]);}for(let i=120;i>=0;i--){const u=i/120,f=profile(u,state.thickness);pts.push([15+u*290,55-f.bottom*scale]);}$("foil-path").setAttribute("d",pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(2)+","+p[1].toFixed(2)).join(" ")+" Z");}
-function update(options={}){const interactive=!!options.interactive;syncInputs();if(!outlinePoints?.lead){const tipHits=splineIntersections(state.height-1e-5);sourceTipWidth=tipHits.length>1?(tipHits[tipHits.length-1]-tipHits[0])*(state.base/(getOutlinePoints().base||(sourceSplines[state.template]||sourceSplines.fin37).base)):0;}else sourceTipWidth=0;[...definitions,...foilDefs].forEach(([id,label])=>{if($(id+"-out"))$(id+"-out").textContent=fmtNum(state[id]??0)+(id==="cant"?"°":" mm");});$("read-height").textContent=fmtNum(state.height)+" mm";$("read-base").textContent=fmtNum(state.base)+" mm";$("read-tip").textContent=fmtNum(state.tip)+" mm";$("read-thick").textContent=fmtNum(state.thickness)+" mm";$("base-position").value=fmtNum(state.basePosition??30);if($("base-position-value"))$("base-position-value").value=fmtNum(state.basePosition??30);$("base-position-out").textContent=fmtNum(state.basePosition??30)+"%";$("base-lateral").value=fmtNum(state.baseLateral??0);if($("base-lateral-value"))$("base-lateral-value").value=fmtNum(state.baseLateral??0);$("base-lateral-out").textContent=fmtNum(state.baseLateral??0)+" mm";$("model-label").textContent=$("setup").selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");makeFin(interactive);if(!interactive){metrics();saveDesign();}updateFoil();updateTechnicalViews(interactive);applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape");}
+function update(options={}){const interactive=!!options.interactive;ensureFin37NativeOrientation();syncInputs();if(!outlinePoints?.lead){const tipHits=splineIntersections(state.height-1e-5);sourceTipWidth=tipHits.length>1?(tipHits[tipHits.length-1]-tipHits[0])*(state.base/(getOutlinePoints().base||(sourceSplines[state.template]||sourceSplines.fin37).base)):0;}else sourceTipWidth=0;[...definitions,...foilDefs].forEach(([id,label])=>{if($(id+"-out"))$(id+"-out").textContent=fmtNum(state[id]??0)+(id==="cant"?"°":" mm");});$("read-height").textContent=fmtNum(state.height)+" mm";$("read-base").textContent=fmtNum(state.base)+" mm";$("read-tip").textContent=fmtNum(state.tip)+" mm";$("read-thick").textContent=fmtNum(state.thickness)+" mm";$("base-position").value=fmtNum(state.basePosition??30);if($("base-position-value"))$("base-position-value").value=fmtNum(state.basePosition??30);$("base-position-out").textContent=fmtNum(state.basePosition??30)+"%";$("base-lateral").value=fmtNum(state.baseLateral??0);if($("base-lateral-value"))$("base-lateral-value").value=fmtNum(state.baseLateral??0);$("base-lateral-out").textContent=fmtNum(state.baseLateral??0)+" mm";$("model-label").textContent=$("setup").selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");makeFin(interactive);if(!interactive){metrics();saveDesign();}updateFoil();updateTechnicalViews(interactive);applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape");}
 function setView(mode){viewMode=mode;document.querySelectorAll(".view-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===mode));if(mode==="3d"){camera.position.set(220,170,260);controls.enableRotate=true;}else if(mode==="side"){camera.position.set(0,0,420);controls.enableRotate=false;}else{camera.position.set(420,0,0);controls.enableRotate=false;}controls.target.set(0,0,0);controls.update();}
 document.querySelectorAll(".view-btn").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 function download(name,blob){const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -921,7 +934,7 @@ async function loadProject(file){
  for(const [key,,min,max] of definitions.concat(foilDefs)){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Zahlenwert: "+key);state[key]=Math.max(min,Math.min(max,n));}}
  for(const key of ["basePosition","baseLateral"]){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Basiswert: "+key);state[key]=key==="basePosition"?Math.max(0,Math.min(100,n)):Math.max(-5,Math.min(5,n));}}
  const validSpline=s=>Array.isArray(s)&&s.length>0&&s.every(seg=>Array.isArray(seg)&&seg.length===4&&seg.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
- if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(["fin37","fin25","fin7","fin15"].includes(state.template)&&p.coordinateConvention!==(state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v10":"leading-edge-origin-positive-x-v7"))outlinePoints=defaultOutline();else migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
+ if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(["fin37","fin25","fin7","fin15"].includes(state.template)&&p.coordinateConvention!==(state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v11":"leading-edge-origin-positive-x-v7"))outlinePoints=defaultOutline();else migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
  if(data.foilSpline){if(!validSpline(data.foilSpline))throw new Error("Ungültiges Foil-Profil.");foilSpline=data.foilSpline;}
  frontSpline=data.frontSpline===null?null:data.frontSpline? (validSpline(data.frontSpline)?data.frontSpline:(()=>{throw new Error("Ungültiger Dickenverlauf.");})()):null;
  $("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??30);$("base-lateral").value=fmtNum(state.baseLateral??0);
