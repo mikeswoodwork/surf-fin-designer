@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=ux-163-20261201"></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=ux-164-20261201"></head>
 <body><header class="topbar"><a class="brand" href="../">FIN<span>LAB</span></a><span class="version">PARAMETRIC FIN STUDIO · BETA</span></header>
 <main class="studio">
   <section class="studio-head"><div><p class="eyebrow">FINLAB / FIN DESIGNER</p><h1>Shape your <em>fin.</em></h1><p class="sub">Parametrische Finnenkonstruktion · Maße in mm · Live-3D-Modell</p></div><div class="head-actions"><span class="status"><i></i> Lokale Geometrie</span><button id="reset" class="secondary">Zurücksetzen</button></div></section>
@@ -41,7 +41,7 @@
   <p id="export-status" class="export-status" aria-live="polite">Noch kein Export erstellt.</p>
  </div>
  <div class="export-card"><strong>Projektdatei · JSON</strong><p>Das aktuelle Design mit allen Parametern später weiterbearbeiten.</p><label class="project-load">Gespeichertes Projekt laden<input id="project-file" type="file" accept=".json,application/json"></label></div>
- <div class="note warning">STL enthält geschlossene Mesh-Körper. Vor dem Fräsen trotzdem in der CAM-Software Nullpunkt, Werkzeug, Aufspannung und Frässtrategie prüfen. STEP-Export ist noch nicht verfügbar.</div>
+ <div class="note warning">STL wird als vereinigtes Mesh erzeugt; die Topologieprüfung steht im ZIP-Protokoll. Vor dem Fräsen trotzdem in der CAM-Software Nullpunkt, Werkzeug, Aufspannung und Frässtrategie prüfen. STEP-Export ist noch nicht verfügbar.</div>
 </section>
     </aside>
   </div>
@@ -51,4 +51,4 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script><script>
 window.addEventListener("error",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Datei konnte nicht geladen werden.</strong><span>'+String(event.message||"Unbekannter JavaScript- oder Netzwerkfehler")+'</span><small>Prüfe die Internetverbindung und lade die Seite erneut.</small></div>';});
 window.addEventListener("unhandledrejection",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Vorschau ist fehlgeschlagen.</strong><span>'+String(event.reason?.message||event.reason||"Unbekannter Fehler")+'</span></div>';});
-</script><script type="module" src="designer.js?v=ux-163-20261201"></script></body></html>
+</script><script type="module" src="designer.js?v=ux-164-20261201"></script></body></html>
