@@ -1140,8 +1140,18 @@ function buildManufacturingGeometry(root){
  root.updateWorldMatrix(true,true);
  const fin=worldGeometry(root),parts=[];
  const finStats=meshTopologyStats(fin);if(!finStats.closed||finStats.components!==1){fin.dispose();const edge=finStats.badEdges?.[0];throw new Error("STL-Export abgebrochen: Finnen-Eingangsgeometrie: "+finStats.components+" Komponenten, "+finStats.boundaryEdges+" offene Kanten, "+finStats.nonManifoldEdges+" nicht-manifold Kanten. Problemkante: "+(edge?JSON.stringify(edge):"keine Koordinaten verfügbar")+".");}
+ // The Twin fix corrected winding after the Boolean operation. The Thruster
+ // input STL revealed that some valid, watertight fin meshes already arrive
+ // with inconsistent triangle winding. CSG needs consistently oriented
+ // operands, so normalize the fin BEFORE the first union as well.
+ orientMeshConsistently(fin);
  root.traverse(o=>{
-  if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){const part=worldGeometry(o,.2);if(!isClosedMesh(part)){part.dispose();throw new Error("STL-Export abgebrochen: Ein Finnenfuß-Eingangsteil ist vor der Boolean-Operation nicht geschlossen ("+(o.name||o.type)+").");}parts.push(part);}
+  if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){
+   const part=worldGeometry(o,.2);
+   if(!isClosedMesh(part)){part.dispose();throw new Error("STL-Export abgebrochen: Ein Finnenfuß-Eingangsteil ist vor der Boolean-Operation nicht geschlossen ("+(o.name||o.type)+").");}
+   orientMeshConsistently(part);
+   parts.push(part);
+  }
  });
  if(!parts.length)return fin;
  const evaluator=new Evaluator();evaluator.useGroups=false;evaluator.useCDTClipping=true;
@@ -1153,12 +1163,13 @@ function buildManufacturingGeometry(root){
    result=evaluator.evaluate(result,brush,ADDITION);
    previous.dispose();
    const cleaned=prepareCSGGeometry(result.geometry);result.geometry.dispose();result.geometry=cleaned;
+   // FCS1 has multiple tabs: normalize every intermediate result before it
+   // becomes the operand of the next Boolean union.
+   orientMeshConsistently(result.geometry);
+   if(!isClosedMesh(result.geometry))throw new Error("STL-Export abgebrochen: Zwischenresultat der Finbox-Vereinigung ist nicht geschlossen/manifold.");
   }
   const output=prepareCSGGeometry(result.geometry);result.geometry.dispose();
   if(!isClosedMesh(output)){output.dispose();throw new Error("STL-Export abgebrochen: Finne und Fuß ergeben nach der Vereinigung keinen einzigen geschlossenen, zusammenhängenden Körper. Es wurden keine Fragmente entfernt.");}
-  // Boolean clipping can leave locally reversed triangle winding at coplanar
-  // root/foot seams. Reorient the closed manifold by edge adjacency, then
-  // choose the outward direction from the signed volume.
   orientMeshConsistently(output);
   if(!isClosedMesh(output)){output.dispose();throw new Error("STL-Export abgebrochen: Die Flächenorientierung ließ sich nicht konsistent herstellen.");}
   return output;
