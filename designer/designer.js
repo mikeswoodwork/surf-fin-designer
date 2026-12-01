@@ -1066,7 +1066,7 @@ function exportVariantDefinitions(){
  if(state.setup==="thruster")return [{id:"side-left",label:"Sidefin links",setup:"thruster",finType:"side",mirror:true},{id:"side-right",label:"Sidefin rechts",setup:"thruster",finType:"side"},{id:"center",label:"Centerfin",setup:"thruster",finType:"center"}];
  if(state.setup==="twin")return [{id:"keel-left",label:"Keel links",setup:"twin",finType:"side",mirror:true},{id:"keel-right",label:"Keel rechts",setup:"twin",finType:"side"}];
  if(state.setup==="quad")return [{id:"front-left",label:"Frontfin links",setup:"quad",quadFin:"front",finType:"side",mirror:true},{id:"front-right",label:"Frontfin rechts",setup:"quad",quadFin:"front",finType:"side"},{id:"rear-left",label:"Rearfin links",setup:"quad",quadFin:"rear",finType:"side",mirror:true},{id:"rear-right",label:"Rearfin rechts",setup:"quad",quadFin:"rear",finType:"side"}];
- return [{id:"single",label:"Singlefin",setup:"single",finType:"center"}];
+ return [{id:"single",label:"Singlefin · "+(state.template==="fin15"?"Fin 15":"Fin 7"),setup:"single",finType:"center",template:state.template}];
 }
 function renderExportFinList(){
  const host=$("export-fin-list");if(!host)return;
@@ -1074,30 +1074,39 @@ function renderExportFinList(){
  host.innerHTML=defs.map(d=>`<label class="export-fin-option"><input type="checkbox" name="export-fin" value="${d.id}" checked><span>${d.label}</span></label>`).join("");
 }
 function captureExportRuntime(){
- return {state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect,quadFin,quadRatio,quadMode,quadBoxBase};
+ return {state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect,quadFin,quadRatio,quadMode,quadBoxBase,storage:localStorage.getItem(DESIGN_STORAGE_KEY)};
 }
 function restoreExportRuntime(snap){
  state=cloneData(snap.state);outlinePoints=cloneData(snap.outlinePoints);foilSpline=cloneData(snap.foilSpline);frontSpline=cloneData(snap.frontSpline);importedOutline=cloneData(snap.importedOutline);importedAspect=snap.importedAspect;quadFin=snap.quadFin;quadRatio=snap.quadRatio;quadMode=snap.quadMode;quadBoxBase=snap.quadBoxBase;
+ if(snap.storage===null)localStorage.removeItem(DESIGN_STORAGE_KEY);else localStorage.setItem(DESIGN_STORAGE_KEY,snap.storage);
  restoreControlsFromState();update();
 }
 function loadExportVariant(def){
  let ok=false;
  if(def.setup==="quad"){
-  quadFin=def.quadFin;ok=restoreDesign("quad","side");
-  if(!ok&&def.quadFin==="rear")ok=deriveQuadRear();
+  quadFin=def.quadFin;
+  ok=restoreDesign("quad","side");
+  if(!ok&&def.quadFin==="rear"&&quadMode==="proportional")ok=deriveQuadRear();
   if(!ok&&def.quadFin==="front")startFreshSetup("quad");
-  if(!ok&&def.quadFin==="rear")throw new Error("Quad-Frontgeometrie fehlt; bitte das Quad-Setup einmal öffnen und speichern.");
- }else{
-  ok=restoreDesign(def.setup,def.finType);
+  if(!ok&&def.quadFin==="rear")throw new Error("Quad-Reargeometrie fehlt. Bitte zuerst die Frontfinne im Quad-Setup speichern.");
+ }else if(def.setup==="thruster"){
+  ok=restoreDesign("thruster",def.finType);
   if(!ok){
-   startFreshSetup(def.setup);
-   if(def.setup==="thruster"&&def.finType!==state.finType){
-    state.finType=def.finType;state.foilType=def.finType==="center"?"symmetric":"flat";
-    Object.assign(state,presets[def.finType]);state.template="fin37";outlinePoints=defaultOutline();frontSpline=null;importedOutline=null;importedAspect=1;
-   }
+   // Create a non-destructive default variant; the caller restores localStorage afterwards.
+   startFreshSetup("thruster");
+   state.finType=def.finType;state.foilType=def.finType==="center"?"symmetric":"flat";
+   Object.assign(state,presets[def.finType]);state.template="fin37";outlinePoints=defaultOutline();frontSpline=null;importedOutline=null;importedAspect=1;
   }
+ }else{
+  ok=restoreDesign("single","center");
+  if(!ok)startFreshSetup("single");
+  state.template=def.template||state.template||"fin7";
+  state.foilType="symmetric";
+  if(!ok||!outlinePoints){outlinePoints=defaultOutline();frontSpline=null;importedOutline=null;importedAspect=1;}
+  templateValues();
  }
- enforceSetupRules();$("setup").value=state.setup;$("finType").value=state.finType;$("box").value=state.box;update();
+ enforceSetupRules();if(def.setup==="single")state.template=def.template||state.template;
+ $("setup").value=state.setup;$("finType").value=state.finType;$("box").value=state.box;$("template").value=state.template;update();
 }
 function outlineSVGBlob(){
  const p=outline(),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),minX=Math.min(...xs),minY=Math.min(...ys),w=Math.max(...xs)-minX,h=Math.max(...ys)-minY;
