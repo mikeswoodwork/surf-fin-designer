@@ -1060,6 +1060,44 @@ function meshTopologyStats(geometry){
  for(let i=0;i<faceCount;i++)if(!visited[i]){components++;const stack=[i];visited[i]=1;while(stack.length){const f=stack.pop();for(const n of adjacency[f])if(!visited[n]){visited[n]=1;stack.push(n);}}}
  return {closed:boundaryEdges===0&&nonManifoldEdges===0,components,boundaryEdges,nonManifoldEdges,badEdges};
 }
+function orientMeshConsistently(geometry){
+ const p=geometry.getAttribute("position"),idx=geometry.index;
+ if(!p||!idx)throw new Error("Orientierungskorrektur: Es wird ein indiziertes Mesh benötigt.");
+ const faceCount=Math.floor(idx.count/3),edgeMap=new Map();
+ for(let f=0;f<faceCount;f++){
+  const v=[idx.getX(3*f),idx.getX(3*f+1),idx.getX(3*f+2)];
+  for(let e=0;e<3;e++){
+   const a=v[e],b=v[(e+1)%3],lo=Math.min(a,b),hi=Math.max(a,b),key=lo+":"+hi,dir=a===lo?1:-1;
+   let list=edgeMap.get(key);if(!list)edgeMap.set(key,list=[]);list.push({face:f,dir});
+  }
+ }
+ const links=Array.from({length:faceCount},()=>[]);
+ for(const [edge,list] of edgeMap){
+  if(list.length!==2)throw new Error("Orientierungskorrektur abgebrochen: Mesh ist nicht geschlossen/manifold (Kante "+edge+").");
+  const [a,b]=list,flip=a.dir===b.dir?1:0;
+  links[a.face].push([b.face,flip]);links[b.face].push([a.face,flip]);
+ }
+ const flips=new Int8Array(faceCount);flips.fill(-1);
+ for(let start=0;start<faceCount;start++)if(flips[start]===-1){
+  flips[start]=0;const stack=[start];
+  while(stack.length){const f=stack.pop();for(const [n,required] of links[f]){
+   const value=flips[f]^required;
+   if(flips[n]===-1){flips[n]=value;stack.push(n);}
+   else if(flips[n]!==value)throw new Error("Orientierungskorrektur: widersprüchliche Flächenorientierung im Mesh.");
+  }}
+ }
+ for(let f=0;f<faceCount;f++)if(flips[f]){const b=idx.getX(3*f+1),c=idx.getX(3*f+2);idx.setX(3*f+1,c);idx.setX(3*f+2,b);}
+ idx.needsUpdate=true;
+ let volume6=0;
+ const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+ for(let f=0;f<faceCount;f++){
+  a.fromBufferAttribute(p,idx.getX(3*f));b.fromBufferAttribute(p,idx.getX(3*f+1));c.fromBufferAttribute(p,idx.getX(3*f+2));
+  volume6+=a.dot(new THREE.Vector3().crossVectors(b,c));
+ }
+ if(volume6<0)for(let f=0;f<faceCount;f++){const b=idx.getX(3*f+1),c=idx.getX(3*f+2);idx.setX(3*f+1,c);idx.setX(3*f+2,b);}
+ idx.needsUpdate=true;geometry.computeVertexNormals();
+ return {faces:faceCount,flippedFaces:flips.reduce((n,v)=>n+v,0),outward:volume6!==0};
+}
 function isClosedMesh(geometry){const s=meshTopologyStats(geometry);return s.closed&&s.components===1;}
 function prepareCSGGeometry(geometry){
  if(!geometry?.getAttribute("position"))throw new Error("CSG: Positionsdaten fehlen.");
@@ -1118,6 +1156,11 @@ function buildManufacturingGeometry(root){
   }
   const output=prepareCSGGeometry(result.geometry);result.geometry.dispose();
   if(!isClosedMesh(output)){output.dispose();throw new Error("STL-Export abgebrochen: Finne und Fuß ergeben nach der Vereinigung keinen einzigen geschlossenen, zusammenhängenden Körper. Es wurden keine Fragmente entfernt.");}
+  // Boolean clipping can leave locally reversed triangle winding at coplanar
+  // root/foot seams. Reorient the closed manifold by edge adjacency, then
+  // choose the outward direction from the signed volume.
+  orientMeshConsistently(output);
+  if(!isClosedMesh(output)){output.dispose();throw new Error("STL-Export abgebrochen: Die Flächenorientierung ließ sich nicht konsistent herstellen.");}
   return output;
  }finally{fin.dispose();parts.forEach(g=>g.dispose());}
 }
