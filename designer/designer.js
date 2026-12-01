@@ -1,7 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const launchParams=new URLSearchParams(location.search);if(launchParams.get("entry")!=="1"){location.replace("../");}else{launchParams.delete("entry");history.replaceState(null,"",location.pathname+(launchParams.toString()?"?"+launchParams.toString():""));}
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
-import { Brush, Evaluator, ADDITION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/build/index.module.js";
+import { Brush, Evaluator, ADDITION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/+esm";
 import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js";
 const $=id=>document.getElementById(id);
@@ -1143,7 +1143,13 @@ async function loadProject(file){
 $("project-file").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{await loadProject(file);}catch(err){$("outline-status").textContent="Projekt konnte nicht geladen werden: "+err.message;}});
 $("outline-file").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{await importOutline(file);}catch(err){$("outline-status").textContent="Import fehlgeschlagen: "+err.message;}});
 $("clear-outline").addEventListener("click",()=>{importedOutline=null;importedAspect=1;outlinePoints=null;frontSpline=null;$("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";update();});
-renderExportFinList();$("export-download").addEventListener("click",runManufacturingExport);
+renderExportFinList();
+$("setup").addEventListener("change",renderExportFinList);
+$("export-format").addEventListener("change",()=>{
+ const restricted=$("export-format").value!=="stl";
+ document.querySelectorAll('input[name="export-scope"]').forEach(r=>{r.disabled=restricted;if(restricted&&r.value!=="individual"&&r.checked)r.checked=false;});
+});
+$("export-download").addEventListener("click",runManufacturingExport);
 $("reset-keel-bevel").addEventListener("click",()=>{state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;outlinePoints=defaultOutline();syncKeelBevelControls();update();});
 for(const [key,id] of [["keelBevelCut","keel-bevel-cut"],["keelBevelHeight","keel-bevel-height"]]){const range=$(id),number=$(id+"-value");range.addEventListener("input",()=>applyKeelBevelValue(key,range.value));range.addEventListener("change",()=>update());number.addEventListener("input",()=>{if(number.value!=="")applyKeelBevelValue(key,number.value);});number.addEventListener("change",()=>{if(number.value==="")number.value=fmtNum(state[key]);applyKeelBevelValue(key,number.value);update();});}
 $("reset").addEventListener("click",()=>{
