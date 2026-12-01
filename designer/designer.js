@@ -1164,6 +1164,21 @@ function buildManufacturingGeometry(root){
   return output;
  }finally{fin.dispose();parts.forEach(g=>g.dispose());}
 }
+const COMBINED_FIN_CLEARANCE=.5;
+function positionCombinedFinGeometries(geometries,setup,centerThickness){
+ // Side fins are exported as mirrored copies around world Z=0. Move them
+ // outwards far enough to leave room for a center fin plus 0.5 mm clearance
+ // on each side. Individual STL files remain in their original positions.
+ if(setup!=="twin"&&setup!=="thruster")return geometries.map(x=>({name:x.name,geometry:x.geometry.clone()}));
+ const halfCenter=Math.max(0,Number(centerThickness)||0)/2;
+ const offset=halfCenter+COMBINED_FIN_CLEARANCE;
+ return geometries.map(item=>{
+  const geometry=item.geometry.clone();
+  if(item.name==="side-left"||item.name==="keel-left")geometry.translate(0,0,offset);
+  else if(item.name==="side-right"||item.name==="keel-right")geometry.translate(0,0,-offset);
+  return {name:item.name,geometry};
+ });
+}
 function mergeExportGeometries(geometries){
  const positions=[];
  for(const g of geometries){const p=g.getAttribute("position"),idx=g.index,count=idx?idx.count:p.count;for(let i=0;i<count;i++){const j=idx?idx.getX(i):i;positions.push(p.getX(j),p.getY(j),p.getZ(j));}}
@@ -1265,8 +1280,18 @@ async function runManufacturingExport(){
   if(scope==="individual"||scope==="both")for(const f of files)zip.file(f.name,f.blob);
   if(scope==="combined"||scope==="both"){
    if(format==="stl"){
-    const combined=mergeExportGeometries(geometries.map(x=>x.geometry));
-    zip.file("FINLAB-"+state.setup+"-gesamt.stl",geometryToSTL(combined,"FINLAB-"+state.setup));combined.dispose();
+    const positioned=positionCombinedFinGeometries(geometries,saved.state.setup,saved.state.thickness);
+    try{
+     const combined=mergeExportGeometries(positioned.map(x=>x.geometry));
+     const combinedStats=meshTopologyStats(combined);
+     const expectedComponents=saved.state.setup==="thruster"?3:saved.state.setup==="twin"?2:geometries.length;
+     if(!combinedStats.closed||combinedStats.components!==expectedComponents){
+      combined.dispose();
+      throw new Error("Kombinierter STL-Export: erwartet "+expectedComponents+" geschlossene Körper, gefunden "+combinedStats.components+"; offene Kanten: "+combinedStats.boundaryEdges+", nicht-manifold Kanten: "+combinedStats.nonManifoldEdges+".");
+     }
+     zip.file("FINLAB-"+state.setup+"-gesamt.stl",geometryToSTL(combined,"FINLAB-"+state.setup));
+     combined.dispose();
+    }finally{positioned.forEach(x=>x.geometry.dispose());}
    }else if(format==="json"){
     zip.file("FINLAB-"+state.setup+"-gesamt.json",new Blob([JSON.stringify({format:"FINLAB_ASSEMBLY",setup:state.setup,files:files.map(f=>f.name)},null,2)],{type:"application/json"}));
    }else{
