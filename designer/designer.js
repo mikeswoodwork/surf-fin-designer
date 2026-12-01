@@ -1114,6 +1114,11 @@ function loadExportVariant(def){
   if(!ok)startFreshSetup("thruster");
   state.finType=def.finType;
   state.foilType=def.finType==="center"?"symmetric":"flat";
+ }else if(def.setup==="twin"){
+  ok=restoreDesign("twin","side");
+  if(!ok)startFreshSetup("twin");
+  state.setup="twin";state.finType="side";state.template="fin25";state.foilType="flat";
+  if(!ok||!outlinePoints){outlinePoints=defaultOutline();frontSpline=null;importedOutline=null;importedAspect=1;templateValues();}
  }else{
   ok=restoreDesign("single","center");
   if(!ok)startFreshSetup("single");
