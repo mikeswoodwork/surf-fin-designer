@@ -1021,7 +1021,7 @@ function isClosedMesh(geometry){
 function worldGeometry(mesh,penetration=0){
  const g=mesh.geometry.clone();
  if(penetration)g.translate(0,0,penetration);
- mesh.updateWorldMatrix(true,false);g.applyMatrix4(mesh.matrixWorld);const welded=mergeVertices(g,1e-4);g.dispose();welded.computeVertexNormals();return welded;
+ mesh.updateWorldMatrix(true,false);g.applyMatrix4(mesh.matrixWorld);const welded=mergeVertices(g,1e-4);g.dispose();welded.clearGroups();welded.computeVertexNormals();return welded;
 }
 function buildManufacturingGeometry(root){
  root.updateWorldMatrix(true,true);
@@ -1033,7 +1033,7 @@ function buildManufacturingGeometry(root){
  for(const mesh of baseMeshes){
   // Export-only 0.2 mm penetration avoids coplanar contact faces at the root.
   const base=worldGeometry(mesh,.2),brush=new Brush(base);brush.updateMatrixWorld(true);
-  result=evaluator.evaluate(result,brush,ADDITION);result.geometry.computeVertexNormals();
+  const previous=result.geometry;result=evaluator.evaluate(result,brush,ADDITION);previous.dispose();base.dispose();result.geometry.clearGroups();const welded=mergeVertices(result.geometry,1e-4);result.geometry.dispose();result.geometry=welded;result.geometry.computeVertexNormals();
  }
  fin.dispose();return result.geometry;
 }
