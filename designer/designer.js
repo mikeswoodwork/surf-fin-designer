@@ -1024,13 +1024,26 @@ function geometryToSTL(geometry,name="FINLAB"){
  parts.push("endsolid "+name);
  return new Blob(parts,{type:"model/stl"});
 }
-function isClosedMesh(geometry){
- const p=geometry.getAttribute("position"),idx=geometry.index;if(!p)return false;
- const counts=new Map(),key=i=>{const x=p.getX(i),y=p.getY(i),z=p.getZ(i);return [x,y,z].map(v=>Math.round(v*10000)).join(",");};
- const count=idx?idx.count:p.count;
- for(let i=0;i+2<count;i+=3){const v=[idx?idx.getX(i):i,idx?idx.getX(i+1):i+1,idx?idx.getX(i+2):i+2].map(key);for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3],k=a<b?a+"|"+b:b+"|"+a;counts.set(k,(counts.get(k)||0)+1);}}
- return [...counts.values()].every(n=>n===2);
+function meshTopologyStats(geometry){
+ const p=geometry.getAttribute("position"),idx=geometry.index;if(!p)return {closed:false,components:0,boundaryEdges:0,nonManifoldEdges:0};
+ const edges=new Map(),key=i=>{const x=p.getX(i),y=p.getY(i),z=p.getZ(i);return [x,y,z].map(v=>Math.round(v*10000)).join(",");};
+ const count=idx?idx.count:p.count,faceCount=Math.floor(count/3);
+ for(let f=0;f<faceCount;f++){
+  const ids=[0,1,2].map(k=>idx?idx.getX(f*3+k):f*3+k),v=ids.map(key);
+  for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3],k=a<b?a+"|"+b:b+"|"+a;let list=edges.get(k);if(!list)edges.set(k,list=[]);list.push(f);}
+ }
+ const adjacency=Array.from({length:faceCount},()=>[]);
+ let boundaryEdges=0,nonManifoldEdges=0;
+ for(const faces of edges.values()){
+  if(faces.length===1)boundaryEdges++;
+  else if(faces.length!==2)nonManifoldEdges++;
+  for(let i=1;i<faces.length;i++){adjacency[faces[0]].push(faces[i]);adjacency[faces[i]].push(faces[0]);}
+ }
+ const visited=new Uint8Array(faceCount);let components=0;
+ for(let i=0;i<faceCount;i++)if(!visited[i]){components++;const stack=[i];visited[i]=1;while(stack.length){const f=stack.pop();for(const n of adjacency[f])if(!visited[n]){visited[n]=1;stack.push(n);}}}
+ return {closed:boundaryEdges===0&&nonManifoldEdges===0,components,boundaryEdges,nonManifoldEdges};
 }
+function isClosedMesh(geometry){const s=meshTopologyStats(geometry);return s.closed&&s.components===1;}
 function prepareCSGGeometry(geometry){
  if(!geometry?.getAttribute("position"))throw new Error("CSG: Positionsdaten fehlen.");
  const welded=mergeVertices(geometry,1e-5),p=welded.getAttribute("position"),idx=welded.index;
@@ -1076,7 +1089,7 @@ function buildManufacturingGeometry(root){
    const cleaned=prepareCSGGeometry(result.geometry);result.geometry.dispose();result.geometry=cleaned;
   }
   const output=prepareCSGGeometry(result.geometry);result.geometry.dispose();
-  if(!isClosedMesh(output)){output.dispose();throw new Error("STL-Export abgebrochen: Finne und Fuß ergeben nach der Vereinigung keine geschlossene Oberfläche. Es wurden keine Fragmente entfernt.");}
+  if(!isClosedMesh(output)){output.dispose();throw new Error("STL-Export abgebrochen: Finne und Fuß ergeben nach der Vereinigung keinen einzigen geschlossenen, zusammenhängenden Körper. Es wurden keine Fragmente entfernt.");}
   return output;
  }finally{fin.dispose();parts.forEach(g=>g.dispose());}
 }
