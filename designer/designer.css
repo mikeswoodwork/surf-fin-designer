@@ -67,3 +67,6 @@
 .keel-bevel-angle{display:flex;justify-content:space-between;align-items:center;padding:10px 0 13px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
 .keel-bevel-angle strong{color:#f0d4b1;font-size:12px;font-variant-numeric:tabular-nums}
 .keel-bevel-card button{width:100%;cursor:pointer}
+
+/* Manufacturing export */
+.export-fin-list{display:grid;gap:8px;margin-top:12px}.export-fin-option,.export-scope label{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:#101d24;color:var(--text);font-size:11px}.export-fin-option input,.export-scope input{accent-color:var(--accent)}.export-format-label{display:block;margin:12px 0 6px;color:var(--muted);font-size:10px}.export-card select{width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;background:#101d24;color:var(--text);font-size:11px}.export-scope{display:grid;gap:7px;margin:12px 0}.export-download{width:100%;margin-top:5px}.export-status{font-size:10px;color:var(--muted);line-height:1.5;margin:10px 0 0}.export-fin-option[hidden]{display:none!important}
