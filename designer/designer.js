@@ -1052,55 +1052,19 @@ function worldGeometry(mesh,penetration=0){
  return prepareCSGGeometry(welded);
 }
 function buildManufacturingGeometry(root){
+ // Keep the fin and its foot as overlapping closed mesh shells instead of
+ // running a fragile CSG union. One STL file represents one movable fin+foot.
  root.updateWorldMatrix(true,true);
- const fin=worldGeometry(root),baseMeshes=[];
- root.traverse(o=>{if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position)baseMeshes.push(o);});
- if(!baseMeshes.length)return fin;
- const evaluator=new Evaluator();evaluator.useGroups=false;
- let result=new Brush(fin);result.updateMatrixWorld(true);
- for(const mesh of baseMeshes){
-  const base=worldGeometry(mesh,.2),brush=new Brush(base);brush.updateMatrixWorld(true);
-  const previous=result.geometry;
-  result=evaluator.evaluate(result,brush,ADDITION);
-  previous.dispose();base.dispose();
-  const welded=mergeVertices(result.geometry,1e-4);result.geometry.dispose();
-  result.geometry=prepareCSGGeometry(welded);result.geometry.computeVertexNormals();
- }
- fin.dispose();return result.geometry;
-}
-function keepLargestMeshComponent(geometry){
- const pos=geometry.getAttribute("position"),idx=geometry.index;
- if(!pos)throw new Error("Meshbereinigung: Positionsdaten fehlen.");
- const triangleCount=(idx?idx.count:pos.count)/3;
- if(!Number.isInteger(triangleCount)||triangleCount<1)throw new Error("Meshbereinigung: Ungültige Dreiecksanzahl.");
- const parent=new Int32Array(triangleCount),rank=new Uint8Array(triangleCount);
- for(let i=0;i<triangleCount;i++)parent[i]=i;
- const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x;};
- const unite=(a,b)=>{a=find(a);b=find(b);if(a===b)return;if(rank[a]<rank[b])[a,b]=[b,a];parent[b]=a;if(rank[a]===rank[b])rank[a]++;};
- const edgeOwners=new Map();
- for(let t=0;t<triangleCount;t++){
-  const a=idx?idx.getX(t*3):t*3,b=idx?idx.getX(t*3+1):t*3+1,c=idx?idx.getX(t*3+2):t*3+2;
-  for(const [u,v] of [[a,b],[b,c],[c,a]]){
-   const key=u<v?u+","+v:v+","+u,owner=edgeOwners.get(key);
-   if(owner===undefined)edgeOwners.set(key,t);else unite(t,owner);
+ const parts=[worldGeometry(root)];
+ root.traverse(o=>{
+  if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){
+   // The small overlap is intentional so slicers can fuse the volumes.
+   parts.push(worldGeometry(o,.2));
   }
- }
- const sizes=new Map();
- for(let t=0;t<triangleCount;t++){const root=find(t);sizes.set(root,(sizes.get(root)||0)+1);}
- let largestRoot=-1,largestSize=0;
- for(const [root,size] of sizes)if(size>largestSize){largestRoot=root;largestSize=size;}
- const outPositions=new Float32Array(largestSize*9);let cursor=0;
- for(let t=0;t<triangleCount;t++){
-  if(find(t)!==largestRoot)continue;
-  for(let k=0;k<3;k++){
-   const vi=idx?idx.getX(t*3+k):t*3+k;
-   outPositions[cursor++]=pos.getX(vi);outPositions[cursor++]=pos.getY(vi);outPositions[cursor++]=pos.getZ(vi);
-  }
- }
- const clean=new THREE.BufferGeometry();
- clean.setAttribute("position",new THREE.Float32BufferAttribute(outPositions,3));
- clean.computeVertexNormals();clean.computeBoundingBox();clean.computeBoundingSphere();
- return {geometry:clean,removedComponents:sizes.size-1,removedTriangles:triangleCount-largestSize,keptTriangles:largestSize};
+ });
+ const combined=mergeExportGeometries(parts);
+ parts.forEach(g=>g.dispose());
+ return combined;
 }
 function mergeExportGeometries(geometries){
  const positions=[];
@@ -1187,9 +1151,8 @@ async function runManufacturingExport(){
    let blob,geometry=null;
    if(format==="stl"){
     geometry=buildManufacturingGeometry(finMesh);
-    const cleaned=keepLargestMeshComponent(geometry);geometry.dispose();geometry=cleaned.geometry;
     if(def.mirror){const mirrored=mirrorGeometryZ(geometry);geometry.dispose();geometry=mirrored;}
-    const closed=isClosedMesh(geometry);validation.push(def.label+": "+(closed?"geschlossen":"Topologieprüfung nicht bestanden")+" · "+cleaned.removedComponents+" Fragmente entfernt");
+    const closed=isClosedMesh(geometry);validation.push(def.label+": "+(closed?"geschlossen":"Mehrteilige Mesh-Hülle – CAM/Slicer-Prüfung erforderlich"));
     geometries.push({name:def.id,geometry});
     blob=geometryToSTL(geometry,def.id);
    }else if(format==="svg")blob=outlineSVGBlob();
