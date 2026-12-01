@@ -1,7 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const launchParams=new URLSearchParams(location.search);if(launchParams.get("entry")!=="1"){location.replace("../");}else{launchParams.delete("entry");history.replaceState(null,"",location.pathname+(launchParams.toString()?"?"+launchParams.toString():""));}
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
-import { Brush, Evaluator, ADDITION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/build/index.module.js";
+import { Brush, Evaluator, ADDITION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/+esm";
 import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js";
 const $=id=>document.getElementById(id);
