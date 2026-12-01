@@ -1176,7 +1176,26 @@ function buildManufacturingGeometry(root){
  }finally{fin.dispose();parts.forEach(g=>g.dispose());}
 }
 const COMBINED_FIN_CLEARANCE=.5;
+const QUAD_COMBINED_FIN_GAP=15;
 function positionCombinedFinGeometries(geometries,setup,centerThickness){
+ // Quad combined export: place the four complete fin solids sequentially on X.
+ // Each next fin starts 15 mm after the previous fin's actual X bounding box.
+ // This uses the complete solid (including its finbox), not nominal outline sizes.
+ if(setup==="quad"){
+  let nextMinX=null;
+  return geometries.map(item=>{
+   const geometry=item.geometry.clone();
+   geometry.computeBoundingBox();
+   const bounds=geometry.boundingBox;
+   if(!bounds)throw new Error("Quad-Export: Bounding Box einer Finne konnte nicht bestimmt werden ("+item.name+").");
+   const targetMinX=nextMinX===null?bounds.min.x:nextMinX;
+   const shiftX=targetMinX-bounds.min.x;
+   geometry.translate(shiftX,0,0);
+   geometry.computeBoundingBox();
+   nextMinX=geometry.boundingBox.max.x+QUAD_COMBINED_FIN_GAP;
+   return {name:item.name,geometry};
+  });
+ }
  // Side fins are exported as mirrored copies around world Z=0. Move them
  // outwards far enough to leave room for a center fin plus 0.5 mm clearance
  // on each side. Individual STL files remain in their original positions.
