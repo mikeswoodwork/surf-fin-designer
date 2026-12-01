@@ -816,21 +816,31 @@ function drawOutlineHandles(refreshFields=true){
  if(refreshFields)updateTangentFields();
 }
 function updateTangentFields(){
- const wrap=$("profile-tangent-controls");
- if(!wrap)return;
+ const formWrap=$("tangent-controls"),profileWrap=$("profile-tangent-controls");
+ if(formWrap){
+  const sel=selectedPoint;
+  if(!sel||sel.cp===0||sel.cp===3){
+   formWrap.innerHTML='<small>Wähle einen Bézier-Griffpunkt (kleiner Kreis), um seine Tangentenlänge und seinen Winkel numerisch einzustellen.</small>';
+  }else{
+   const segs=getOutlinePoints().segments,seg=segs[sel.seg],anchor=bezierAnchor(sel.seg,sel.cp),p=seg[sel.cp],dx=p[0]-anchor[0],dy=p[1]-anchor[1];
+   formWrap.innerHTML='<div class="tangent-fields"><label>Länge <input id="tangent-length" type="number" min="0" step="0.1" value="'+fmtNum(Math.hypot(dx,dy))+'"> mm</label><label>Winkel <input id="tangent-angle" type="number" step="0.1" value="'+fmtNum(Math.atan2(dy,dx)*180/Math.PI)+'"> °</label></div>';
+   $("tangent-length").addEventListener("input",()=>applyTangentFields(true));
+   $("tangent-angle").addEventListener("input",()=>applyTangentFields(true));
+   $("tangent-length").addEventListener("change",applyTangentFields);
+   $("tangent-angle").addEventListener("change",applyTangentFields);
+  }
+ }
+ if(!profileWrap)return;
  const active=activeEditorPoint,sel=active&&["front","foil"].includes(active.kind)?active:null;
  if(!sel||sel.cp===0||sel.cp===3){
-  wrap.innerHTML='<small>Wähle in einer der beiden Profilkurven einen kleinen Tangentengriff aus, um Länge und Winkel einzustellen.</small>';
+  profileWrap.innerHTML='<small>Wähle in einer der beiden Profilkurven einen kleinen Tangentengriff aus, um Länge und Winkel einzustellen.</small>';
   return;
  }
  const segs=sel.kind==="front"?getFrontSpline():foilSpline,seg=segs[sel.seg];
- if(!seg){wrap.textContent="Kein gültiger Griff ausgewählt.";return;}
- const anchor=seg[sel.cp===1?0:3],p=seg[sel.cp];
- // Show physical dimensions in mm for both curve types. Foil coordinates are normalized.
- const sx=sel.kind==="foil"?state.base:1,sy=sel.kind==="foil"?state.thickness*foilUpperFactor():1;
+ if(!seg){profileWrap.textContent="Kein gültiger Griff ausgewählt.";return;}
+ const anchor=seg[sel.cp===1?0:3],p=seg[sel.cp],sx=sel.kind==="foil"?state.base:1,sy=sel.kind==="foil"?state.thickness*foilUpperFactor():1;
  const dx=(p[0]-anchor[0])*sx,dy=(p[1]-anchor[1])*sy;
- const len=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)*180/Math.PI;
- wrap.innerHTML='<div class="tangent-fields"><label>Länge <input id="profile-tangent-length" type="number" min="0" step="0.1" value="'+fmtNum(len)+'"> mm</label><label>Winkel <input id="profile-tangent-angle" type="number" step="0.1" value="'+fmtNum(angle)+'"> °</label></div><small class="profile-selection-label">'+(sel.kind==="front"?"Dickenverlauf":"Foil-Querschnitt")+" · "+(sel.cp===1?"Griff am Anfang":"Griff am Ende")+'</small>';
+ profileWrap.innerHTML='<div class="tangent-fields"><label>Länge <input id="profile-tangent-length" type="number" min="0" step="0.1" value="'+fmtNum(Math.hypot(dx,dy))+'"> mm</label><label>Winkel <input id="profile-tangent-angle" type="number" step="0.1" value="'+fmtNum(Math.atan2(dy,dx)*180/Math.PI)+'"> °</label></div><small class="profile-selection-label">'+(sel.kind==="front"?"Dickenverlauf":"Foil-Querschnitt")+" · "+(sel.cp===1?"Griff am Anfang":"Griff am Ende")+'</small>';
  $("profile-tangent-length").addEventListener("input",()=>applyProfileTangentFields(true));
  $("profile-tangent-angle").addEventListener("input",()=>applyProfileTangentFields(true));
  $("profile-tangent-length").addEventListener("change",()=>applyProfileTangentFields(false));
@@ -848,13 +858,6 @@ function applyProfileTangentFields(interactive=false){
  if(active.kind==="front")syncProfileParameters("front");else{enforceFoilMonotonicity();syncProfileParameters("foil");}
  update({interactive});
  if(!interactive)saveDesign();
-}
-function applyTangentFields(interactive=false){
- if(!selectedPoint||selectedPoint.cp===0||selectedPoint.cp===3)return;
- const seg=getOutlinePoints().segments[selectedPoint.seg],anchor=bezierAnchor(selectedPoint.seg,selectedPoint.cp);
- const length=Math.max(0,Number($("tangent-length").value)||0),angle=(Number($("tangent-angle").value)||0)*Math.PI/180;
- seg[selectedPoint.cp]=[anchor[0]+length*Math.cos(angle),anchor[1]+length*Math.sin(angle)];
- if(interactive)update({interactive:true});else update();
 }
 let activeEditorPoint=null;
 function selectEditorPoint(kind,seg,cp,svgId=null){
