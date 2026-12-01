@@ -1025,23 +1025,24 @@ function geometryToSTL(geometry,name="FINLAB"){
  return new Blob(parts,{type:"model/stl"});
 }
 function meshTopologyStats(geometry){
- const p=geometry.getAttribute("position"),idx=geometry.index;if(!p)return {closed:false,components:0,boundaryEdges:0,nonManifoldEdges:0};
+ const p=geometry.getAttribute("position"),idx=geometry.index;if(!p)return {closed:false,components:0,boundaryEdges:0,nonManifoldEdges:0,badEdges:[]};
  const edges=new Map(),key=i=>{const x=p.getX(i),y=p.getY(i),z=p.getZ(i);return [x,y,z].map(v=>Math.round(v*10000)).join(",");};
- const count=idx?idx.count:p.count,faceCount=Math.floor(count/3);
+ const point=k=>k.split(",").map(v=>Number(v)/10000);
+ const count=idx?idx.count:p.count,faceCount=Math.floor(count/3),faceVerts=[];
  for(let f=0;f<faceCount;f++){
-  const ids=[0,1,2].map(k=>idx?idx.getX(f*3+k):f*3+k),v=ids.map(key);
+  const ids=[0,1,2].map(k=>idx?idx.getX(f*3+k):f*3+k),v=ids.map(key);faceVerts.push(v);
   for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3],k=a<b?a+"|"+b:b+"|"+a;let list=edges.get(k);if(!list)edges.set(k,list=[]);list.push(f);}
  }
  const adjacency=Array.from({length:faceCount},()=>[]);
- let boundaryEdges=0,nonManifoldEdges=0;
- for(const faces of edges.values()){
+ let boundaryEdges=0,nonManifoldEdges=0;const badEdges=[];
+ for(const [edge,faces] of edges){
   if(faces.length===1)boundaryEdges++;
-  else if(faces.length!==2)nonManifoldEdges++;
+  else if(faces.length!==2){nonManifoldEdges++;if(badEdges.length<8){const [a,b]=edge.split("|");badEdges.push({a:point(a),b:point(b),faceCount:faces.length,faces:faces.slice(0,8)});}}
   for(let i=1;i<faces.length;i++){adjacency[faces[0]].push(faces[i]);adjacency[faces[i]].push(faces[0]);}
  }
  const visited=new Uint8Array(faceCount);let components=0;
  for(let i=0;i<faceCount;i++)if(!visited[i]){components++;const stack=[i];visited[i]=1;while(stack.length){const f=stack.pop();for(const n of adjacency[f])if(!visited[n]){visited[n]=1;stack.push(n);}}}
- return {closed:boundaryEdges===0&&nonManifoldEdges===0,components,boundaryEdges,nonManifoldEdges};
+ return {closed:boundaryEdges===0&&nonManifoldEdges===0,components,boundaryEdges,nonManifoldEdges,badEdges};
 }
 function isClosedMesh(geometry){const s=meshTopologyStats(geometry);return s.closed&&s.components===1;}
 function prepareCSGGeometry(geometry){
@@ -1073,7 +1074,7 @@ function buildManufacturingGeometry(root){
  // non-reference finbox component. Never discard disconnected output islands.
  root.updateWorldMatrix(true,true);
  const fin=worldGeometry(root),parts=[];
- const finStats=meshTopologyStats(fin);if(!finStats.closed||finStats.components!==1){fin.dispose();throw new Error("STL-Export abgebrochen: Finnen-Eingangsgeometrie: "+finStats.components+" Komponenten, "+finStats.boundaryEdges+" offene Kanten, "+finStats.nonManifoldEdges+" nicht-manifold Kanten. Geschlossene Oberfläche: "+(finStats.closed?"ja":"nein")+".");}
+ const finStats=meshTopologyStats(fin);if(!finStats.closed||finStats.components!==1){fin.dispose();const edge=finStats.badEdges?.[0];throw new Error("STL-Export abgebrochen: Finnen-Eingangsgeometrie: "+finStats.components+" Komponenten, "+finStats.boundaryEdges+" offene Kanten, "+finStats.nonManifoldEdges+" nicht-manifold Kanten. Problemkante: "+(edge?JSON.stringify(edge):"keine Koordinaten verfügbar")+".");}
  root.traverse(o=>{
   if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){const part=worldGeometry(o,.2);if(!isClosedMesh(part)){part.dispose();throw new Error("STL-Export abgebrochen: Ein Finnenfuß-Eingangsteil ist vor der Boolean-Operation nicht geschlossen ("+(o.name||o.type)+").");}parts.push(part);}
  });
