@@ -1073,7 +1073,7 @@ function buildManufacturingGeometry(root){
  // non-reference finbox component. Never discard disconnected output islands.
  root.updateWorldMatrix(true,true);
  const fin=worldGeometry(root),parts=[];
- if(!isClosedMesh(fin)){fin.dispose();throw new Error("STL-Export abgebrochen: Die Finnen-Eingangsgeometrie ist vor der Boolean-Operation nicht geschlossen.");}
+ const finStats=meshTopologyStats(fin);if(!finStats.closed||finStats.components!==1){fin.dispose();throw new Error("STL-Export abgebrochen: Finnen-Eingangsgeometrie: "+finStats.components+" Komponenten, "+finStats.boundaryEdges+" offene Kanten, "+finStats.nonManifoldEdges+" nicht-manifold Kanten. Geschlossene Oberfläche: "+(finStats.closed?"ja":"nein")+".");}
  root.traverse(o=>{
   if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){const part=worldGeometry(o,.2);if(!isClosedMesh(part)){part.dispose();throw new Error("STL-Export abgebrochen: Ein Finnenfuß-Eingangsteil ist vor der Boolean-Operation nicht geschlossen ("+(o.name||o.type)+").");}parts.push(part);}
  });
