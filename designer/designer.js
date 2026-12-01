@@ -3,6 +3,7 @@ const launchParams=new URLSearchParams(location.search);if(launchParams.get("ent
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
 import { Brush, Evaluator, ADDITION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/build/index.module.js";
 import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
+import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js";
 const $=id=>document.getElementById(id);
 const fmtNum=value=>{const n=Number(value);return Number.isFinite(n)?String(Number(n.toFixed(2))):"—";};
 const presets={center:{height:120,base:110,tip:42,sweep:30,thickness:8,foilPos:38,cant:0,concavity:0},side:{height:125,base:112,tip:48,sweep:34,thickness:9,foilPos:40,cant:0,concavity:0}};
@@ -1000,12 +1001,12 @@ function geometryToSTL(geometry,name="FINLAB"){
  const pos=geometry.getAttribute("position"),idx=geometry.index,parts=[];
  if(!pos)throw new Error("Exportgeometrie enthält keine Positionsdaten.");
  const count=idx?idx.count:pos.count;
- parts.push("solid "+name+"\\n");
+ parts.push("solid "+name+"\n");
  for(let i=0;i+2<count;i+=3){
   const ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2;
   const p=new THREE.Vector3().fromBufferAttribute(pos,ia),q=new THREE.Vector3().fromBufferAttribute(pos,ib),r=new THREE.Vector3().fromBufferAttribute(pos,ic);
   const n=new THREE.Vector3().subVectors(q,p).cross(new THREE.Vector3().subVectors(r,p)).normalize();
-  parts.push(`facet normal ${n.x} ${n.y} ${n.z}\\nouter loop\\nvertex ${p.x} ${p.y} ${p.z}\\nvertex ${q.x} ${q.y} ${q.z}\\nvertex ${r.x} ${r.y} ${r.z}\\nendloop\\nendfacet\\n`);
+  parts.push(`facet normal ${n.x} ${n.y} ${n.z}\nouter loop\nvertex ${p.x} ${p.y} ${p.z}\nvertex ${q.x} ${q.y} ${q.z}\nvertex ${r.x} ${r.y} ${r.z}\nendloop\nendfacet\n`);
  }
  parts.push("endsolid "+name);
  return new Blob(parts,{type:"model/stl"});
@@ -1020,7 +1021,7 @@ function isClosedMesh(geometry){
 function worldGeometry(mesh,penetration=0){
  const g=mesh.geometry.clone();
  if(penetration)g.translate(0,0,penetration);
- mesh.updateWorldMatrix(true,false);g.applyMatrix4(mesh.matrixWorld);g.computeVertexNormals();return g;
+ mesh.updateWorldMatrix(true,false);g.applyMatrix4(mesh.matrixWorld);const welded=mergeVertices(g,1e-4);g.dispose();welded.computeVertexNormals();return welded;
 }
 function buildManufacturingGeometry(root){
  root.updateWorldMatrix(true,true);
@@ -1079,7 +1080,7 @@ function outlineSVGBlob(){
 function outlineDXFBlob(){
  const p=outline(),rows=["0","SECTION","2","ENTITIES","0","LWPOLYLINE","8","FIN_OUTLINE","90",String(p.length),"70","1"];
  p.forEach(([x,y])=>rows.push("10",x.toFixed(3),"20",y.toFixed(3)));rows.push("0","ENDSEC","0","EOF");
- return new Blob([rows.join("\\n")],{type:"application/dxf"});
+ return new Blob([rows.join("\n")],{type:"application/dxf"});
 }
 async function runManufacturingExport(){
  const status=$("export-status"),button=$("export-download"),selected=[...document.querySelectorAll('input[name="export-fin"]:checked')].map(x=>x.value);
@@ -1116,7 +1117,7 @@ async function runManufacturingExport(){
     for(const f of files)zip.file(f.name,f.blob);
    }
   }
-  zip.file("README.txt",["FINLAB Export","Setup: "+saved.state.setup,"Format: "+format.toUpperCase(),"Hinweis: STL-Meshes vor Fertigung im CAM-System prüfen.","Topologieprüfung:",...validation].join("\\n"));
+  zip.file("README.txt",["FINLAB Export","Setup: "+saved.state.setup,"Format: "+format.toUpperCase(),"Hinweis: STL-Meshes vor Fertigung im CAM-System prüfen.","Topologieprüfung:",...validation].join("\n"));
   const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
   download("FINLAB-"+saved.state.setup+"-Export.zip",blob);
   status.textContent="ZIP erstellt: "+files.length+" Finnen. "+(validation.length?validation.join(" · "):"");
