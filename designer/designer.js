@@ -1032,39 +1032,52 @@ function isClosedMesh(geometry){
  return [...counts.values()].every(n=>n===2);
 }
 function prepareCSGGeometry(geometry){
- let g=geometry;
- if(!g.getAttribute("position"))throw new Error("CSG: Positionsdaten fehlen.");
- if(!g.index){
-  const count=g.getAttribute("position").count,indices=Array.from({length:count},(_,i)=>i);
-  g.setIndex(indices);
+ if(!geometry?.getAttribute("position"))throw new Error("CSG: Positionsdaten fehlen.");
+ const welded=mergeVertices(geometry,1e-5),p=welded.getAttribute("position"),idx=welded.index;
+ const kept=[],seen=new Set(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+ const count=idx?idx.count:p.count;
+ for(let i=0;i+2<count;i+=3){
+  const ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2;
+  if(ia===ib||ib===ic||ic===ia)continue;
+  a.fromBufferAttribute(p,ia);b.fromBufferAttribute(p,ib);c.fromBufferAttribute(p,ic);
+  if(new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a)).lengthSq()<1e-16)continue;
+  const key=[ia,ib,ic].sort((x,y)=>x-y).join(":");if(seen.has(key))continue;seen.add(key);
+  kept.push(ia,ib,ic);
  }
- const pos=g.getAttribute("position"),count=pos.count;
- if(!g.getAttribute("normal")){g.computeVertexNormals();}
- if(!g.getAttribute("uv"))g.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(count*2),2));
- g.clearGroups();g.computeBoundingBox();g.computeBoundingSphere();
- return g;
+ if(!kept.length){welded.dispose();throw new Error("CSG: Keine gültigen Dreiecke vorhanden.");}
+ welded.setIndex(kept);welded.clearGroups();welded.computeVertexNormals();welded.computeBoundingBox();welded.computeBoundingSphere();
+ if(!welded.getAttribute("uv"))welded.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(p.count*2),2));
+ return welded;
 }
 function worldGeometry(mesh,penetration=0){
  const g=mesh.geometry.clone();
  if(penetration)g.translate(0,0,penetration);
  mesh.updateWorldMatrix(true,false);g.applyMatrix4(mesh.matrixWorld);
- const welded=mergeVertices(g,1e-4);g.dispose();
- return prepareCSGGeometry(welded);
+ const prepared=prepareCSGGeometry(g);g.dispose();return prepared;
 }
 function buildManufacturingGeometry(root){
- // Keep the fin and its foot as overlapping closed mesh shells instead of
- // running a fragile CSG union. One STL file represents one movable fin+foot.
+ // Produce one true solid per fin: Boolean-union the fin shell with every
+ // non-reference finbox component. Never discard disconnected output islands.
  root.updateWorldMatrix(true,true);
- const parts=[worldGeometry(root)];
+ const fin=worldGeometry(root),parts=[];
  root.traverse(o=>{
-  if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){
-   // The small overlap is intentional so slicers can fuse the volumes.
-   parts.push(worldGeometry(o,.2));
-  }
+  if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position)parts.push(worldGeometry(o,.2));
  });
- const combined=mergeExportGeometries(parts);
- parts.forEach(g=>g.dispose());
- return combined;
+ if(!parts.length)return fin;
+ const evaluator=new Evaluator();evaluator.useGroups=false;
+ let result=new Brush(fin);result.updateMatrixWorld(true);
+ try{
+  for(const part of parts){
+   const brush=new Brush(part);brush.updateMatrixWorld(true);
+   const previous=result.geometry;
+   result=evaluator.evaluate(result,brush,ADDITION);
+   previous.dispose();
+   const cleaned=prepareCSGGeometry(result.geometry);result.geometry.dispose();result.geometry=cleaned;
+  }
+  const output=prepareCSGGeometry(result.geometry);result.geometry.dispose();
+  if(!isClosedMesh(output)){output.dispose();throw new Error("STL-Export abgebrochen: Finne und Fuß ergeben nach der Vereinigung keine geschlossene Oberfläche. Es wurden keine Fragmente entfernt.");}
+  return output;
+ }finally{fin.dispose();parts.forEach(g=>g.dispose());}
 }
 function mergeExportGeometries(geometries){
  const positions=[];
