@@ -1024,20 +1024,36 @@ function geometryToSTL(geometry,name="FINLAB"){
  parts.push("endsolid "+name);
  return new Blob(parts,{type:"model/stl"});
 }
+const MESH_WELD_TOLERANCE=1e-5;
 function meshTopologyStats(geometry){
- const p=geometry.getAttribute("position"),idx=geometry.index;if(!p)return {closed:false,components:0,boundaryEdges:0,nonManifoldEdges:0,badEdges:[]};
- const edges=new Map(),key=i=>{const x=p.getX(i),y=p.getY(i),z=p.getZ(i);return [x,y,z].map(v=>Math.round(v*10000)).join(",");};
- const point=k=>k.split(",").map(v=>Number(v)/10000);
- const count=idx?idx.count:p.count,faceCount=Math.floor(count/3),faceVerts=[];
+ const p=geometry.getAttribute("position"),idx=geometry.index;
+ if(!p)return {closed:false,components:0,boundaryEdges:0,nonManifoldEdges:0,badEdges:[]};
+ // Prepared CSG meshes are indexed after mergeVertices(). Use those indices
+ // as topology identity; do not merge distinct vertices again by rounded
+ // coordinates. For unindexed input, use the same tolerance as mergeVertices.
+ const key=i=>idx?String(i):[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v/MESH_WELD_TOLERANCE)).join(",");
+ const point=k=>idx?(()=>{const i=Number(k);return [p.getX(i),p.getY(i),p.getZ(i)];})():k.split(",").map(v=>Number(v)*MESH_WELD_TOLERANCE);
+ const count=idx?idx.count:p.count,faceCount=Math.floor(count/3),faceVertexIds=[];
+ const edges=new Map();
  for(let f=0;f<faceCount;f++){
-  const ids=[0,1,2].map(k=>idx?idx.getX(f*3+k):f*3+k),v=ids.map(key);faceVerts.push(v);
-  for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3],k=a<b?a+"|"+b:b+"|"+a;let list=edges.get(k);if(!list)edges.set(k,list=[]);list.push(f);}
+  const ids=[0,1,2].map(k=>idx?idx.getX(f*3+k):f*3+k),v=ids.map(key);faceVertexIds.push(ids);
+  for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3],edge=a<b?a+"|"+b:b+"|"+a;let list=edges.get(edge);if(!list)edges.set(edge,list=[]);list.push(f);}
  }
  const adjacency=Array.from({length:faceCount},()=>[]);
  let boundaryEdges=0,nonManifoldEdges=0;const badEdges=[];
  for(const [edge,faces] of edges){
   if(faces.length===1)boundaryEdges++;
-  else if(faces.length!==2){nonManifoldEdges++;if(badEdges.length<8){const [a,b]=edge.split("|");badEdges.push({a:point(a),b:point(b),faceCount:faces.length,faces:faces.slice(0,8)});}}
+  else if(faces.length!==2){
+   nonManifoldEdges++;
+   if(badEdges.length<8){
+    const [a,b]=edge.split("|");
+    const affected=faces.slice(0,8);
+    badEdges.push({
+     a:point(a),b:point(b),faceCount:faces.length,faces:affected,
+     triangles:affected.map(face=>({face,vertices:faceVertexIds[face].map(i=>[p.getX(i),p.getY(i),p.getZ(i)])}))
+    });
+   }
+  }
   for(let i=1;i<faces.length;i++){adjacency[faces[0]].push(faces[i]);adjacency[faces[i]].push(faces[0]);}
  }
  const visited=new Uint8Array(faceCount);let components=0;
@@ -1047,7 +1063,7 @@ function meshTopologyStats(geometry){
 function isClosedMesh(geometry){const s=meshTopologyStats(geometry);return s.closed&&s.components===1;}
 function prepareCSGGeometry(geometry){
  if(!geometry?.getAttribute("position"))throw new Error("CSG: Positionsdaten fehlen.");
- const welded=mergeVertices(geometry,1e-5),p=welded.getAttribute("position"),idx=welded.index;
+ const welded=mergeVertices(geometry,MESH_WELD_TOLERANCE),p=welded.getAttribute("position"),idx=welded.index;
  const kept=[],seen=new Set(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
  const count=idx?idx.count:p.count;
  for(let i=0;i+2<count;i+=3){
