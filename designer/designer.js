@@ -1,6 +1,8 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const launchParams=new URLSearchParams(location.search);if(launchParams.get("entry")!=="1"){location.replace("../");}else{launchParams.delete("entry");history.replaceState(null,"",location.pathname+(launchParams.toString()?"?"+launchParams.toString():""));}
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+import { Brush, Evaluator, ADDITION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/build/index.module.js";
+import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 const $=id=>document.getElementById(id);
 const fmtNum=value=>{const n=Number(value);return Number.isFinite(n)?String(Number(n.toFixed(2))):"—";};
 const presets={center:{height:120,base:110,tip:42,sweep:30,thickness:8,foilPos:38,cant:0,concavity:0},side:{height:125,base:112,tip:48,sweep:34,thickness:9,foilPos:40,cant:0,concavity:0}};
@@ -994,25 +996,132 @@ function update(options={}){const interactive=!!options.interactive;ensureFin37N
 function setView(mode){viewMode=mode;document.querySelectorAll(".view-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===mode));if(mode==="3d"){camera.position.set(220,170,260);controls.enableRotate=true;}else if(mode==="side"){camera.position.set(0,0,420);controls.enableRotate=false;}else{camera.position.set(420,0,0);controls.enableRotate=false;}controls.target.set(0,0,0);controls.update();}
 document.querySelectorAll(".view-btn").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 function download(name,blob){const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function exportSTL(){
- const meshes=[finMesh],triangles=[];
- meshes.forEach(root=>{
-  root.updateMatrixWorld(true);
-  root.traverse(obj=>{
-   if(!obj.isMesh||obj.userData.referenceOnly||!obj.geometry?.attributes?.position)return;
-   const g=obj.geometry,pos=g.attributes.position,idx=g.index;
-   const count=idx?idx.count:pos.count;
-   for(let i=0;i+2<count;i+=3){
-    const ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2;
-    const a=new THREE.Vector3().fromBufferAttribute(pos,ia).applyMatrix4(obj.matrixWorld);
-    const b=new THREE.Vector3().fromBufferAttribute(pos,ib).applyMatrix4(obj.matrixWorld);
-    const c=new THREE.Vector3().fromBufferAttribute(pos,ic).applyMatrix4(obj.matrixWorld);
-    const n=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a)).normalize();
-    triangles.push(`facet normal ${n.x} ${n.y} ${n.z}\nouter loop\nvertex ${a.x} ${a.y} ${a.z}\nvertex ${b.x} ${b.y} ${b.z}\nvertex ${c.x} ${c.y} ${c.z}\nendloop\nendfacet\n`);
+function geometryToSTL(geometry,name="FINLAB"){
+ const pos=geometry.getAttribute("position"),idx=geometry.index,parts=[];
+ if(!pos)throw new Error("Exportgeometrie enthält keine Positionsdaten.");
+ const count=idx?idx.count:pos.count;
+ parts.push("solid "+name+"\\n");
+ for(let i=0;i+2<count;i+=3){
+  const ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2;
+  const p=new THREE.Vector3().fromBufferAttribute(pos,ia),q=new THREE.Vector3().fromBufferAttribute(pos,ib),r=new THREE.Vector3().fromBufferAttribute(pos,ic);
+  const n=new THREE.Vector3().subVectors(q,p).cross(new THREE.Vector3().subVectors(r,p)).normalize();
+  parts.push(`facet normal ${n.x} ${n.y} ${n.z}\\nouter loop\\nvertex ${p.x} ${p.y} ${p.z}\\nvertex ${q.x} ${q.y} ${q.z}\\nvertex ${r.x} ${r.y} ${r.z}\\nendloop\\nendfacet\\n`);
+ }
+ parts.push("endsolid "+name);
+ return new Blob(parts,{type:"model/stl"});
+}
+function isClosedMesh(geometry){
+ const p=geometry.getAttribute("position"),idx=geometry.index;if(!p)return false;
+ const counts=new Map(),key=i=>{const x=p.getX(i),y=p.getY(i),z=p.getZ(i);return [x,y,z].map(v=>Math.round(v*10000)).join(",");};
+ const count=idx?idx.count:p.count;
+ for(let i=0;i+2<count;i+=3){const v=[idx?idx.getX(i):i,idx?idx.getX(i+1):i+1,idx?idx.getX(i+2):i+2].map(key);for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3],k=a<b?a+"|"+b:b+"|"+a;counts.set(k,(counts.get(k)||0)+1);}}
+ return [...counts.values()].every(n=>n===2);
+}
+function worldGeometry(mesh,penetration=0){
+ const g=mesh.geometry.clone();
+ if(penetration)g.translate(0,0,penetration);
+ mesh.updateWorldMatrix(true,false);g.applyMatrix4(mesh.matrixWorld);g.computeVertexNormals();return g;
+}
+function buildManufacturingGeometry(root){
+ root.updateWorldMatrix(true,true);
+ const fin=worldGeometry(root),baseMeshes=[];
+ root.traverse(o=>{if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position)baseMeshes.push(o);});
+ if(!baseMeshes.length)return fin;
+ const evaluator=new Evaluator();evaluator.useGroups=false;
+ let result=new Brush(fin);result.updateMatrixWorld(true);
+ for(const mesh of baseMeshes){
+  // Export-only 0.2 mm penetration avoids coplanar contact faces at the root.
+  const base=worldGeometry(mesh,.2),brush=new Brush(base);brush.updateMatrixWorld(true);
+  result=evaluator.evaluate(result,brush,ADDITION);result.geometry.computeVertexNormals();
+ }
+ fin.dispose();return result.geometry;
+}
+function mergeExportGeometries(geometries){
+ const positions=[];
+ for(const g of geometries){const p=g.getAttribute("position"),idx=g.index,count=idx?idx.count:p.count;for(let i=0;i<count;i++){const j=idx?idx.getX(i):i;positions.push(p.getX(j),p.getY(j),p.getZ(j));}}
+ const out=new THREE.BufferGeometry();out.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));out.computeVertexNormals();return out;
+}
+function mirrorGeometryZ(geometry){
+ const g=geometry.clone();g.applyMatrix4(new THREE.Matrix4().makeScale(1,1,-1));
+ const p=g.getAttribute("position"),idx=g.index;
+ if(idx){for(let i=0;i+2<idx.count;i+=3){const b=idx.getX(i+1),c=idx.getX(i+2);idx.setX(i+1,c);idx.setX(i+2,b);}idx.needsUpdate=true;}
+ else{for(let i=0;i+2<p.count;i+=3){const b=[p.getX(i+1),p.getY(i+1),p.getZ(i+1)],c=[p.getX(i+2),p.getY(i+2),p.getZ(i+2)];p.setXYZ(i+1,...c);p.setXYZ(i+2,...b);}p.needsUpdate=true;}
+ g.computeVertexNormals();return g;
+}
+function exportVariantDefinitions(){
+ if(state.setup==="thruster")return [{id:"side-left",label:"Sidefin links",setup:"thruster",finType:"side",mirror:true},{id:"side-right",label:"Sidefin rechts",setup:"thruster",finType:"side"},{id:"center",label:"Centerfin",setup:"thruster",finType:"center"}];
+ if(state.setup==="twin")return [{id:"keel-left",label:"Keel links",setup:"twin",finType:"side",mirror:true},{id:"keel-right",label:"Keel rechts",setup:"twin",finType:"side"}];
+ if(state.setup==="quad")return [{id:"front-left",label:"Frontfin links",setup:"quad",quadFin:"front",finType:"side",mirror:true},{id:"front-right",label:"Frontfin rechts",setup:"quad",quadFin:"front",finType:"side"},{id:"rear-left",label:"Rearfin links",setup:"quad",quadFin:"rear",finType:"side",mirror:true},{id:"rear-right",label:"Rearfin rechts",setup:"quad",quadFin:"rear",finType:"side"}];
+ return [{id:"single",label:"Singlefin",setup:"single",finType:"center"}];
+}
+function renderExportFinList(){
+ const host=$("export-fin-list");if(!host)return;
+ const defs=exportVariantDefinitions();
+ host.innerHTML=defs.map(d=>`<label class="export-fin-option"><input type="checkbox" name="export-fin" value="${d.id}" checked><span>${d.label}</span></label>`).join("");
+}
+function captureExportRuntime(){
+ return {state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect,quadFin,quadRatio,quadMode,quadBoxBase};
+}
+function restoreExportRuntime(snap){
+ state=cloneData(snap.state);outlinePoints=cloneData(snap.outlinePoints);foilSpline=cloneData(snap.foilSpline);frontSpline=cloneData(snap.frontSpline);importedOutline=cloneData(snap.importedOutline);importedAspect=snap.importedAspect;quadFin=snap.quadFin;quadRatio=snap.quadRatio;quadMode=snap.quadMode;quadBoxBase=snap.quadBoxBase;
+ restoreControlsFromState();update();
+}
+function loadExportVariant(def){
+ if(def.setup==="quad"){quadFin=def.quadFin;const ok=restoreDesign("quad","side");if(!ok&&def.quadFin==="rear"&&quadMode==="proportional")deriveQuadRear();else if(!ok)throw new Error("Gespeicherte Quad-Geometrie fehlt: "+def.quadFin);}
+ else if(!restoreDesign(def.setup,def.finType))throw new Error("Gespeicherte Geometrie fehlt: "+def.label);
+ enforceSetupRules();$("setup").value=state.setup;$("finType").value=state.finType;$("box").value=state.box;update();
+}
+function outlineSVGBlob(){
+ const p=outline(),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),minX=Math.min(...xs),minY=Math.min(...ys),w=Math.max(...xs)-minX,h=Math.max(...ys)-minY;
+ const d=p.map((q,i)=>(i?"L":"M")+(q[0]-minX).toFixed(3)+","+(h-(q[1]-minY)).toFixed(3)).join(" ")+" Z";
+ return new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${w.toFixed(2)}mm" height="${h.toFixed(2)}mm" viewBox="0 0 ${w.toFixed(3)} ${h.toFixed(3)}"><path d="${d}" fill="none" stroke="black" stroke-width="0.5"/></svg>`],{type:"image/svg+xml"});
+}
+function outlineDXFBlob(){
+ const p=outline(),rows=["0","SECTION","2","ENTITIES","0","LWPOLYLINE","8","FIN_OUTLINE","90",String(p.length),"70","1"];
+ p.forEach(([x,y])=>rows.push("10",x.toFixed(3),"20",y.toFixed(3)));rows.push("0","ENDSEC","0","EOF");
+ return new Blob([rows.join("\\n")],{type:"application/dxf"});
+}
+async function runManufacturingExport(){
+ const status=$("export-status"),button=$("export-download"),selected=[...document.querySelectorAll('input[name="export-fin"]:checked')].map(x=>x.value);
+ if(!selected.length){status.textContent="Bitte mindestens eine Finne auswählen.";return;}
+ const defs=exportVariantDefinitions().filter(d=>selected.includes(d.id)),format=$("export-format").value,scope=document.querySelector('input[name="export-scope"]:checked')?.value||"individual";
+ button.disabled=true;status.textContent="Geometrien werden vorbereitet …";
+ const saved=captureExportRuntime(),files=[],geometries=[],validation=[];
+ try{
+  saveDesign();
+  for(const def of defs){
+   loadExportVariant(def);
+   let blob,geometry=null;
+   if(format==="stl"){
+    geometry=buildManufacturingGeometry(finMesh);
+    if(def.mirror){const mirrored=mirrorGeometryZ(geometry);geometry.dispose();geometry=mirrored;}
+    const closed=isClosedMesh(geometry);validation.push(def.label+": "+(closed?"geschlossen":"Topologieprüfung nicht bestanden"));
+    geometries.push({name:def.id,geometry});
+    blob=geometryToSTL(geometry,def.id);
+   }else if(format==="svg")blob=outlineSVGBlob();
+   else if(format==="dxf")blob=outlineDXFBlob();
+   else blob=new Blob([JSON.stringify({format:"FINLAB_PROJECT",version:1,state,outlinePoints,foilSpline,frontSpline},null,2)],{type:"application/json"});
+   files.push({name:"FINLAB-"+def.id+"."+format,blob});
+  }
+  const zip=new JSZip();
+  if(scope==="individual"||scope==="both")for(const f of files)zip.file(f.name,f.blob);
+  if(scope==="combined"||scope==="both"){
+   if(format==="stl"){
+    const combined=mergeExportGeometries(geometries.map(x=>x.geometry));
+    zip.file("FINLAB-"+state.setup+"-gesamt.stl",geometryToSTL(combined,"FINLAB-"+state.setup));combined.dispose();
+   }else if(format==="json"){
+    zip.file("FINLAB-"+state.setup+"-gesamt.json",new Blob([JSON.stringify({format:"FINLAB_ASSEMBLY",setup:state.setup,files:files.map(f=>f.name)},null,2)],{type:"application/json"}));
+   }else{
+    // A single 2D outline cannot represent multiple independent fins without ambiguity.
+    for(const f of files)zip.file(f.name,f.blob);
    }
-  });
- });
- download("finlab-fin-mit-base.stl",new Blob(["solid FINLAB\n",...triangles,"endsolid FINLAB"],{type:"model/stl"}));
+  }
+  zip.file("README.txt",["FINLAB Export","Setup: "+saved.state.setup,"Format: "+format.toUpperCase(),"Hinweis: STL-Meshes vor Fertigung im CAM-System prüfen.","Topologieprüfung:",...validation].join("\\n"));
+  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
+  download("FINLAB-"+saved.state.setup+"-Export.zip",blob);
+  status.textContent="ZIP erstellt: "+files.length+" Finnen. "+(validation.length?validation.join(" · "):"");
+ }catch(err){console.error("FINLAB export:",err);status.textContent="Export fehlgeschlagen: "+(err?.message||err);}
+ finally{geometries.forEach(x=>x.geometry.dispose());restoreExportRuntime(saved);button.disabled=false;}
 }
 function exportSVG(){const p=outline(),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),minX=Math.min(...xs),minY=Math.min(...ys),w=Math.max(...xs)-minX,h=Math.max(...ys)-minY;const d=p.map((q,i)=>(i?"L":"M")+(q[0]-minX).toFixed(3)+","+(h-(q[1]-minY)).toFixed(3)).join(" ")+" Z";const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w.toFixed(2)}mm" height="${h.toFixed(2)}mm" viewBox="0 0 ${w.toFixed(3)} ${h.toFixed(3)}"><path d="${d}" fill="none" stroke="black" stroke-width="0.5"/></svg>`;download("finlab-outline.svg",new Blob([svg],{type:"image/svg+xml"}));}
 function exportDXF(){const p=outline();const rows=["0","SECTION","2","ENTITIES","0","LWPOLYLINE","8","FIN_OUTLINE","90",String(p.length),"70","1"];p.forEach(([x,y])=>rows.push("10",x.toFixed(3),"20",y.toFixed(3)));rows.push("0","ENDSEC","0","EOF");download("finlab-outline.dxf",new Blob([rows.join("\n")],{type:"application/dxf"}));}
@@ -1033,7 +1142,7 @@ async function loadProject(file){
 $("project-file").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{await loadProject(file);}catch(err){$("outline-status").textContent="Projekt konnte nicht geladen werden: "+err.message;}});
 $("outline-file").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{await importOutline(file);}catch(err){$("outline-status").textContent="Import fehlgeschlagen: "+err.message;}});
 $("clear-outline").addEventListener("click",()=>{importedOutline=null;importedAspect=1;outlinePoints=null;frontSpline=null;$("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";update();});
-$("export-stl").addEventListener("click",exportSTL);$("export-svg").addEventListener("click",exportSVG);$("export-dxf").addEventListener("click",exportDXF);$("export-json").addEventListener("click",()=>download("finlab-project.json",new Blob([JSON.stringify({format:"FINLAB_PROJECT",version:1,state,outlinePoints,foilSpline,frontSpline},null,2)],{type:"application/json"})));
+renderExportFinList();$("export-download").addEventListener("click",runManufacturingExport);
 $("reset-keel-bevel").addEventListener("click",()=>{state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;outlinePoints=defaultOutline();syncKeelBevelControls();update();});
 for(const [key,id] of [["keelBevelCut","keel-bevel-cut"],["keelBevelHeight","keel-bevel-height"]]){const range=$(id),number=$(id+"-value");range.addEventListener("input",()=>applyKeelBevelValue(key,range.value));range.addEventListener("change",()=>update());number.addEventListener("input",()=>{if(number.value!=="")applyKeelBevelValue(key,number.value);});number.addEventListener("change",()=>{if(number.value==="")number.value=fmtNum(state[key]);applyKeelBevelValue(key,number.value);update();});}
 $("reset").addEventListener("click",()=>{
