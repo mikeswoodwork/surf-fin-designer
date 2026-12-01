@@ -1031,10 +1031,25 @@ function isClosedMesh(geometry){
  for(let i=0;i+2<count;i+=3){const v=[idx?idx.getX(i):i,idx?idx.getX(i+1):i+1,idx?idx.getX(i+2):i+2].map(key);for(let e=0;e<3;e++){const a=v[e],b=v[(e+1)%3],k=a<b?a+"|"+b:b+"|"+a;counts.set(k,(counts.get(k)||0)+1);}}
  return [...counts.values()].every(n=>n===2);
 }
+function prepareCSGGeometry(geometry){
+ let g=geometry;
+ if(!g.getAttribute("position"))throw new Error("CSG: Positionsdaten fehlen.");
+ if(!g.index){
+  const count=g.getAttribute("position").count,indices=Array.from({length:count},(_,i)=>i);
+  g.setIndex(indices);
+ }
+ const pos=g.getAttribute("position"),count=pos.count;
+ if(!g.getAttribute("normal")){g.computeVertexNormals();}
+ if(!g.getAttribute("uv"))g.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(count*2),2));
+ g.clearGroups();g.computeBoundingBox();g.computeBoundingSphere();
+ return g;
+}
 function worldGeometry(mesh,penetration=0){
  const g=mesh.geometry.clone();
  if(penetration)g.translate(0,0,penetration);
- mesh.updateWorldMatrix(true,false);g.applyMatrix4(mesh.matrixWorld);const welded=mergeVertices(g,1e-4);g.dispose();welded.clearGroups();welded.computeVertexNormals();return welded;
+ mesh.updateWorldMatrix(true,false);g.applyMatrix4(mesh.matrixWorld);
+ const welded=mergeVertices(g,1e-4);g.dispose();
+ return prepareCSGGeometry(welded);
 }
 function buildManufacturingGeometry(root){
  root.updateWorldMatrix(true,true);
@@ -1044,9 +1059,12 @@ function buildManufacturingGeometry(root){
  const evaluator=new Evaluator();evaluator.useGroups=false;
  let result=new Brush(fin);result.updateMatrixWorld(true);
  for(const mesh of baseMeshes){
-  // Export-only 0.2 mm penetration avoids coplanar contact faces at the root.
   const base=worldGeometry(mesh,.2),brush=new Brush(base);brush.updateMatrixWorld(true);
-  const previous=result.geometry;result=evaluator.evaluate(result,brush,ADDITION);previous.dispose();base.dispose();result.geometry.clearGroups();const welded=mergeVertices(result.geometry,1e-4);result.geometry.dispose();result.geometry=welded;result.geometry.computeVertexNormals();
+  const previous=result.geometry;
+  result=evaluator.evaluate(result,brush,ADDITION);
+  previous.dispose();base.dispose();
+  const welded=mergeVertices(result.geometry,1e-4);result.geometry.dispose();
+  result.geometry=prepareCSGGeometry(welded);result.geometry.computeVertexNormals();
  }
  fin.dispose();return result.geometry;
 }
@@ -1090,13 +1108,12 @@ function loadExportVariant(def){
   if(!ok&&def.quadFin==="front")startFreshSetup("quad");
   if(!ok&&def.quadFin==="rear")throw new Error("Quad-Reargeometrie fehlt. Bitte zuerst die Frontfinne im Quad-Setup speichern.");
  }else if(def.setup==="thruster"){
-  ok=restoreDesign("thruster",def.finType);
-  if(!ok){
-   // Create a non-destructive default variant; the caller restores localStorage afterwards.
-   startFreshSetup("thruster");
-   state.finType=def.finType;state.foilType=def.finType==="center"?"symmetric":"flat";
-   Object.assign(state,presets[def.finType]);state.template="fin37";outlinePoints=defaultOutline();frontSpline=null;importedOutline=null;importedAspect=1;
-  }
+  // Both Thruster fins share the Sidefin's outline and dimensions.
+  // The Centerfin is derived from that same geometry; only its foil becomes symmetric.
+  ok=restoreDesign("thruster","side");
+  if(!ok)startFreshSetup("thruster");
+  state.finType=def.finType;
+  state.foilType=def.finType==="center"?"symmetric":"flat";
  }else{
   ok=restoreDesign("single","center");
   if(!ok)startFreshSetup("single");
