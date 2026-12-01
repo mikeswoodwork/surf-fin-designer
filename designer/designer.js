@@ -818,6 +818,19 @@ function drawOutlineHandles(refreshFields=true){
  tg.innerHTML=lines.join("")+tangentHits.join("")+els.filter(s=>s.includes('tangent-handle')).join("");
  if(refreshFields)updateTangentFields();
 }
+function applyTangentFields(interactive=false){
+ const sel=selectedPoint;
+ if(!sel||sel.cp===0||sel.cp===3)return;
+ const segs=getOutlinePoints().segments,seg=segs?.[sel.seg];
+ if(!seg)return;
+ const anchor=bezierAnchor(sel.seg,sel.cp);
+ const length=Math.max(0,Number($("tangent-length")?.value)||0);
+ const angle=(Number($("tangent-angle")?.value)||0)*Math.PI/180;
+ seg[sel.cp]=[anchor[0]+length*Math.cos(angle),anchor[1]+length*Math.sin(angle)];
+ markQuadRearEdited();
+ update({interactive});
+ if(!interactive)saveDesign();
+}
 function updateTangentFields(){
  const formWrap=$("tangent-controls"),profileWrap=$("profile-tangent-controls");
  if(formWrap){
