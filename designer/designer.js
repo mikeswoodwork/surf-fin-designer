@@ -1123,9 +1123,9 @@ async function runManufacturingExport(){
  if(!selected.length){status.textContent="Bitte mindestens eine Finne auswählen.";return;}
  const defs=exportVariantDefinitions().filter(d=>selected.includes(d.id)),format=$("export-format").value,scope=document.querySelector('input[name="export-scope"]:checked')?.value||"individual";
  button.disabled=true;status.textContent="Geometrien werden vorbereitet …";
+ saveDesign();
  const saved=captureExportRuntime(),files=[],geometries=[],validation=[];
  try{
-  saveDesign();
   for(const def of defs){
    loadExportVariant(def);
    let blob,geometry=null;
@@ -1181,6 +1181,7 @@ $("outline-file").addEventListener("change",async e=>{const file=e.target.files[
 $("clear-outline").addEventListener("click",()=>{importedOutline=null;importedAspect=1;outlinePoints=null;frontSpline=null;$("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";update();});
 renderExportFinList();
 $("setup").addEventListener("change",renderExportFinList);
+$("template").addEventListener("change",()=>{if(state.setup==="single")renderExportFinList();});
 $("export-format").addEventListener("change",()=>{
  const restricted=$("export-format").value!=="stl";
  document.querySelectorAll('input[name="export-scope"]').forEach(r=>{r.disabled=restricted;if(restricted&&r.value!=="individual"&&r.checked)r.checked=false;});
