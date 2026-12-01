@@ -180,7 +180,7 @@ function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMes
  const rootTop=0,rootBottom=layer,tipTop=segments*row,tipBottom=layer+segments*row;
  for(let j=0;j<chordSteps;j++){
   const r0=rootTop+j,r1=rootTop+j+1,rb0=rootBottom+j,rb1=rootBottom+j+1;
-  indices.push(r0,rb0,r1,r1,rb0,rb1);
+  indices.push(r0,r1,rb0,r1,rb1,rb0);
   const t0=tipTop+j,t1=tipTop+j+1,tb0=tipBottom+j,tb1=tipBottom+j+1;
   indices.push(t0,t1,tb0,t1,tb1,tb0);
  }
