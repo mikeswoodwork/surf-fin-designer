@@ -1,7 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const launchParams=new URLSearchParams(location.search);if(launchParams.get("entry")!=="1"){location.replace("../");}else{launchParams.delete("entry");history.replaceState(null,"",location.pathname+(launchParams.toString()?"?"+launchParams.toString():""));}
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
-import { Brush, Evaluator, ADDITION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.17/+esm";
+import { Brush, Evaluator, ADDITION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.18/+esm";
 import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js";
 const $=id=>document.getElementById(id);
@@ -1059,12 +1059,12 @@ function buildManufacturingGeometry(root){
  // Produce one true solid per fin: Boolean-union the fin shell with every
  // non-reference finbox component. Never discard disconnected output islands.
  root.updateWorldMatrix(true,true);
- const fin=worldGeometry(root),parts=[];
+ const fin=worldGeometry(root),parts=[];\n if(!isClosedMesh(fin)){fin.dispose();throw new Error("STL-Export abgebrochen: Die Finnen-Eingangsgeometrie ist vor der Boolean-Operation nicht geschlossen.");}
  root.traverse(o=>{
-  if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position)parts.push(worldGeometry(o,.2));
+  if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){const part=worldGeometry(o,.2);if(!isClosedMesh(part)){part.dispose();throw new Error("STL-Export abgebrochen: Ein Finnenfuß-Eingangsteil ist vor der Boolean-Operation nicht geschlossen ("+(o.name||o.type)+").");}parts.push(part);}
  });
  if(!parts.length)return fin;
- const evaluator=new Evaluator();evaluator.useGroups=false;
+ const evaluator=new Evaluator();evaluator.useGroups=false;evaluator.useCDTClipping=true;
  let result=new Brush(fin);result.updateMatrixWorld(true);
  try{
   for(const part of parts){
