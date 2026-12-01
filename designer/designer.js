@@ -164,7 +164,7 @@ function disposeMeshTree(root){root.traverse(obj=>{if(obj.geometry)obj.geometry.
 function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);}
  const H=state.height,B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?32:1000,chordSteps=interactive?6:36,verts=[],indices=[];
  // Two foil surfaces; z is span, x is chord, y is thickness.
- for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v,edges=outlineAt(v),leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
+ for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v,edges=outlineAt(v),leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=(!interactive&&i===segments)?Math.max(frontThicknessAt(v),.1):frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
  const row=chordSteps+1,layer=(segments+1)*row;
  for(let side=0;side<2;side++){const offset=side*layer;for(let i=0;i<segments;i++)for(let j=0;j<chordSteps;j++){const a=offset+i*row+j,b=a+row,c=b+1,d=a+1;if(side===0)indices.push(a,b,d,b,c,d);else indices.push(a,d,b,b,d,c);}}
  // Close leading and trailing edges along the full span.
