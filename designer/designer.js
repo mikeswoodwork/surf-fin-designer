@@ -1245,7 +1245,10 @@ async function runManufacturingExport(){
  const saved=captureExportRuntime(),files=[],geometries=[],validation=[];
  try{
   for(const def of defs){
-   loadExportVariant(def);
+   // Twin has one editable fin geometry shared by left/right exports.
+   // Keep the live editor state: reloading the saved Fin 25 preset here can
+   // replace the user's current unsaved/custom outline with the canonical template.
+   if(!(def.setup==="twin"&&saved.state.setup==="twin"))loadExportVariant(def);
    let blob,geometry=null;
    if(format==="stl"){
     geometry=buildManufacturingGeometry(finMesh);
