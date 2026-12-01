@@ -1063,7 +1063,15 @@ function meshTopologyStats(geometry){
 function isClosedMesh(geometry){const s=meshTopologyStats(geometry);return s.closed&&s.components===1;}
 function prepareCSGGeometry(geometry){
  if(!geometry?.getAttribute("position"))throw new Error("CSG: Positionsdaten fehlen.");
- const welded=mergeVertices(geometry,MESH_WELD_TOLERANCE),p=welded.getAttribute("position"),idx=welded.index;
+ // Topological welding must depend on XYZ only. Three.js mergeVertices()
+ // hashes every present attribute; normals/UVs at hard edges otherwise keep
+ // coincident seam vertices apart and create thousands of false boundary edges.
+ const positionOnly=new THREE.BufferGeometry();
+ positionOnly.setAttribute("position",geometry.getAttribute("position").clone());
+ if(geometry.index)positionOnly.setIndex(geometry.index.clone());
+ const welded=mergeVertices(positionOnly,MESH_WELD_TOLERANCE);
+ positionOnly.dispose();
+ const p=welded.getAttribute("position"),idx=welded.index;
  const kept=[],seen=new Set(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
  const count=idx?idx.count:p.count;
  for(let i=0;i+2<count;i+=3){
@@ -1075,8 +1083,11 @@ function prepareCSGGeometry(geometry){
   kept.push(ia,ib,ic);
  }
  if(!kept.length){welded.dispose();throw new Error("CSG: Keine gültigen Dreiecke vorhanden.");}
- welded.setIndex(kept);welded.clearGroups();welded.computeVertexNormals();welded.computeBoundingBox();welded.computeBoundingSphere();
- if(!welded.getAttribute("uv"))welded.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(p.count*2),2));
+ welded.setIndex(kept);welded.clearGroups();
+ // Rebuild derived attributes after positional welding so they cannot affect topology.
+ welded.computeVertexNormals();
+ welded.setAttribute("uv",new THREE.Float32BufferAttribute(new Float32Array(p.count*2),2));
+ welded.computeBoundingBox();welded.computeBoundingSphere();
  return welded;
 }
 function worldGeometry(mesh,penetration=0){
