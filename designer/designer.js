@@ -1059,7 +1059,8 @@ function buildManufacturingGeometry(root){
  // Produce one true solid per fin: Boolean-union the fin shell with every
  // non-reference finbox component. Never discard disconnected output islands.
  root.updateWorldMatrix(true,true);
- const fin=worldGeometry(root),parts=[];\n if(!isClosedMesh(fin)){fin.dispose();throw new Error("STL-Export abgebrochen: Die Finnen-Eingangsgeometrie ist vor der Boolean-Operation nicht geschlossen.");}
+ const fin=worldGeometry(root),parts=[];
+ if(!isClosedMesh(fin)){fin.dispose();throw new Error("STL-Export abgebrochen: Die Finnen-Eingangsgeometrie ist vor der Boolean-Operation nicht geschlossen.");}
  root.traverse(o=>{
   if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){const part=worldGeometry(o,.2);if(!isClosedMesh(part)){part.dispose();throw new Error("STL-Export abgebrochen: Ein Finnenfuß-Eingangsteil ist vor der Boolean-Operation nicht geschlossen ("+(o.name||o.type)+").");}parts.push(part);}
  });
