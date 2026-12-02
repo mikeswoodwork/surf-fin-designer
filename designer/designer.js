@@ -351,7 +351,8 @@ function rootChordSemanticEdges(){
   return {leading:shape.lead[0][0],trailing:shape.trail[0][0]};
  }
  // Built-in coordinates: LE at the first root anchor. Fin 37 keeps its native PDF
- // direction (TE at -base); the other templates use +base.
+  // direction (TE at -base); the other templates use +base.
+  // Fin 25 uses the projected bevel point B′ as the Root-Chord trailing datum, not C.
  const src=sourceSplines[state.template]||sourceSplines.fin37;
  const scale=state.base/(shape.base||src.base);
  return {leading:0,trailing:(state.template==="fin37"?-1:1)*(shape.base||src.base)*scale};
@@ -689,8 +690,7 @@ function migrateOutlineToCanonical(points,template){
  const src=sourceSplines[template];
  if(!src)return points;
  if(template==="fin25"){
-  // All older Fin 25 markers may contain the first, obsolete bevel.
-  // Rebuild from the canonical source and the current bevel controls.
+  // Rebuild legacy Fin 25 geometry using Root Chord A→B′ and Bevel Cut B′→C.
   const keel=keelBevelGeometry(src.segments,state.keelBevelCut,state.keelBevelHeight);
    points.segments=keel.segments;
    points.height=src.height;points.base=keel.rootChord??src.base;points.tip=0;points.sweep=0;
@@ -715,10 +715,8 @@ function trimBezierAtY(seg,targetY){
 function keelBevelGeometry(sourceSegments=sourceSplines.fin25.segments,cut=state.keelBevelCut??0,height=state.keelBevelHeight??12){
  const segs=sourceSegments.map(seg=>seg.map(p=>[...p]));
  const h=Math.max(0,Math.min(50,Number(height)||0));
- // Zero bevel is the exact Fin 25 source, including its original straight fourth segment.
-  // Fin 25's fourth source segment is the obsolete bevel from the first implementation.
- // Keep only the original leading edge, tip and trailing-edge curve (segments 0–2).
- // The new straight bevel replaces segment 3; it must never be appended to it.
+ // Fin 25's fourth source segment is obsolete. Keep the leading edge, tip and trailing-edge curve (0–2).
+  // The new straight bevel replaces segment 3, including when its length or height is zero.
  const trailingEdgeEndY=segs[2][3][1];
  const targetY=Math.min(segs[2][0][1],trailingEdgeEndY+h);
  const trailingEdge=trimBezierAtY(segs[2],targetY);
@@ -726,7 +724,9 @@ function keelBevelGeometry(sourceSegments=sourceSplines.fin25.segments,cut=state
  const end=[start[0]-Math.max(0,Math.min(200,Number(cut)||0)),0];
  const at=t=>[start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t];
  const bevel=[start,at(1/3),at(2/3),end];
- return {segments:[...segs.slice(0,2),trailingEdge,bevel],rootChord:start[0]-segs[0][0][0],angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
+  // A is the leading root anchor; B′ is the X projection of the upper bevel point; C is the bevel end on X.
+  // Root Chord = A→B′. Bevel Cut = B′→C. The former source trailing-root endpoint is not a datum.
+  return {segments:[...segs.slice(0,2),trailingEdge,bevel],rootChord:start[0]-segs[0][0][0],angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
 }
 function syncKeelBevelParametersFromOutline(){
  if(state.setup!=="twin"||state.template!=="fin25")return;
@@ -1394,6 +1394,7 @@ async function loadProject(file){
  for(const [key,min,max,def] of [["keelBevelCut",0,200,52.1659],["keelBevelHeight",0,50,12]]){const n=Number(saved[key]??def);if(!Number.isFinite(n))throw new Error("Ungültiger Wert: "+key);state[key]=Math.max(min,Math.min(max,n));}
  const validSpline=s=>Array.isArray(s)&&s.length>0&&s.every(seg=>Array.isArray(seg)&&seg.length===4&&seg.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
  if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(["fin37","fin25","fin7","fin15"].includes(state.template)&&p.coordinateConvention!==(state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-projection-bevel-v13":"leading-edge-origin-positive-x-v7"))outlinePoints=defaultOutline();else migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
+  if(state.setup==="twin"&&state.template==="fin25"&&outlinePoints?.base)state.base=outlinePoints.base;
  if(data.foilSpline){if(!validSpline(data.foilSpline))throw new Error("Ungültiges Foil-Profil.");foilSpline=data.foilSpline;}
  frontSpline=data.frontSpline===null?null:data.frontSpline? (validSpline(data.frontSpline)?data.frontSpline:(()=>{throw new Error("Ungültiger Dickenverlauf.");})()):null;
  $("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??35);$("base-lateral").value=fmtNum(state.baseLateral??0);
