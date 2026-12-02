@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=ux-211-20261202"></head>
-<body><header class="topbar"><a class="brand" href="../">FIN<span>LAB</span></a><span class="version" id="finlab-version" style="display:inline-flex!important;align-items:center;gap:6px;padding:7px 10px;border:1px solid #d69a62;border-radius:6px;color:#d69a62!important;font-size:11px!important;letter-spacing:.08em;white-space:nowrap;visibility:visible!important;opacity:1!important">BETA VERSION UX-211</span></header>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=ux-212-20261202"></head>
+<body><header class="topbar"><a class="brand" href="../">FIN<span>LAB</span></a><span class="version" id="finlab-version" style="display:inline-flex!important;align-items:center;gap:6px;padding:7px 10px;border:1px solid #d69a62;border-radius:6px;color:#d69a62!important;font-size:11px!important;letter-spacing:.08em;white-space:nowrap;visibility:visible!important;opacity:1!important">BETA VERSION UX-212</span></header>
 <main class="studio">
   <section class="studio-head"><div><p class="eyebrow">FINLAB / FIN DESIGNER</p><h1>Shape your <em>fin.</em></h1><p class="sub">Parametrische Finnenkonstruktion · Maße in mm · Live-3D-Modell</p></div><div class="head-actions"><span class="status"><i></i> Lokale Geometrie</span><button id="reset" class="secondary">Zurücksetzen</button></div></section>
   <div class="workspace">
@@ -17,7 +17,7 @@
 <div class="reference-image-actions"><button id="reference-calibrate" class="secondary" type="button" disabled>Maßstab kalibrieren</button><button id="reference-visibility" class="secondary" type="button" disabled>Ausblenden</button><button id="reference-clear" class="secondary" type="button" disabled>Entfernen</button></div>
 <label class="reference-measure" for="reference-chord">Reale Root-Chord-Länge (mm)<input id="reference-chord" type="number" min="1" max="1000" step="0.1" value="110"></label>
 <label class="reference-opacity" for="reference-opacity">Deckkraft <output id="reference-opacity-out">45 %</output><input id="reference-opacity" type="range" min="5" max="100" step="1" value="45"></label>
-<small id="reference-status" aria-live="polite">Bild laden und anschließend zwei Punkte auf der Root-Chord markieren: Leading Edge zuerst, Trailing Edge danach.</small>
+<small id="reference-status" aria-live="polite">Bild laden und anschließend zwei Referenzpunkte markieren: bei Keelfinnen A zuerst und C danach.</small>
 </div>
 <div class="outline-import"><label for="outline-file">Eigene Outline importieren (SVG)</label><input id="outline-file" type="file" accept=".svg,image/svg+xml"><div id="outline-status">Standard-Outline aktiv</div><button id="clear-outline" class="secondary" type="button">Importierte Kontur entfernen</button></div><div class="note">Die Thruster-Startkontur basiert auf deiner bereitgestellten Vorlage. Weitere Ausgangsformen nach den Formfamilien von Blending Curves. Referenzen: <a href="https://www.blendingcurves.com/fin-templates/fin-37" target="_blank" rel="noopener">Fin 37 · HPSB</a> · <a href="https://www.blendingcurves.com/fin-templates/fin-7" target="_blank" rel="noopener">Fin 7 · Raked</a> · <a href="https://www.blendingcurves.com/fin-templates/fin-15" target="_blank" rel="noopener">Fin 15 · Pivot</a> · <a href="https://www.blendingcurves.com/fin-templates/fin-25" target="_blank" rel="noopener">Fin 25 · Keel</a>. Alle vier Standardkonturen wurden direkt aus den Vektorpfaden der bereitgestellten PDFs übernommen und als kubische Bézier-Segmente hinterlegt.</div>
       </section>
@@ -59,7 +59,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.6/build/index.module.js"}}</script><script>
 window.addEventListener("error",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Datei konnte nicht geladen werden.</strong><span>'+String(event.message||"Unbekannter JavaScript- oder Netzwerkfehler")+'</span><small>Prüfe die Internetverbindung und lade die Seite erneut.</small></div>';});
 window.addEventListener("unhandledrejection",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Vorschau ist fehlgeschlagen.</strong><span>'+String(event.reason?.message||event.reason||"Unbekannter Fehler")+'</span></div>';});
-</script><script type="module" src="designer.js?v=ux-211-20261202"></script>
+</script><script type="module" src="designer.js?v=ux-212-20261202"></script>
 <script>
 (()=>{
  const views=[
