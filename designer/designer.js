@@ -1102,7 +1102,10 @@ function referenceCalibrationTarget(){
  }
  const hits=rawSplineIntersections(0);
  if(hits.length<2)return null;
- const leading=state.template==="fin37"?hits[hits.length-1]:hits[0],trailing=state.template==="fin37"?hits[0]:hits[hits.length-1];
+ // All templates use the same semantic order: point 1 = leading/front edge,
+ // point 2 = trailing/rear edge. Fin 37's native X direction is negative,
+ // but that must not reverse the user's point-picking order.
+ const leading=hits[0],trailing=hits[hits.length-1];
  const p1=[leading,0],p2=[trailing,0],d1=map.toDisplay(p1),d2=map.toDisplay(p2);
  return {map,q1:map.toSvg(p1,0,0),q2:map.toSvg(p2,0,3),d1,d2,length:Math.max(1,state.base),label:"Root-Chord"};
 }
