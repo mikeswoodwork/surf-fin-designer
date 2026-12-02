@@ -1079,7 +1079,7 @@ function referenceCalibrationTarget(){
 function beginReferenceCalibration(){
  if(!referenceImage)return;
  const target=referenceCalibrationTarget();
- if(target&&!(Number($("reference-chord").value)>0))$("reference-chord").value=fmtNum(target.length);
+ if(target&&(!referenceCalibration||referenceCalibration.referenceType!==target.label))$("reference-chord").value=fmtNum(target.length);
  referencePickMode=true;referencePickPoints=[];
  const keel=state.template==="fin25";
  $("reference-status").textContent=keel?"Klicke im Referenzbild zuerst Punkt A am vorderen Root-Ende, dann Punkt C am Ende der schrägen Schnittstrecke. Gib den realen Abstand A–C ein.":"Klicke in der Seitenansicht zuerst auf die Leading Edge, dann auf die Trailing Edge des Referenzbildes.";
@@ -1102,7 +1102,7 @@ function bindReferenceImage(){
  $("reference-clear")?.addEventListener("click",()=>{referenceImage=null;referenceCalibration=null;referencePickMode=false;referencePickPoints=[];if(file)file.value="";syncReferenceImage();$("reference-status").textContent="Kein Referenzbild geladen.";renderReferenceImage();saveDesign();});
  $("reference-opacity")?.addEventListener("input",e=>{referenceOpacity=Number(e.target.value)/100;syncReferenceImage();renderReferenceImage();saveDesign();});
  $("reference-chord")?.addEventListener("change",()=>{if(referencePickPoints.length===2)finishReferenceCalibration();});
- svg?.addEventListener("pointerdown",e=>{if(!referencePickMode)return;e.preventDefault();e.stopImmediatePropagation();const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());referencePickPoints.push([q.x,q.y]);if(referencePickPoints.length===2)finishReferenceCalibration();else $("reference-status").textContent="Leading Edge markiert. Jetzt den Punkt an der Trailing Edge anklicken.";renderReferenceImage();},true);
+ svg?.addEventListener("pointerdown",e=>{if(!referencePickMode)return;e.preventDefault();e.stopImmediatePropagation();const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());referencePickPoints.push([q.x,q.y]);if(referencePickPoints.length===2)finishReferenceCalibration();else $("reference-status").textContent=state.template==="fin25"?"Punkt A markiert. Jetzt Punkt C am Ende der schrägen Schnittstrecke anklicken.":"Leading Edge markiert. Jetzt den Punkt an der Trailing Edge anklicken.";renderReferenceImage();},true);
  syncReferenceImage();
 }
 function bindOutlineEditor(){
