@@ -63,6 +63,7 @@ function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getI
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
   outlinePoints=defaultOutline();
+  if(state.template==="fin25"&&setup==="twin"&&outlinePoints?.base)state.base=outlinePoints.base;
   saved.outlinePoints=cloneData(outlinePoints);saved.geometrySchemaVersion=expectedGeometryVersion;
   all[key]=saved;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));
  }else{
