@@ -1093,7 +1093,7 @@ async function loadReferenceImage(file){
  const url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("Bilddatei konnte nicht gelesen werden."));reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file);});
  const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error("Bildformat konnte nicht geladen werden."));im.src=url;});
  const max=1800,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
- referenceImage=canvas.toDataURL("image/jpeg",.86);referenceCalibration=null;referenceVisible=true;referencePickMode=false;referencePickPoints=[];syncReferenceImage();$("reference-status").textContent="Bild geladen. Jetzt kalibrieren und zwei Root-Chord-Punkte anklicken.";updateTechnicalViews(true);saveDesign();
+ referenceImage=canvas.toDataURL("image/jpeg",.86);referenceCalibration=null;referenceOrientation=[1,0,0,1,0,0];referenceVisible=true;referencePickMode=false;referencePickPoints=[];syncReferenceImage();$("reference-status").textContent="Bild geladen. Jetzt kalibrieren und zwei Root-Chord-Punkte anklicken.";updateTechnicalViews(true);saveDesign();
 }
 function referenceCalibrationTarget(){
  const map=outlineViewMap();
