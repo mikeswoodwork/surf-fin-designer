@@ -1000,8 +1000,13 @@ function bindProfileEditors(){
 }
 
 function syncOutlineParametersAfterEdit(){
- const shape=getOutlinePoints(),segs=shape.segments;if(!segs?.length)return;const src=sourceSplines[state.template]||sourceSplines.fin37,oldScale=state.base/(shape.base||src.base),oldHeightScale=state.height/(shape.height||src.height),rawBase=Math.max(.1,state.template==="fin25"?(shape.base||src.base):Math.abs(segs[0][0][0]-segs[segs.length-1][3][0])),rawHeight=Math.max(1,splineExtent(segs,1).max),tipHits=bezierHitsAt(segs,rawHeight-1e-5),rawTip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0,midHits=bezierHitsAt(segs,rawHeight*.5),srcMid=bezierHitsAt(src.segments,src.height*.5),rawSweep=midHits.length>1&&srcMid.length>1?(midHits[0]+midHits[midHits.length-1])/2-(srcMid[0]+srcMid[srcMid.length-1])/2*(shape.base||src.base)/src.base:(shape.sweep||0);
- const sweepDelta=rawSweep-(shape.sweep||0),tipDelta=rawTip-(shape.tip??rawTip),oldStateHeight=state.height;shape.base=rawBase;state.base=rawBase*oldScale;shape.height=rawHeight;state.height=rawHeight*oldHeightScale;if(frontSpline){const hScale=state.height/oldStateHeight;frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=hScale));}shape.sweep=rawSweep;state.sweep+=sweepDelta*oldScale;shape.tip=rawTip;state.tip+=tipDelta*oldScale;sourceTipWidth=rawTip*oldScale;syncInputs();syncKeelBevelParametersFromOutline();[...definitions,...foilDefs].forEach(([id])=>{if($(id+"-out"))$(id+"-out").textContent=fmtNum(state[id]??0)+(id==="cant"?"°":" mm");});
+ // Outline handles are local geometry edits. Do not infer and rewrite global
+ // dimensions (height/base/tip/sweep) from the edited spline: doing so changes
+ // the view/model transforms and makes unrelated anchors appear to move.
+ // Keep the parametric controls independent; only Fin 25's explicit bevel
+ // controls are derived from its editable cutting geometry.
+ syncKeelBevelParametersFromOutline();
+ syncInputs();
 }
 function nudgeOutlinePoint(segIndex,cp,dx,dy){
  markQuadRearEdited();
