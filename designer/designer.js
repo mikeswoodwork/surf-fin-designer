@@ -29,7 +29,7 @@ function orientReferenceImage(action){
  const op=ops[action];if(!op)return;
  referenceOrientation=affineMultiply(referenceOrientation,op);
  referenceCalibration=null;referencePickMode=false;referencePickPoints=[];
- $("reference-status").textContent="Bildausrichtung geändert. Bitte anschließend erneut kalibrieren.";
+ $("reference-status").textContent="Bildausrichtung geändert. Bitte anschließend erneut kalibrieren.";$("reference-modal-status").textContent="Ausrichtung geändert. Die bisherige Kalibrierung wurde zurückgesetzt. Bitte Messpunkte neu setzen.";
  renderReferenceImage();saveDesign();
 }
 function saveDesign(){
@@ -1070,30 +1070,27 @@ function syncReferenceImage(){
  const measureLabel=document.querySelector('label.reference-measure');if(measureLabel){const textNode=[...measureLabel.childNodes].find(n=>n.nodeType===Node.TEXT_NODE);if(textNode)textNode.textContent=state.template==="fin25"?"Reale Strecke A–C (mm)":"Reale Root-Chord-Länge (mm)";}
 }
 function renderReferenceImage(){
- const image=$("reference-image"),points=$("reference-points");if(!image)return;
+ const image=$("reference-image"),points=$("reference-points"),preview=$("reference-import-image"),previewPoints=$("reference-import-points");if(!image)return;
  image.setAttribute("visibility",referenceImage&&referenceVisible?"visible":"hidden");image.style.opacity=String(referenceOpacity);
- if(referenceCalibration?.matrix){
-  // Calibration is stored in stable display/world coordinates. Only the
-  // current viewport fit (display -> SVG) is composed at render time.
-  const b=outlineViewMap().displayToSvg;let a=referenceCalibration.matrix;
-  if(referenceCalibration.coordinateSpace!=="display-world-v1"){
-   // Migrate saved UX-210..213 calibrations (image -> old SVG coordinates)
-   // into stable display/world coordinates without losing their alignment.
-   const det=b[0]*b[3]-b[1]*b[2],inv=[b[3]/det,-b[1]/det,-b[2]/det,b[0]/det,(b[2]*b[5]-b[3]*b[4])/det,(b[1]*b[4]-b[0]*b[5])/det];
-   a=[inv[0]*a[0]+inv[2]*a[1],inv[1]*a[0]+inv[3]*a[1],inv[0]*a[2]+inv[2]*a[3],inv[1]*a[2]+inv[3]*a[3],inv[0]*a[4]+inv[2]*a[5]+inv[4],inv[1]*a[4]+inv[3]*a[5]+inv[5]];
-   referenceCalibration.matrix=a;referenceCalibration.coordinateSpace="display-world-v1";
+ const applyTransform=(el,previewMode=false)=>{if(!el)return;let m=referenceOrientation;
+  if(referenceCalibration?.matrix&&!previewMode){const b=outlineViewMap().displayToSvg;let a=referenceCalibration.matrix;
+   if(referenceCalibration.coordinateSpace!=="display-world-v1"){const det=b[0]*b[3]-b[1]*b[2],inv=[b[3]/det,-b[1]/det,-b[2]/det,b[0]/det,(b[2]*b[5]-b[3]*b[4])/det,(b[1]*b[4]-b[0]*b[5])/det];a=[inv[0]*a[0]+inv[2]*a[1],inv[1]*a[0]+inv[3]*a[1],inv[0]*a[2]+inv[2]*a[3],inv[1]*a[2]+inv[3]*a[3],inv[0]*a[4]+inv[2]*a[5]+inv[4],inv[1]*a[4]+inv[3]*a[5]+inv[5]];referenceCalibration.matrix=a;referenceCalibration.coordinateSpace="display-world-v1";}
+   m=affineMultiply(b,affineMultiply(a,referenceOrientation));
   }
-  const calibrated=affineMultiply(a,referenceOrientation),m=affineMultiply(b,calibrated);
-  image.setAttribute("transform",`matrix(${m.map(v=>Number(v).toFixed(6)).join(" ")})`);
- }else image.setAttribute("transform",`matrix(${referenceOrientation.map(v=>Number(v).toFixed(6)).join(" ")})`);
- if(points){points.replaceChildren();if(referencePickMode){const ns="http://www.w3.org/2000/svg";referencePickPoints.forEach((p,i)=>{const c=document.createElementNS(ns,"circle");c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1]);c.setAttribute("r","5");c.setAttribute("fill",i?"#48d9e8":"#ffad55");c.setAttribute("stroke","#fff");c.setAttribute("stroke-width","1.5");points.append(c);});}}
+  el.setAttribute("transform",`matrix(${m.map(v=>Number(v).toFixed(6)).join(" ")})`);
+ };
+ if(preview){preview.setAttribute("href",referenceImage||"");preview.setAttributeNS("http://www.w3.org/1999/xlink","href",referenceImage||"");preview.style.opacity=String(referenceOpacity);preview.setAttribute("visibility",referenceImage?"visible":"hidden");}
+ applyTransform(image,false);applyTransform(preview,true);
+ const drawPoints=g=>{if(!g)return;g.replaceChildren();if(referencePickMode){const ns="http://www.w3.org/2000/svg";referencePickPoints.forEach((p,i)=>{const circle=document.createElementNS(ns,"circle");circle.setAttribute("cx",p[0]);circle.setAttribute("cy",p[1]);circle.setAttribute("r","5");circle.setAttribute("fill",i?"#48d9e8":"#ffad55");circle.setAttribute("stroke","#fff");circle.setAttribute("stroke-width","1.5");g.append(circle);});}};
+ drawPoints(points);drawPoints(previewPoints);
+ const accept=$("reference-modal-accept");if(accept)accept.disabled=referencePickPoints.length!==2;
 }
 async function loadReferenceImage(file){
  if(!file||!file.type.startsWith("image/"))throw new Error("Bitte eine Bilddatei auswählen.");
  const url=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("Bilddatei konnte nicht gelesen werden."));reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file);});
  const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error("Bildformat konnte nicht geladen werden."));im.src=url;});
  const max=1800,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
- referenceImage=canvas.toDataURL("image/jpeg",.86);referenceCalibration=null;referenceOrientation=[1,0,0,1,0,0];referenceVisible=true;referencePickMode=false;referencePickPoints=[];syncReferenceImage();$("reference-status").textContent="Bild geladen. Jetzt kalibrieren und zwei Root-Chord-Punkte anklicken.";updateTechnicalViews(true);saveDesign();
+ referenceImage=canvas.toDataURL("image/jpeg",.86);referenceCalibration=null;referenceOrientation=[1,0,0,1,0,0];referenceVisible=true;referencePickMode=false;referencePickPoints=[];syncReferenceImage();$("reference-status").textContent="Bild geladen. Richte es aus und markiere anschließend die Messpunkte.";openReferenceImportModal(false);updateTechnicalViews(true);saveDesign();
 }
 function referenceCalibrationTarget(){
  const map=outlineViewMap();
@@ -1108,14 +1105,14 @@ function referenceCalibrationTarget(){
  const p1=[leading,0],p2=[trailing,0],d1=map.toDisplay(p1),d2=map.toDisplay(p2);
  return {map,q1:map.toSvg(p1,0,0),q2:map.toSvg(p2,0,3),d1,d2,length:Math.max(1,state.base),label:"Root-Chord"};
 }
+function openReferenceImportModal(startPicking=false){const modal=$("reference-import-modal");if(!modal||!referenceImage)return;modal.hidden=false;document.body.classList.add("reference-modal-open");const target=referenceCalibrationTarget();if(target&&(!referenceCalibration||referenceCalibration.referenceType!==target.label))$("reference-chord").value=fmtNum(target.length);const help=$("reference-modal-point-help");if(help)help.textContent=state.template==="fin25"?"Markiere zuerst Punkt A am vorderen Root-Ende und danach Punkt C am Ende der schrägen Schnittstrecke. Gib anschließend den tatsächlichen Abstand A–C in Millimetern ein.":"Markiere zuerst den Anfang der Root Chord (Leading Edge am Finnenfuß), danach das Ende der Root Chord (Trailing Edge am Finnenfuß). Gib anschließend die tatsächliche Root-Chord-Länge in Millimetern ein.";const status=$("reference-modal-status");if(status)status.textContent=startPicking?"Klicke zuerst den Anfang der Root Chord an.":referenceCalibration?"Bild ist bereits kalibriert. Du kannst die Ausrichtung ändern oder neu kalibrieren.":"Richte zunächst das Bild aus. Die Finnen-Spitze soll nach oben rechts zeigen.";if(startPicking)beginReferenceCalibration();renderReferenceImage();}
+function closeReferenceImportModal(){const modal=$("reference-import-modal");if(modal)modal.hidden=true;document.body.classList.remove("reference-modal-open");referencePickMode=false;renderReferenceImage();}
 function beginReferenceCalibration(){
  if(!referenceImage)return;
- const target=referenceCalibrationTarget();
- if(target&&(!referenceCalibration||referenceCalibration.referenceType!==target.label))$("reference-chord").value=fmtNum(target.length);
- referencePickMode=true;referencePickPoints=[];
- const keel=state.template==="fin25";
- $("reference-status").textContent=keel?"Klicke im Referenzbild zuerst Punkt A am vorderen Root-Ende, dann Punkt C am Ende der schrägen Schnittstrecke. Gib den realen Abstand A–C ein.":"Klicke in der Seitenansicht zuerst auf die Leading Edge, dann auf die Trailing Edge des Referenzbildes.";
- renderReferenceImage();
+ const target=referenceCalibrationTarget();if(target&&(!referenceCalibration||referenceCalibration.referenceType!==target.label))$("reference-chord").value=fmtNum(target.length);
+ referencePickMode=true;referencePickPoints=[];const keel=state.template==="fin25";
+ $("reference-modal-status").textContent=keel?"Punkt A am vorderen Root-Ende anklicken. Danach Punkt C am Ende der schrägen Schnittstrecke.":"Zuerst den Anfang der Root Chord anklicken: Leading Edge am Finnenfuß.";
+ $("reference-modal-pick").textContent="Messpunkte werden gesetzt …";$("reference-modal-pick").disabled=true;$("reference-modal-accept").disabled=true;renderReferenceImage();
 }
 function affineApply(m,p){return [m[0]*p[0]+m[2]*p[1]+m[4],m[1]*p[0]+m[3]*p[1]+m[5]];}
 function finishReferenceCalibration(){
@@ -1127,21 +1124,29 @@ function finishReferenceCalibration(){
  const local1=affineApply(affineInverse(referenceOrientation),p1),local2=affineApply(affineInverse(referenceOrientation),p2),ivx=local2[0]-local1[0],ivy=local2[1]-local1[1],iv2=ivx*ivx+ivy*ivy;
  if(iv2<4){$("reference-status").textContent="Die beiden Bildpunkte liegen zu nah beieinander. Bitte erneut markieren.";referencePickMode=false;return;}
  const wx=q2[0]-d1[0],wy=q2[1]-d1[1],a=(wx*ivx+wy*ivy)/iv2,b=(wy*ivx-wx*ivy)/iv2,c=-b,d=a,e=d1[0]-a*local1[0]-c*local1[1],f=d1[1]-b*local1[0]-d*local1[1];
- referenceCalibration={matrix:[a,b,c,d,e,f],chord,points:referencePickPoints,referenceType:label,coordinateSpace:"display-world-v1"};referencePickMode=false;referenceVisible=true;syncReferenceImage();$("reference-status").textContent="Referenzbild maßstäblich ausgerichtet · "+label+" "+fmtNum(chord)+" mm.";renderReferenceImage();saveDesign();
+ referenceCalibration={matrix:[a,b,c,d,e,f],chord,points:referencePickPoints,referenceType:label,coordinateSpace:"display-world-v1"};referencePickMode=false;referenceVisible=true;syncReferenceImage();$("reference-status").textContent="Referenzbild maßstäblich ausgerichtet · "+label+" "+fmtNum(chord)+" mm.";$("reference-modal-status").textContent="Kalibrierung übernommen: "+label+" = "+fmtNum(chord)+" mm. Kehre zur Formansicht zurück.";$("reference-modal-pick").textContent="Punkte setzen";$("reference-modal-pick").disabled=false;renderReferenceImage();saveDesign();closeReferenceImportModal();document.querySelector('.tab[data-tab="shape"]')?.click();
 }
 function bindReferenceImage(){
- const file=$("reference-image-file"),svg=$("side-view");
+ const file=$("reference-image-file"),preview=$("reference-import-preview");
  file?.addEventListener("change",async e=>{try{await loadReferenceImage(e.target.files?.[0]);}catch(err){$("reference-status").textContent="Bildimport fehlgeschlagen: "+err.message;}});
- $("reference-calibrate")?.addEventListener("click",beginReferenceCalibration);
+ $("reference-calibrate")?.addEventListener("click",()=>openReferenceImportModal(true));
  $("reference-rotate-left")?.addEventListener("click",()=>orientReferenceImage("rotateLeft"));
  $("reference-rotate-right")?.addEventListener("click",()=>orientReferenceImage("rotateRight"));
  $("reference-flip-horizontal")?.addEventListener("click",()=>orientReferenceImage("flipHorizontal"));
  $("reference-flip-vertical")?.addEventListener("click",()=>orientReferenceImage("flipVertical"));
+ $("reference-modal-rotate-left")?.addEventListener("click",()=>orientReferenceImage("rotateLeft"));
+ $("reference-modal-rotate-right")?.addEventListener("click",()=>orientReferenceImage("rotateRight"));
+ $("reference-modal-flip-horizontal")?.addEventListener("click",()=>orientReferenceImage("flipHorizontal"));
+ $("reference-modal-flip-vertical")?.addEventListener("click",()=>orientReferenceImage("flipVertical"));
+ $("reference-modal-pick")?.addEventListener("click",beginReferenceCalibration);
+ $("reference-modal-accept")?.addEventListener("click",()=>{if(referencePickPoints.length===2)finishReferenceCalibration();});
+ $("reference-modal-close")?.addEventListener("click",closeReferenceImportModal);
+ $("reference-modal-remove")?.addEventListener("click",()=>{$("reference-clear")?.click();closeReferenceImportModal();});
  $("reference-visibility")?.addEventListener("click",()=>{referenceVisible=!referenceVisible;syncReferenceImage();renderReferenceImage();saveDesign();});
  $("reference-clear")?.addEventListener("click",()=>{referenceImage=null;referenceCalibration=null;referenceOrientation=[1,0,0,1,0,0];referencePickMode=false;referencePickPoints=[];if(file)file.value="";syncReferenceImage();$("reference-status").textContent="Kein Referenzbild geladen.";renderReferenceImage();saveDesign();});
  $("reference-opacity")?.addEventListener("input",e=>{referenceOpacity=Number(e.target.value)/100;syncReferenceImage();renderReferenceImage();saveDesign();});
- $("reference-chord")?.addEventListener("change",()=>{if(referencePickPoints.length===2)finishReferenceCalibration();});
- svg?.addEventListener("pointerdown",e=>{if(!referencePickMode)return;e.preventDefault();e.stopImmediatePropagation();const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());referencePickPoints.push([q.x,q.y]);if(referencePickPoints.length===2)finishReferenceCalibration();else $("reference-status").textContent=state.template==="fin25"?"Punkt A markiert. Jetzt Punkt C am Ende der schrägen Schnittstrecke anklicken.":"Leading Edge markiert. Jetzt den Punkt an der Trailing Edge anklicken.";renderReferenceImage();},true);
+ preview?.addEventListener("pointerdown",e=>{if(!referencePickMode)return;e.preventDefault();e.stopPropagation();const p=preview.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(preview.getScreenCTM().inverse());referencePickPoints.push([q.x,q.y]);if(referencePickPoints.length===1)$("reference-modal-status").textContent=state.template==="fin25"?"Punkt A markiert. Jetzt Punkt C anklicken.":"Anfang der Root Chord markiert. Jetzt das Ende der Root Chord anklicken.";else if(referencePickPoints.length===2){referencePickMode=false;$("reference-modal-pick").textContent="Erneut Punkte setzen";$("reference-modal-pick").disabled=false;$("reference-modal-status").textContent="Beide Punkte gesetzt. Prüfe die Markierungen, gib die reale Länge ein und übernimm die Kalibrierung.";}renderReferenceImage();},true);
+ $("reference-chord")?.addEventListener("input",()=>{$("reference-modal-accept").disabled=referencePickPoints.length!==2||!(Number($("reference-chord").value)>0);});
  syncReferenceImage();
 }
 function bindOutlineEditor(){
