@@ -24,7 +24,7 @@ function saveDesign(){
  try{
   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
   if(!(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional")){
-   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?16:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
+   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?17:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
    all[designKey()]=snapshot;
    if(state.setup==="thruster"){
     // Thruster side and center share all dimensional/outline data.
@@ -58,7 +58,7 @@ function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getI
   state.keelBevelCut=Math.max(0,Math.min(200,startX-oldEnd));
   saved.state.keelBevelCut=state.keelBevelCut;saved.geometrySchemaVersion=12;all[key]=saved;
  }
- const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?16:7);
+ const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?17:7);
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -199,7 +199,7 @@ function disposeMeshTree(root){root.traverse(obj=>{if(obj.geometry)obj.geometry.
 function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);}
  const H=state.height,B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?32:1000,chordSteps=interactive?6:36,verts=[],indices=[];
  // Two foil surfaces; z is span, x is chord, y is thickness.
- for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v;let edges=outlineAt(v);if(state.setup==="twin"&&state.template==="fin25"&&i===0){/* The root foil datum is the original horizontal A–B chord. The bevel changes the physical outline A–C and D–C, never this foil reference row. */edges=[0,B];}const leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=(!interactive&&i===segments)?Math.max(frontThicknessAt(v),.1):frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
+ for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v;let edges=outlineAt(v);if(state.setup==="twin"&&state.template==="fin25"&&i===0){/* B is a separate, persistent foil-reference anchor. It is not part of the physical outline; the Root Chord control scales A–B while Bevel Cut/High only alter A–D–C. */const shape=getOutlinePoints(),src=sourceSplines.fin25,anchor=shape.rootChordAnchor||{x:shape.base||src.base,y:0},anchorScale=state.base/(shape.base||src.base);edges=[0,anchor.x*anchorScale];}const leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=(!interactive&&i===segments)?Math.max(frontThicknessAt(v),.1):frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
  const row=chordSteps+1,layer=(segments+1)*row;
  for(let side=0;side<2;side++){const offset=side*layer;for(let i=0;i<segments;i++)for(let j=0;j<chordSteps;j++){const a=offset+i*row+j,b=a+row,c=b+1,d=a+1;if(side===0)indices.push(a,b,d,b,c,d);else indices.push(a,d,b,b,d,c);}}
  // Close leading and trailing edges along the full span.
@@ -693,7 +693,7 @@ function migrateOutlineToCanonical(points,template){
   // Rebuild legacy Fin 25 geometry using the original Root Chord A→B and independent Bevel Cut B→C.
   const keel=keelBevelGeometry(src.segments,state.keelBevelCut,state.keelBevelHeight);
    points.segments=keel.segments;
-   points.height=src.height;points.base=keel.rootChord??src.base;points.tip=0;points.sweep=0;
+   points.height=src.height;points.base=keel.rootChord??src.base;points.rootChordAnchor={x:points.base,y:0};points.tip=0;points.sweep=0;
  }else{
   const oldMarkers=["source-order-native-v4","leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6","leading-edge-origin-positive-x-v7"];
   if(oldMarkers.includes(marker)){
@@ -753,7 +753,8 @@ function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
  const keel=state.template==="fin25"?keelBevelGeometry(s.segments):null;const segments=keel?keel.segments:s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- return {segments,height:s.height,base:keel?.rootChord||s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-projection-bevel-v13":"leading-edge-origin-positive-x-v7"};
+ const rootChord=keel?.rootChord||s.base;
+ return {segments,height:s.height,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-independent-bevel-v17":"leading-edge-origin-positive-x-v7"};
 }
 function ensureFin37NativeOrientation(){
  if(state.template!=="fin37")return false;
