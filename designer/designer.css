@@ -90,3 +90,9 @@ body.side-view-fullscreen-open .topbar{visibility:hidden}
  .side-view-fullscreen-active .view-card-head{min-height:48px}
  .side-view-fullscreen-active .side-view-fullscreen{padding:7px 9px}
 }
+
+
+/* UX-207 · Vollbild für Drauf-, Front- und Seitenansicht */
+.side-view-fullscreen-active>svg{display:block!important;flex:1 1 auto!important;width:100%!important;height:0!important;min-height:0!important;max-height:none!important;overflow:visible!important;touch-action:none}
+.side-view-fullscreen-active #top-view,.side-view-fullscreen-active #front-view{width:100%!important}
+.side-view-fullscreen-active .view-card-head strong{font-size:13px}
