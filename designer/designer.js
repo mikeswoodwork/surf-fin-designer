@@ -416,7 +416,14 @@ function updateFinBase(){
  // default (35). No Y/Z position, profile height or extrusion thickness changes.
  const rootEdges=rootChordSemanticEdges();
  const leadingX=rootEdges.leading;
- const trailingX=rootEdges.trailing;
+ // Fin 25's C–D subtraction shortens the physical root from the original
+ // A–B chord to A–C. The fin mesh is centred from its post-cut bounds in
+ // makeFin(); using the old A–B midpoint here shifts the Futures base
+ // toward the trailing side by half the removed root length.
+ const fin25CutRoot=(state.setup==="twin"&&state.template==="fin25")
+  ?keelBevelGeometry().C[0]*(Number(state.base)/(getOutlinePoints()?.base||sourceSplines.fin25.base))
+  :null;
+ const trailingX=Number.isFinite(fin25CutRoot)?fin25CutRoot:rootEdges.trailing;
  const rootChordX=Math.abs(trailingX-leadingX);
  const sliderValue=Math.max(0,Math.min(100,Number(state.basePosition??35)));
  const xAdjustment=rootChordX*(sliderValue-35)/100;
