@@ -330,7 +330,9 @@ function makeFuturesFootprint(){
 }
 function makeFuturesBase(xOffset){
  // Use exactly the same axis mapping and centred 7 mm extrusion as US Box/FCS.
- return makeFootprintMesh(makeFuturesFootprint(),7,xOffset,0,0,0,THREE.DoubleSide);
+ const mesh=makeFootprintMesh(makeFuturesFootprint(),7,xOffset,0,0,0,THREE.DoubleSide);
+ mesh.name="Futures-Base";
+ return mesh;
 }
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE: 20.5 mm along the fin root chord and
@@ -1229,7 +1231,13 @@ function buildManufacturingGeometry(root){
  root.traverse(o=>{
   if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){
    const part=worldGeometry(o,.2);
-   if(!isClosedMesh(part)){part.dispose();throw new Error("STL-Export abgebrochen: Ein Finnenfuß-Eingangsteil ist vor der Boolean-Operation nicht geschlossen ("+(o.name||o.type)+").");}
+   const partStats=meshTopologyStats(part);
+   if(!partStats.closed||partStats.components!==1){
+    const edge=partStats.badEdges?.[0];
+    const edgeText=edge?JSON.stringify(edge):"keine Problemkante lokalisierbar";
+    part.dispose();
+    throw new Error("STL-Export abgebrochen: Finnenfuß-Eingangsteil ("+(o.name||o.type)+") ist vor der Boolean-Operation nicht geschlossen. Komponenten: "+partStats.components+"; offene Kanten: "+partStats.boundaryEdges+"; nicht-manifold Kanten: "+partStats.nonManifoldEdges+". Erste Problemkante: "+edgeText);
+   }
    orientMeshConsistently(part);
    parts.push(part);
   }
