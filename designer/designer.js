@@ -24,7 +24,7 @@ function saveDesign(){
  try{
   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
   if(!(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional")){
-   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?13:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
+   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?14:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
    all[designKey()]=snapshot;
    if(state.setup==="thruster"){
     // Thruster side and center share all dimensional/outline data.
@@ -58,7 +58,7 @@ function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getI
   state.keelBevelCut=Math.max(0,Math.min(200,startX-oldEnd));
   saved.state.keelBevelCut=state.keelBevelCut;saved.geometrySchemaVersion=12;all[key]=saved;
  }
- const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?13:7);
+ const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?14:7);
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -685,7 +685,7 @@ const sourceSplines={
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
  const marker=points.coordinateConvention||"";
- const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":template==="fin25"?"fin25-rootchord-projection-bevel-v13":"leading-edge-origin-positive-x-v7";
+ const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":template==="fin25"?"fin25-rootchord-independent-bevel-v14":"leading-edge-origin-positive-x-v7";
  if(marker===expectedMarker)return points;
  const src=sourceSplines[template];
  if(!src)return points;
@@ -715,18 +715,20 @@ function trimBezierAtY(seg,targetY){
 function keelBevelGeometry(sourceSegments=sourceSplines.fin25.segments,cut=state.keelBevelCut??0,height=state.keelBevelHeight??12){
  const segs=sourceSegments.map(seg=>seg.map(p=>[...p]));
  const h=Math.max(0,Math.min(50,Number(height)||0));
- // Fin 25's fourth source segment is obsolete. Keep the leading edge, tip and trailing-edge curve (0–2).
-  // The new straight bevel replaces segment 3, including when its length or height is zero.
+ // Root Chord A→B is the original, unbeveled Fin 25 root. The bevel is independent:
+ // B→C is the horizontal Bevel Cut; the upper bevel point is set by the height control.
+ const rootEnd=segs[2][3];
+ const rootChord=rootEnd[0]-segs[0][0][0];
+ const maxCut=Math.max(0,rootChord-1);
+ const bevelCut=Math.max(0,Math.min(maxCut,Number(cut)||0));
  const trailingEdgeEndY=segs[2][3][1];
  const targetY=Math.min(segs[2][0][1],trailingEdgeEndY+h);
  const trailingEdge=trimBezierAtY(segs[2],targetY);
  const start=trailingEdge[3];
- const end=[start[0]-Math.max(0,Math.min(200,Number(cut)||0)),0];
+ const end=[rootEnd[0]-bevelCut,0];
  const at=t=>[start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t];
  const bevel=[start,at(1/3),at(2/3),end];
-  // A is the leading root anchor; B′ is the X projection of the upper bevel point; C is the bevel end on X.
-  // Root Chord = A→B′. Bevel Cut = B′→C. The former source trailing-root endpoint is not a datum.
-  return {segments:[...segs.slice(0,2),trailingEdge,bevel],rootChord:start[0]-segs[0][0][0],angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
+ return {segments:[...segs.slice(0,2),trailingEdge,bevel],rootChord,angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
 }
 function syncKeelBevelParametersFromOutline(){
  if(state.setup!=="twin"||state.template!=="fin25")return;
@@ -740,7 +742,7 @@ function syncKeelBevelParametersFromOutline(){
  syncKeelBevelControls();
 }
 function syncKeelBevelControls(){
- const visible=state.setup==="twin"&&state.template==="fin25";const card=$("keel-bevel-controls");if(card)card.hidden=!visible;
+ const visible=state.setup==="twin"&&state.template==="fin25";const card=$("keel-bevel-controls");if(card)card.hidden=!visible;const maxCut=Math.max(0,Math.min(200,(Number(state.base)||sourceSplines.fin25.base)-1));if($("keel-bevel-cut"))$("keel-bevel-cut").max=String(maxCut);if($("keel-bevel-cut-value"))$("keel-bevel-cut-value").max=String(maxCut);
  for(const [key,id] of [["keelBevelCut","keel-bevel-cut"],["keelBevelHeight","keel-bevel-height"]]){const value=Number(state[key]??(key==="keelBevelCut"?0:12));if($(id))$(id).value=fmtNum(value);if($(id+"-value"))$(id+"-value").value=fmtNum(value);if($(id+"-out"))$(id+"-out").textContent=fmtNum(value)+" mm";}
  if($("keel-bevel-angle"))$("keel-bevel-angle").textContent=fmtNum(keelBevelGeometry().angle)+"°";
 }
@@ -951,7 +953,7 @@ function bindProfileEditors(){
 }
 
 function syncOutlineParametersAfterEdit(){
- const shape=getOutlinePoints(),segs=shape.segments;if(!segs?.length)return;const src=sourceSplines[state.template]||sourceSplines.fin37,oldScale=state.base/(shape.base||src.base),oldHeightScale=state.height/(shape.height||src.height),rawBase=Math.max(.1,state.template==="fin25"?Math.abs(segs[3]?.[0]?.[0]-segs[0][0][0]):Math.abs(segs[0][0][0]-segs[segs.length-1][3][0])),rawHeight=Math.max(1,splineExtent(segs,1).max),tipHits=bezierHitsAt(segs,rawHeight-1e-5),rawTip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0,midHits=bezierHitsAt(segs,rawHeight*.5),srcMid=bezierHitsAt(src.segments,src.height*.5),rawSweep=midHits.length>1&&srcMid.length>1?(midHits[0]+midHits[midHits.length-1])/2-(srcMid[0]+srcMid[srcMid.length-1])/2*(shape.base||src.base)/src.base:(shape.sweep||0);
+ const shape=getOutlinePoints(),segs=shape.segments;if(!segs?.length)return;const src=sourceSplines[state.template]||sourceSplines.fin37,oldScale=state.base/(shape.base||src.base),oldHeightScale=state.height/(shape.height||src.height),rawBase=Math.max(.1,state.template==="fin25"?(shape.base||src.base):Math.abs(segs[0][0][0]-segs[segs.length-1][3][0])),rawHeight=Math.max(1,splineExtent(segs,1).max),tipHits=bezierHitsAt(segs,rawHeight-1e-5),rawTip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0,midHits=bezierHitsAt(segs,rawHeight*.5),srcMid=bezierHitsAt(src.segments,src.height*.5),rawSweep=midHits.length>1&&srcMid.length>1?(midHits[0]+midHits[midHits.length-1])/2-(srcMid[0]+srcMid[srcMid.length-1])/2*(shape.base||src.base)/src.base:(shape.sweep||0);
  const sweepDelta=rawSweep-(shape.sweep||0),tipDelta=rawTip-(shape.tip??rawTip),oldStateHeight=state.height;shape.base=rawBase;state.base=rawBase*oldScale;shape.height=rawHeight;state.height=rawHeight*oldHeightScale;if(frontSpline){const hScale=state.height/oldStateHeight;frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=hScale));}shape.sweep=rawSweep;state.sweep+=sweepDelta*oldScale;shape.tip=rawTip;state.tip+=tipDelta*oldScale;sourceTipWidth=rawTip*oldScale;syncInputs();syncKeelBevelParametersFromOutline();[...definitions,...foilDefs].forEach(([id])=>{if($(id+"-out"))$(id+"-out").textContent=fmtNum(state[id]??0)+(id==="cant"?"°":" mm");});
 }
 function nudgeOutlinePoint(segIndex,cp,dx,dy){
