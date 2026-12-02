@@ -1048,7 +1048,8 @@ function syncReferenceImage(){
  if(referenceImage){image.setAttribute("href",referenceImage);image.setAttributeNS("http://www.w3.org/1999/xlink","href",referenceImage);image.setAttribute("visibility",referenceVisible?"visible":"hidden");image.style.opacity=String(referenceOpacity);if(cal)cal.disabled=false;if(vis){vis.disabled=false;vis.textContent=referenceVisible?"Ausblenden":"Einblenden";}if(clear)clear.disabled=false;}
  else{image.removeAttribute("href");image.setAttribute("visibility","hidden");if(cal)cal.disabled=true;if(vis)vis.disabled=true;if(clear)clear.disabled=true;}
  if(opacity){opacity.value=String(Math.round(referenceOpacity*100));$("reference-opacity-out").textContent=Math.round(referenceOpacity*100)+" %";}
- if(chord&&!(Number(chord.value)>0))chord.value=fmtNum(state.base);
+ if(chord&&!(Number(chord.value)>0)){const target=referenceCalibrationTarget();chord.value=fmtNum(target?.length??state.base);}
+ const measureLabel=document.querySelector('label.reference-measure');if(measureLabel){const textNode=[...measureLabel.childNodes].find(n=>n.nodeType===Node.TEXT_NODE);if(textNode)textNode.textContent=state.template==="fin25"?"Reale Strecke A–C (mm)":"Reale Root-Chord-Länge (mm)";}
 }
 function renderReferenceImage(){
  const image=$("reference-image"),points=$("reference-points");if(!image)return;
@@ -1063,17 +1064,35 @@ async function loadReferenceImage(file){
  const max=1800,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
  referenceImage=canvas.toDataURL("image/jpeg",.86);referenceCalibration=null;referenceVisible=true;referencePickMode=false;referencePickPoints=[];syncReferenceImage();$("reference-status").textContent="Bild geladen. Jetzt kalibrieren und zwei Root-Chord-Punkte anklicken.";updateTechnicalViews(true);saveDesign();
 }
+function referenceCalibrationTarget(){
+ const map=outlineViewMap();
+ if(state.template==="fin25"){
+  const keel=keelBevelGeometry(),A=keel.segments[0][0],C=keel.C;
+  return {map,q1:map.toSvg(A,0,0),q2:map.toSvg(C,2,3),length:Math.hypot(C[0]-A[0],C[1]-A[1]),label:"A–C"};
+ }
+ const hits=rawSplineIntersections(0);
+ if(hits.length<2)return null;
+ const leading=state.template==="fin37"?hits[hits.length-1]:hits[0],trailing=state.template==="fin37"?hits[0]:hits[hits.length-1];
+ const q1=map.toSvg([leading,0],0,0),q2=map.toSvg([trailing,0],0,0);
+ return {map,q1,q2,length:Math.max(1,state.base),label:"Root-Chord"};
+}
 function beginReferenceCalibration(){
- if(!referenceImage)return;referencePickMode=true;referencePickPoints=[];$("reference-status").textContent="Klicke in der Seitenansicht zuerst auf die Leading Edge, dann auf die Trailing Edge des Referenzbildes.";renderReferenceImage();
+ if(!referenceImage)return;
+ const target=referenceCalibrationTarget();
+ if(target&&!(Number($("reference-chord").value)>0))$("reference-chord").value=fmtNum(target.length);
+ referencePickMode=true;referencePickPoints=[];
+ const keel=state.template==="fin25";
+ $("reference-status").textContent=keel?"Klicke im Referenzbild zuerst Punkt A am vorderen Root-Ende, dann Punkt C am Ende der schrägen Schnittstrecke. Gib den realen Abstand A–C ein.":"Klicke in der Seitenansicht zuerst auf die Leading Edge, dann auf die Trailing Edge des Referenzbildes.";
+ renderReferenceImage();
 }
 function finishReferenceCalibration(){
- const chord=Number($("reference-chord").value);if(!(chord>0&&chord<=1000)){ $("reference-status").textContent="Bitte eine gültige Root-Chord-Länge in mm eingeben.";return;}
- const hits=rawSplineIntersections(0);if(hits.length<2){$("reference-status").textContent="Die aktuelle Outline besitzt keine eindeutig erkennbare Root-Chord.";return;}
- const leading=state.template==="fin37"?hits[hits.length-1]:hits[0],trailing=state.template==="fin37"?hits[0]:hits[hits.length-1],map=outlineViewMap(),q1=map.toSvg([leading,0],0,0),q2raw=map.toSvg([trailing,0],0,0);
- let dx=q2raw[0]-q1[0],dy=q2raw[1]-q1[1],len=Math.hypot(dx,dy);if(len<1e-5){$("reference-status").textContent="Root-Chord konnte nicht kalibriert werden.";return;}
- const desired=len*(chord/Math.max(1,state.base)),q2=[q1[0]+dx/len*desired,q1[1]+dy/len*desired],p1=referencePickPoints[0],p2=referencePickPoints[1],vx=p2[0]-p1[0],vy=p2[1]-p1[1],v2=vx*vx+vy*vy;if(v2<4){$("reference-status").textContent="Die beiden Bildpunkte liegen zu nah beieinander. Bitte erneut markieren.";referencePickMode=false;return;}
+ const chord=Number($("reference-chord").value);if(!(chord>0&&chord<=1000)){ $("reference-status").textContent="Bitte eine gültige Referenzlänge in mm eingeben.";return;}
+ const target=referenceCalibrationTarget();if(!target||!(target.length>1e-5)){$("reference-status").textContent="Die Referenzstrecke konnte aus der aktuellen Outline nicht bestimmt werden.";return;}
+ const {q1,q2:q2raw,length,label}=target,dx=q2raw[0]-q1[0],dy=q2raw[1]-q1[1],len=Math.hypot(dx,dy);
+ const desired=len*(chord/length),q2=[q1[0]+dx/len*desired,q1[1]+dy/len*desired],p1=referencePickPoints[0],p2=referencePickPoints[1],vx=p2[0]-p1[0],vy=p2[1]-p1[1],v2=vx*vx+vy*vy;
+ if(v2<4){$("reference-status").textContent="Die beiden Bildpunkte liegen zu nah beieinander. Bitte erneut markieren.";referencePickMode=false;return;}
  const wx=q2[0]-q1[0],wy=q2[1]-q1[1],a=(wx*vx+wy*vy)/v2,b=(wy*vx-wx*vy)/v2,c=-b,d=a,e=q1[0]-a*p1[0]-c*p1[1],f=q1[1]-b*p1[0]-d*p1[1];
- referenceCalibration={matrix:[a,b,c,d,e,f],chord,points:referencePickPoints};referencePickMode=false;referenceVisible=true;syncReferenceImage();$("reference-status").textContent="Referenzbild maßstäblich ausgerichtet · Root-Chord "+fmtNum(chord)+" mm.";renderReferenceImage();saveDesign();
+ referenceCalibration={matrix:[a,b,c,d,e,f],chord,points:referencePickPoints,referenceType:label};referencePickMode=false;referenceVisible=true;syncReferenceImage();$("reference-status").textContent="Referenzbild maßstäblich ausgerichtet · "+label+" "+fmtNum(chord)+" mm.";renderReferenceImage();saveDesign();
 }
 function bindReferenceImage(){
  const file=$("reference-image-file"),svg=$("side-view");
