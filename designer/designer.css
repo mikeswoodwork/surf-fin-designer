@@ -108,3 +108,18 @@ body.side-view-fullscreen-open .topbar{visibility:hidden}
 /* UX-209 · Rastersteuerung im 3D-Vollbild */
 .grid-toggle[hidden]{display:none!important}
 .side-view-fullscreen-active.view-3d-card .grid-toggle{display:inline-flex!important}
+
+/* UX-210 · Referenzbild-Konstruktionsebene */
+.reference-image-card{margin:18px 0;padding:13px;background:#14232c;border:1px solid var(--line);border-radius:8px}
+.reference-image-card>strong{display:block;color:var(--accent);font-size:12px;margin-bottom:12px}
+.reference-image-card>label{display:block;color:#dce3e1;font-size:10px;margin:10px 0 6px}
+.reference-image-card input[type=file]{width:100%;font-size:10px;color:var(--muted)}
+.reference-image-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
+.reference-image-actions button{font-size:9px;padding:8px 5px}
+.reference-image-actions #reference-clear{grid-column:1/-1}
+.reference-measure input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px;background:#101b24;border:1px solid var(--line);border-radius:5px;color:#f0d4b1;font:inherit;font-size:12px}
+.reference-opacity{display:flex!important;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.reference-opacity output{color:var(--accent);margin-left:auto}
+.reference-opacity input{display:block;width:100%;accent-color:var(--accent)}
+.reference-image-card small{display:block;color:var(--muted);font-size:9px;line-height:1.5;margin-top:10px}
+#reference-image{pointer-events:none}
