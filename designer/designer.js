@@ -1529,7 +1529,7 @@ $("reset-keel-bevel").addEventListener("click",()=>{state.keelBevelCut=keelBevel
 for(const [key,id] of [["keelBevelCut","keel-bevel-cut"],["keelBevelHeight","keel-bevel-height"]]){const range=$(id),number=$(id+"-value");range.addEventListener("input",()=>applyKeelBevelValue(key,range.value));range.addEventListener("change",()=>update());number.addEventListener("input",()=>{if(number.value!=="")applyKeelBevelValue(key,number.value);});number.addEventListener("change",()=>{if(number.value==="")number.value=fmtNum(state[key]);applyKeelBevelValue(key,number.value);update();});}
 $("reset").addEventListener("click",()=>{
  state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;
- importedOutline=null;importedAspect=1;outlinePoints=null;frontSpline=null;referenceImage=null;referenceCalibration=null;referenceVisible=true;referenceOpacity=.45;syncReferenceImage();
+ importedOutline=null;importedAspect=1;outlinePoints=null;frontSpline=null;
  foilSpline=[[[0,0],[.10,.34],[.22,.86],[.38,1]],[[.38,1],[.58,1],[.84,.28],[1,0]]];
  state.basePosition=35;state.baseLateral=0;
  $("base-position").value=35;$("base-position-value").value=fmtNum(35);$("base-position-out").textContent="35%";
