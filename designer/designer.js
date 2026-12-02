@@ -1062,8 +1062,9 @@ let outlineFrame=0,outlinePending=null;
 function syncReferenceImage(){
  const image=$("reference-image"),file=$("reference-image-file"),cal=$("reference-calibrate"),vis=$("reference-visibility"),clear=$("reference-clear"),opacity=$("reference-opacity"),chord=$("reference-chord");
  if(!image)return;
- if(referenceImage){image.setAttribute("href",referenceImage);image.setAttributeNS("http://www.w3.org/1999/xlink","href",referenceImage);image.setAttribute("visibility",referenceVisible?"visible":"hidden");image.style.opacity=String(referenceOpacity);if(cal)cal.disabled=false;if(vis){vis.disabled=false;vis.textContent=referenceVisible?"Ausblenden":"Einblenden";}if(clear)clear.disabled=false;}
- else{image.removeAttribute("href");image.setAttribute("visibility","hidden");if(cal)cal.disabled=true;if(vis)vis.disabled=true;if(clear)clear.disabled=true;}
+ const orientButtons=["reference-rotate-left","reference-rotate-right","reference-flip-horizontal","reference-flip-vertical"].map($);
+ if(referenceImage){image.setAttribute("href",referenceImage);image.setAttributeNS("http://www.w3.org/1999/xlink","href",referenceImage);image.setAttribute("visibility",referenceVisible?"visible":"hidden");image.style.opacity=String(referenceOpacity);if(cal)cal.disabled=false;if(vis){vis.disabled=false;vis.textContent=referenceVisible?"Ausblenden":"Einblenden";}if(clear)clear.disabled=false;orientButtons.forEach(button=>{if(button)button.disabled=false;});}
+ else{image.removeAttribute("href");image.setAttribute("visibility","hidden");if(cal)cal.disabled=true;if(vis)vis.disabled=true;if(clear)clear.disabled=true;orientButtons.forEach(button=>{if(button)button.disabled=true;});}
  if(opacity){opacity.value=String(Math.round(referenceOpacity*100));$("reference-opacity-out").textContent=Math.round(referenceOpacity*100)+" %";}
  if(chord&&!(Number(chord.value)>0)){const target=referenceCalibrationTarget();chord.value=fmtNum(target?.length??state.base);}
  const measureLabel=document.querySelector('label.reference-measure');if(measureLabel){const textNode=[...measureLabel.childNodes].find(n=>n.nodeType===Node.TEXT_NODE);if(textNode)textNode.textContent=state.template==="fin25"?"Reale Strecke A–C (mm)":"Reale Root-Chord-Länge (mm)";}
