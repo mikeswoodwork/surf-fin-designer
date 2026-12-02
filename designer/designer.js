@@ -24,7 +24,7 @@ function saveDesign(){
  try{
   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
   if(!(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional")){
-   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?14:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
+   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?15:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
    all[designKey()]=snapshot;
    if(state.setup==="thruster"){
     // Thruster side and center share all dimensional/outline data.
@@ -58,7 +58,7 @@ function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getI
   state.keelBevelCut=Math.max(0,Math.min(200,startX-oldEnd));
   saved.state.keelBevelCut=state.keelBevelCut;saved.geometrySchemaVersion=12;all[key]=saved;
  }
- const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?14:7);
+ const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?15:7);
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -352,7 +352,7 @@ function rootChordSemanticEdges(){
  }
  // Built-in coordinates: LE at the first root anchor. Fin 37 keeps its native PDF
   // direction (TE at -base); the other templates use +base.
-  // Fin 25 uses the projected bevel point B′ as the Root-Chord trailing datum, not C.
+  // Fin 25 uses the original unbeveled trailing root point B as the Root-Chord datum.
  const src=sourceSplines[state.template]||sourceSplines.fin37;
  const scale=state.base/(shape.base||src.base);
  return {leading:0,trailing:(state.template==="fin37"?-1:1)*(shape.base||src.base)*scale};
@@ -685,12 +685,12 @@ const sourceSplines={
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
  const marker=points.coordinateConvention||"";
- const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":template==="fin25"?"fin25-rootchord-independent-bevel-v14":"leading-edge-origin-positive-x-v7";
+ const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":template==="fin25"?"fin25-rootchord-independent-bevel-v15":"leading-edge-origin-positive-x-v7";
  if(marker===expectedMarker)return points;
  const src=sourceSplines[template];
  if(!src)return points;
  if(template==="fin25"){
-  // Rebuild legacy Fin 25 geometry using Root Chord A→B′ and Bevel Cut B′→C.
+  // Rebuild legacy Fin 25 geometry using the original Root Chord A→B and independent Bevel Cut B→C.
   const keel=keelBevelGeometry(src.segments,state.keelBevelCut,state.keelBevelHeight);
    points.segments=keel.segments;
    points.height=src.height;points.base=keel.rootChord??src.base;points.tip=0;points.sweep=0;
@@ -716,16 +716,17 @@ function keelBevelGeometry(sourceSegments=sourceSplines.fin25.segments,cut=state
  const segs=sourceSegments.map(seg=>seg.map(p=>[...p]));
  const h=Math.max(0,Math.min(50,Number(height)||0));
  // Root Chord A→B is the original, unbeveled Fin 25 root. The bevel is independent:
- // B→C is the horizontal Bevel Cut; the upper bevel point is set by the height control.
- const rootEnd=segs[2][3];
+ // B and C lie on the X-axis: Bevel Cut is the horizontal offset B→C.
+ // D is the upper attachment point on the trailing-edge contour, set by Bevel High.
+ const rootEnd=segs[2][3]; // B: original trailing root point on the X-axis
  const rootChord=rootEnd[0]-segs[0][0][0];
  const maxCut=Math.max(0,rootChord-1);
  const bevelCut=Math.max(0,Math.min(maxCut,Number(cut)||0));
  const trailingEdgeEndY=segs[2][3][1];
  const targetY=Math.min(segs[2][0][1],trailingEdgeEndY+h);
  const trailingEdge=trimBezierAtY(segs[2],targetY);
- const start=trailingEdge[3];
- const end=[rootEnd[0]-bevelCut,0];
+ const start=trailingEdge[3]; // D: upper attachment point on the fin contour
+ const end=[rootEnd[0]-bevelCut,0]; // C: shifted point on the X-axis
  const at=t=>[start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t];
  const bevel=[start,at(1/3),at(2/3),end];
  return {segments:[...segs.slice(0,2),trailingEdge,bevel],rootChord,angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
@@ -736,7 +737,8 @@ function syncKeelBevelParametersFromOutline(){
  if(!segs||segs.length<4)return;
  const bevel=segs[3];
  const nextHeight=Math.max(0,Math.min(50,Number(bevel[0]?.[1])||0));
- const nextCut=Math.max(0,Math.min(200,(Number(bevel[0]?.[0])||0)-(Number(bevel[3]?.[0])||0)));
+ const rootB=sourceSplines.fin25.segments[2][3][0];
+ const nextCut=Math.max(0,Math.min(200,rootB-(Number(bevel[3]?.[0])||0)));
  state.keelBevelHeight=nextHeight;
  state.keelBevelCut=nextCut;
  syncKeelBevelControls();
