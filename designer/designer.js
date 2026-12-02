@@ -1125,14 +1125,23 @@ function meshTopologyStats(geometry){
  const adjacency=Array.from({length:faceCount},()=>[]);
  let boundaryEdges=0,nonManifoldEdges=0;const badEdges=[];
  for(const [edge,faces] of edges){
-  if(faces.length===1)boundaryEdges++;
-  else if(faces.length!==2){
+  if(faces.length===1){
+   boundaryEdges++;
+   if(badEdges.length<12){
+    const [a,b]=edge.split("|");
+    const face=faces[0];
+    badEdges.push({
+     type:"open",a:point(a),b:point(b),faceCount:1,faces:[face],
+     triangle:faceVertexIds[face].map(i=>[p.getX(i),p.getY(i),p.getZ(i)])
+    });
+   }
+  }else if(faces.length!==2){
    nonManifoldEdges++;
-   if(badEdges.length<8){
+   if(badEdges.length<12){
     const [a,b]=edge.split("|");
     const affected=faces.slice(0,8);
     badEdges.push({
-     a:point(a),b:point(b),faceCount:faces.length,faces:affected,
+     type:"non-manifold",a:point(a),b:point(b),faceCount:faces.length,faces:affected,
      triangles:affected.map(face=>({face,vertices:faceVertexIds[face].map(i=>[p.getX(i),p.getY(i),p.getZ(i)])}))
     });
    }
@@ -1233,10 +1242,11 @@ function buildManufacturingGeometry(root){
    const part=worldGeometry(o,.2);
    const partStats=meshTopologyStats(part);
    if(!partStats.closed||partStats.components!==1){
-    const edge=partStats.badEdges?.[0];
-    const edgeText=edge?JSON.stringify(edge):"keine Problemkante lokalisierbar";
+    const edgeText=partStats.badEdges?.length?JSON.stringify(partStats.badEdges):"keine Kantenkoordinaten verfügbar";
+    const bounds=part.boundingBox?{min:part.boundingBox.min.toArray(),max:part.boundingBox.max.toArray()}:null;
+    const objectPath=[];let node=o;while(node&&node!==root){objectPath.unshift({name:node.name,type:node.type,position:node.position?.toArray?.()});node=node.parent;}
     part.dispose();
-    throw new Error("STL-Export abgebrochen: Finnenfuß-Eingangsteil ("+(o.name||o.type)+") ist vor der Boolean-Operation nicht geschlossen. Komponenten: "+partStats.components+"; offene Kanten: "+partStats.boundaryEdges+"; nicht-manifold Kanten: "+partStats.nonManifoldEdges+". Erste Problemkante: "+edgeText);
+    throw new Error("STL-Export abgebrochen: Finnenfuß-Eingangsteil ("+(o.name||o.type)+") ist vor der Boolean-Operation nicht geschlossen. Komponenten: "+partStats.components+"; offene Kanten: "+partStats.boundaryEdges+"; nicht-manifold Kanten: "+partStats.nonManifoldEdges+". Objektpfad: "+JSON.stringify(objectPath)+". Bounds: "+JSON.stringify(bounds)+". Problemkanten: "+edgeText);
    }
    orientMeshConsistently(part);
    parts.push(part);
