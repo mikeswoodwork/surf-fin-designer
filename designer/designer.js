@@ -865,7 +865,8 @@ function outlineViewMap(){
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(0,...ys),maxY=Math.max(state.height,...ys);
  const scale=Math.min(290/Math.max(1,maxX-minX),330/Math.max(1,maxY-minY)),ox=(320-(maxX-minX)*scale)/2,oy=(360-(maxY-minY)*scale)/2;
  const toScreen=([x,y])=>[ox+(x-minX)*scale,360-oy-(y-minY)*scale];
- return {scale,minX,minY,ox,oy,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw),sc=state.base/(shape.base||src.base),t=shown[1]/state.height,tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [(shown[0]-shift-sign*tip)/sc,shown[1]*(shape.height||src.height)/state.height];}};
+ const displayToSvg=[scale,0,0,-scale,ox-minX*scale,360-oy+minY*scale];
+ return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw),sc=state.base/(shape.base||src.base),t=shown[1]/state.height,tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [(shown[0]-shift-sign*tip)/sc,shown[1]*(shape.height||src.height)/state.height];}};
 }
 function bezierOutlinePath(map){
  const segs=getOutlinePoints().segments;if(!segs?.length)return "";
@@ -1059,7 +1060,13 @@ function syncReferenceImage(){
 function renderReferenceImage(){
  const image=$("reference-image"),points=$("reference-points");if(!image)return;
  image.setAttribute("visibility",referenceImage&&referenceVisible?"visible":"hidden");image.style.opacity=String(referenceOpacity);
- if(referenceCalibration?.matrix){const m=referenceCalibration.matrix;image.setAttribute("transform",`matrix(${m.map(v=>Number(v).toFixed(6)).join(" ")})`);}else image.removeAttribute("transform");
+ if(referenceCalibration?.matrix){
+  // Calibration is stored in stable display/world coordinates. Only the
+  // current viewport fit (display -> SVG) is composed at render time.
+  const a=referenceCalibration.matrix,b=outlineViewMap().displayToSvg;
+  const m=[b[0]*a[0]+b[2]*a[1],b[1]*a[0]+b[3]*a[1],b[0]*a[2]+b[2]*a[3],b[1]*a[2]+b[3]*a[3],b[0]*a[4]+b[2]*a[5]+b[4],b[1]*a[4]+b[3]*a[5]+b[5]];
+  image.setAttribute("transform",`matrix(${m.map(v=>Number(v).toFixed(6)).join(" ")})`);
+ }else image.removeAttribute("transform");
  if(points){points.replaceChildren();if(referencePickMode){const ns="http://www.w3.org/2000/svg";referencePickPoints.forEach((p,i)=>{const c=document.createElementNS(ns,"circle");c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1]);c.setAttribute("r","5");c.setAttribute("fill",i?"#48d9e8":"#ffad55");c.setAttribute("stroke","#fff");c.setAttribute("stroke-width","1.5");points.append(c);});}}
 }
 async function loadReferenceImage(file){
@@ -1073,13 +1080,14 @@ function referenceCalibrationTarget(){
  const map=outlineViewMap();
  if(state.template==="fin25"){
   const keel=keelBevelGeometry(),A=keel.segments[0][0],C=keel.C;
-  return {map,q1:map.toSvg(A,0,0),q2:map.toSvg(C,2,3),length:Math.hypot(C[0]-A[0],C[1]-A[1]),label:"A–C"};
+  const d1=map.toDisplay(A),d2=map.toDisplay(C);
+  return {map,q1:map.toSvg(A,0,0),q2:map.toSvg(C,2,3),d1,d2,length:Math.hypot(C[0]-A[0],C[1]-A[1]),label:"A–C"};
  }
  const hits=rawSplineIntersections(0);
  if(hits.length<2)return null;
  const leading=state.template==="fin37"?hits[hits.length-1]:hits[0],trailing=state.template==="fin37"?hits[0]:hits[hits.length-1];
- const q1=map.toSvg([leading,0],0,0),q2=map.toSvg([trailing,0],0,0);
- return {map,q1,q2,length:Math.max(1,state.base),label:"Root-Chord"};
+ const p1=[leading,0],p2=[trailing,0],d1=map.toDisplay(p1),d2=map.toDisplay(p2);
+ return {map,q1:map.toSvg(p1,0,0),q2:map.toSvg(p2,0,3),d1,d2,length:Math.max(1,state.base),label:"Root-Chord"};
 }
 function beginReferenceCalibration(){
  if(!referenceImage)return;
@@ -1093,11 +1101,11 @@ function beginReferenceCalibration(){
 function finishReferenceCalibration(){
  const chord=Number($("reference-chord").value);if(!(chord>0&&chord<=1000)){ $("reference-status").textContent="Bitte eine gültige Referenzlänge in mm eingeben.";return;}
  const target=referenceCalibrationTarget();if(!target||!(target.length>1e-5)){$("reference-status").textContent="Die Referenzstrecke konnte aus der aktuellen Outline nicht bestimmt werden.";return;}
- const {q1,q2:q2raw,length,label}=target,dx=q2raw[0]-q1[0],dy=q2raw[1]-q1[1],len=Math.hypot(dx,dy);
- const desired=len*(chord/length),q2=[q1[0]+dx/len*desired,q1[1]+dy/len*desired],p1=referencePickPoints[0],p2=referencePickPoints[1],vx=p2[0]-p1[0],vy=p2[1]-p1[1],v2=vx*vx+vy*vy;
+ const {d1,d2,length,label}=target,dx=d2[0]-d1[0],dy=d2[1]-d1[1],len=Math.hypot(dx,dy);
+ const desired=len*(chord/length),q2=[d1[0]+dx/len*desired,d1[1]+dy/len*desired],p1=referencePickPoints[0],p2=referencePickPoints[1],vx=p2[0]-p1[0],vy=p2[1]-p1[1],v2=vx*vx+vy*vy;
  if(v2<4){$("reference-status").textContent="Die beiden Bildpunkte liegen zu nah beieinander. Bitte erneut markieren.";referencePickMode=false;return;}
- const wx=q2[0]-q1[0],wy=q2[1]-q1[1],a=(wx*vx+wy*vy)/v2,b=(wy*vx-wx*vy)/v2,c=-b,d=a,e=q1[0]-a*p1[0]-c*p1[1],f=q1[1]-b*p1[0]-d*p1[1];
- referenceCalibration={matrix:[a,b,c,d,e,f],chord,points:referencePickPoints,referenceType:label};referencePickMode=false;referenceVisible=true;syncReferenceImage();$("reference-status").textContent="Referenzbild maßstäblich ausgerichtet · "+label+" "+fmtNum(chord)+" mm.";renderReferenceImage();saveDesign();
+ const wx=q2[0]-d1[0],wy=q2[1]-d1[1],a=(wx*vx+wy*vy)/v2,b=(wy*vx-wx*vy)/v2,c=-b,d=a,e=d1[0]-a*p1[0]-c*p1[1],f=d1[1]-b*p1[0]-d*p1[1];
+ referenceCalibration={matrix:[a,b,c,d,e,f],chord,points:referencePickPoints,referenceType:label,coordinateSpace:"display-world-v1"};referencePickMode=false;referenceVisible=true;syncReferenceImage();$("reference-status").textContent="Referenzbild maßstäblich ausgerichtet · "+label+" "+fmtNum(chord)+" mm.";renderReferenceImage();saveDesign();
 }
 function bindReferenceImage(){
  const file=$("reference-image-file"),svg=$("side-view");
