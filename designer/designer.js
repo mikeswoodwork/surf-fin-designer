@@ -25,7 +25,7 @@ function affineMultiply(a,b){return [a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0
 function affineInverse(m){const det=m[0]*m[3]-m[1]*m[2];if(Math.abs(det)<1e-10)throw new Error("Bildausrichtung ist nicht invertierbar.");return [m[3]/det,-m[1]/det,-m[2]/det,m[0]/det,(m[2]*m[5]-m[3]*m[4])/det,(m[1]*m[4]-m[0]*m[5])/det];}
 function orientReferenceImage(action){
  if(!referenceImage)return;
- const ops={rotateLeft:[0,-1,1,0,340,20],rotateRight:[0,1,-1,0,-20,340],flipHorizontal:[-1,0,0,1,320,0],flipVertical:[1,0,0,-1,0,360]};
+ const ops={rotateLeft:[0,-1,1,0,-20,340],rotateRight:[0,1,-1,0,340,20],flipHorizontal:[-1,0,0,1,320,0],flipVertical:[1,0,0,-1,0,360]};
  const op=ops[action];if(!op)return;
  referenceOrientation=affineMultiply(op,referenceOrientation);
  referenceCalibration=null;referencePickMode=false;referencePickPoints=[];
