@@ -1120,7 +1120,10 @@ function rebuildReferenceCalibration(){
  const chord=Number($("reference-chord").value),target=referenceCalibrationTarget();if(!(chord>0&&chord<=1000)||!target||referencePickPoints.length!==2)return false;
  const {d1,d2,length,label}=target,dx=d2[0]-d1[0],dy=d2[1]-d1[1],len=Math.hypot(dx,dy);if(len<1e-8||length<1e-8)return false;
  const desired=len*(chord/length),q2=[d1[0]+dx/len*desired,d1[1]+dy/len*desired],p1=referencePickPoints[0],p2=referencePickPoints[1],local1=affineApply(affineInverse(referenceOrientation),p1),local2=affineApply(affineInverse(referenceOrientation),p2),ivx=local2[0]-local1[0],ivy=local2[1]-local1[1],iv2=ivx*ivx+ivy*ivy;if(iv2<4)return false;
- const wx=q2[0]-d1[0],wy=q2[1]-d1[1],a=(wx*ivx+wy*ivy)/iv2,b=(wy*ivx-wx*ivy)/iv2,c=-b,d=a,e=d1[0]-a*local1[0]-c*local1[1],f=d1[1]-b*local1[0]-d*local1[1];
+ // Image/SVG pick coordinates have Y downward; FINLAB model coordinates have Y upward.
+ // Therefore the image -> model similarity must reverse handedness (negative determinant).
+ // Point 1 is always the leading/front root endpoint, point 2 the trailing/rear endpoint.
+ const wx=q2[0]-d1[0],wy=q2[1]-d1[1],a=(wx*ivx-wy*ivy)/iv2,b=(wx*ivy+wy*ivx)/iv2,c=b,d=-a,e=d1[0]-a*local1[0]-c*local1[1],f=d1[1]-b*local1[0]-d*local1[1];
  referenceCalibration={matrix:[a,b,c,d,e,f],chord,points:cloneData(referencePickPoints),referenceType:label,coordinateSpace:"display-world-v1"};return true;
 }
 function finishReferenceCalibration(){
