@@ -691,8 +691,9 @@ function migrateOutlineToCanonical(points,template){
  if(template==="fin25"){
   // All older Fin 25 markers may contain the first, obsolete bevel.
   // Rebuild from the canonical source and the current bevel controls.
-  points.segments=keelBevelGeometry(src.segments,state.keelBevelCut,state.keelBevelHeight).segments;
-  points.height=src.height;points.base=src.base;points.tip=0;points.sweep=0;
+  const keel=keelBevelGeometry(src.segments,state.keelBevelCut,state.keelBevelHeight);
+   points.segments=keel.segments;
+   points.height=src.height;points.base=keel.rootChord??src.base;points.tip=0;points.sweep=0;
  }else{
   const oldMarkers=["source-order-native-v4","leading-edge-origin-positive-x-v5","leading-edge-origin-positive-x-v6","leading-edge-origin-positive-x-v7"];
   if(oldMarkers.includes(marker)){
@@ -715,8 +716,7 @@ function keelBevelGeometry(sourceSegments=sourceSplines.fin25.segments,cut=state
  const segs=sourceSegments.map(seg=>seg.map(p=>[...p]));
  const h=Math.max(0,Math.min(50,Number(height)||0));
  // Zero bevel is the exact Fin 25 source, including its original straight fourth segment.
- if(Number(cut)===0&&h===0)return {segments:segs,angle:0};
- // Fin 25's fourth source segment is the obsolete bevel from the first implementation.
+  // Fin 25's fourth source segment is the obsolete bevel from the first implementation.
  // Keep only the original leading edge, tip and trailing-edge curve (segments 0–2).
  // The new straight bevel replaces segment 3; it must never be appended to it.
  const trailingEdgeEndY=segs[2][3][1];
@@ -732,7 +732,7 @@ function syncKeelBevelParametersFromOutline(){
  if(state.setup!=="twin"||state.template!=="fin25")return;
  const segs=getOutlinePoints()?.segments;
  if(!segs||segs.length<4)return;
- const bevel=segs[3],base=Number(sourceSplines.fin25.base)||state.base;
+ const bevel=segs[3];
  const nextHeight=Math.max(0,Math.min(50,Number(bevel[0]?.[1])||0));
  const nextCut=Math.max(0,Math.min(200,(Number(bevel[0]?.[0])||0)-(Number(bevel[3]?.[0])||0)));
  state.keelBevelHeight=nextHeight;
