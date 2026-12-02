@@ -1,7 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const launchParams=new URLSearchParams(location.search);if(launchParams.get("entry")!=="1"){location.replace("../");}else{launchParams.delete("entry");history.replaceState(null,"",location.pathname+(launchParams.toString()?"?"+launchParams.toString():""));}
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
-import { Brush, Evaluator, ADDITION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.18/+esm";
+import { Brush, Evaluator, ADDITION, SUBTRACTION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.18/+esm";
 import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js";
 const $=id=>document.getElementById(id);
@@ -24,7 +24,7 @@ function saveDesign(){
  try{
   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
   if(!(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional")){
-   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?17:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
+   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?18:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
    all[designKey()]=snapshot;
    if(state.setup==="thruster"){
     // Thruster side and center share all dimensional/outline data.
@@ -58,7 +58,7 @@ function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getI
   state.keelBevelCut=Math.max(0,Math.min(200,startX-oldEnd));
   saved.state.keelBevelCut=state.keelBevelCut;saved.geometrySchemaVersion=12;all[key]=saved;
  }
- const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?17:7);
+ const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?18:7);
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -196,6 +196,28 @@ function profile(x,totalThickness){const u=Math.max(0,Math.min(1,x)),q=splineVal
 function frontThicknessAt(v){const p=splineValue(getFrontSpline(),v,1,state.height);return Math.max(0,p[0]);}
 
 function disposeMeshTree(root){root.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose());else obj.material.dispose();}});}
+function createFin25BevelCutter(){
+ // A true 3D half-space cutter: it removes the material beyond the C–D
+ // plane across the complete foil thickness. The original A–B foil is built
+ // first; the Boolean cut must not remap or taper that foil.
+ const shape=getOutlinePoints(),segs=shape?.segments;
+ if(!segs||segs.length<4)throw new Error("Fin 25: Bevel-Kontur C–D fehlt.");
+ const scaleX=state.base/(shape.base||sourceSplines.fin25.base),scaleZ=state.height/(shape.height||sourceSplines.fin25.height);
+ const C=[segs[3][3][0]*scaleX,0,segs[3][3][1]*scaleZ];
+ const D=[segs[3][0][0]*scaleX,0,segs[3][0][1]*scaleZ];
+ const dx=D[0]-C[0],dz=D[2]-C[2],length=Math.hypot(dx,dz);
+ if(length<1e-5||Math.abs(dz)<1e-5)throw new Error("Fin 25: Ungültige Bevel-Schnittebene C–D.");
+ const theta=-Math.atan2(dz,dx),leftNormal=[-Math.sin(theta),Math.cos(theta)];
+ const mid=[(C[0]+D[0])/2,0,(C[2]+D[2])/2];
+ // Local box +Z points to the retained side; shift it far to the opposite
+ // side so the cutter occupies the discarded (trailing) half-space.
+ const cutter=new THREE.Mesh(new THREE.BoxGeometry(2000,2000,2000),new THREE.MeshBasicMaterial());
+ cutter.rotation.y=theta;
+ cutter.position.set(mid[0]-leftNormal[0]*1000,0,mid[2]-leftNormal[1]*1000);
+ cutter.updateMatrix();
+ const geometry=cutter.geometry.clone();geometry.applyMatrix4(cutter.matrix);cutter.geometry.dispose();cutter.material.dispose();
+ return geometry;
+}
 function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);}
  const H=state.height,B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?32:1000,chordSteps=interactive?6:36,verts=[],indices=[];
  // Two foil surfaces; z is span, x is chord, y is thickness.
@@ -219,7 +241,7 @@ function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMes
   const t0=tipTop+j,t1=tipTop+j+1,tb0=tipBottom+j,tb1=tipBottom+j+1;
   indices.push(t0,t1,tb0,t1,tb1,tb0);
  }
- const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
+ let geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();if(state.setup==="twin"&&state.template==="fin25"){const cutGeo=createFin25BevelCutter();const evaluator=new Evaluator();evaluator.useGroups=false;evaluator.useCDTClipping=true;const sourceBrush=new Brush(geo),cutBrush=new Brush(cutGeo);sourceBrush.updateMatrixWorld(true);cutBrush.updateMatrixWorld(true);let cutResult;try{cutResult=evaluator.evaluate(sourceBrush,cutBrush,SUBTRACTION);const clipped=prepareCSGGeometry(cutResult.geometry);geo.dispose();geo=clipped;}finally{cutGeo.dispose();if(cutResult?.geometry)cutResult.geometry.dispose();}}const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
  finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin(); }
 
 // Fin-base construction profiles. All dimensions are mm and remain independent
@@ -754,7 +776,7 @@ function defaultOutline(){
  const keel=state.template==="fin25"?keelBevelGeometry(s.segments):null;const segments=keel?keel.segments:s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
  const rootChord=keel?.rootChord||s.base;
- return {segments,height:s.height,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-independent-bevel-v17":"leading-edge-origin-positive-x-v7"};
+ return {segments,height:s.height,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-independent-bevel-v18":"leading-edge-origin-positive-x-v7"};
 }
 function ensureFin37NativeOrientation(){
  if(state.template!=="fin37")return false;
