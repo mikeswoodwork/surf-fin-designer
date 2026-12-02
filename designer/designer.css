@@ -103,3 +103,8 @@ body.side-view-fullscreen-open .topbar{visibility:hidden}
 .side-view-fullscreen-active #viewport canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
 .side-view-fullscreen-active .viewport-foot{flex:0 0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#14232c;border-top:1px solid var(--line)}
 .side-view-fullscreen-active.view-3d-card{background:#101b24!important}
+
+
+/* UX-209 · Rastersteuerung im 3D-Vollbild */
+.grid-toggle[hidden]{display:none!important}
+.side-view-fullscreen-active.view-3d-card .grid-toggle{display:inline-flex!important}
