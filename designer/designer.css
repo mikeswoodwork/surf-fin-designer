@@ -96,3 +96,10 @@ body.side-view-fullscreen-open .topbar{visibility:hidden}
 .side-view-fullscreen-active>svg{display:block!important;flex:1 1 auto!important;width:100%!important;height:0!important;min-height:0!important;max-height:none!important;overflow:visible!important;touch-action:none}
 .side-view-fullscreen-active #top-view,.side-view-fullscreen-active #front-view{width:100%!important}
 .side-view-fullscreen-active .view-card-head strong{font-size:13px}
+
+
+/* UX-208 · Vollbild für das interaktive 3D-Fenster */
+.side-view-fullscreen-active #viewport{display:block!important;position:relative!important;flex:1 1 auto!important;width:100%!important;height:0!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
+.side-view-fullscreen-active #viewport canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+.side-view-fullscreen-active .viewport-foot{flex:0 0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#14232c;border-top:1px solid var(--line)}
+.side-view-fullscreen-active.view-3d-card{background:#101b24!important}
