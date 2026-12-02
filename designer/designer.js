@@ -226,6 +226,9 @@ function addFin25CutPlaneOverlay(mesh){
  const scaleX=state.base/(getOutlinePoints().base||sourceSplines.fin25.base),scaleZ=state.height/(getOutlinePoints().height||sourceSplines.fin25.height);
  const Cx=bevel.C[0]*scaleX,Cz=0,Dx=bevel.D[0]*scaleX,Dz=bevel.D[1]*scaleZ,half=Math.max(.5,state.thickness/2);
  const group=new THREE.Group();group.name="Fin25-Cut-Plane-Overlay";
+ // This group is a visual aid only. Its plane, line and markers must never
+ // enter the manufacturing Boolean or STL export.
+ group.userData.referenceOnly=true;
  const vertices=[Cx,-half,Cz,Cx,half,Cz,Dx,half,Dz,Dx,-half,Dz];
  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
  const plane=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x42d9e8,transparent:true,opacity:.32,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));plane.renderOrder=20;group.add(plane);
@@ -1238,7 +1241,12 @@ function buildManufacturingGeometry(root){
  // operands, so normalize the fin BEFORE the first union as well.
  orientMeshConsistently(fin);
  root.traverse(o=>{
-  if(o.isMesh&&o!==root&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){
+  // A reference-only parent marks its entire subtree as display geometry.
+  // This is essential for grouped overlays: the child meshes themselves are
+  // ordinary THREE.Mesh objects but are not manufacturing components.
+  let referenceOnly=false,parent=o;
+  while(parent&&parent!==root){if(parent.userData?.referenceOnly){referenceOnly=true;break;}parent=parent.parent;}
+  if(o.isMesh&&o!==root&&!referenceOnly&&!o.userData.referenceOnly&&o.geometry?.attributes?.position){
    const part=worldGeometry(o,.2);
    const partStats=meshTopologyStats(part);
    if(!partStats.closed||partStats.components!==1){
