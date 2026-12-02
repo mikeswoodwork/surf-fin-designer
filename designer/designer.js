@@ -721,6 +721,17 @@ function keelBevelGeometry(sourceSegments=sourceSplines.fin25.segments,cut=state
  const bevel=[start,at(1/3),at(2/3),end];
  return {segments:[...segs.slice(0,2),trailingEdge,bevel],angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
 }
+function syncKeelBevelParametersFromOutline(){
+ if(state.setup!=="twin"||state.template!=="fin25")return;
+ const segs=getOutlinePoints()?.segments;
+ if(!segs||segs.length<4)return;
+ const bevel=segs[3],base=Number(sourceSplines.fin25.base)||state.base;
+ const nextHeight=Math.max(0,Math.min(50,Number(bevel[0]?.[1])||0));
+ const nextCut=Math.max(0,Math.min(100,base-(Number(bevel[3]?.[0])||base)));
+ state.keelBevelHeight=nextHeight;
+ state.keelBevelCut=nextCut;
+ syncKeelBevelControls();
+}
 function syncKeelBevelControls(){
  const visible=state.setup==="twin"&&state.template==="fin25";const card=$("keel-bevel-controls");if(card)card.hidden=!visible;
  for(const [key,id] of [["keelBevelCut","keel-bevel-cut"],["keelBevelHeight","keel-bevel-height"]]){const value=Number(state[key]??(key==="keelBevelCut"?0:12));if($(id))$(id).value=fmtNum(value);if($(id+"-value"))$(id+"-value").value=fmtNum(value);if($(id+"-out"))$(id+"-out").textContent=fmtNum(value)+" mm";}
@@ -856,6 +867,7 @@ function applyTangentFields(interactive=false){
  const angle=(Number($("tangent-angle")?.value)||0)*Math.PI/180;
  seg[sel.cp]=[anchor[0]+length*Math.cos(angle),anchor[1]+length*Math.sin(angle)];
  markQuadRearEdited();
+ syncKeelBevelParametersFromOutline();
  update({interactive});
  if(!interactive)saveDesign();
 }
@@ -933,7 +945,7 @@ function bindProfileEditors(){
 
 function syncOutlineParametersAfterEdit(){
  const shape=getOutlinePoints(),segs=shape.segments;if(!segs?.length)return;const src=sourceSplines[state.template]||sourceSplines.fin37,oldScale=state.base/(shape.base||src.base),oldHeightScale=state.height/(shape.height||src.height),rawBase=Math.max(.1,Math.abs(segs[0][0][0]-segs[segs.length-1][3][0])),rawHeight=Math.max(1,splineExtent(segs,1).max),tipHits=bezierHitsAt(segs,rawHeight-1e-5),rawTip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0,midHits=bezierHitsAt(segs,rawHeight*.5),srcMid=bezierHitsAt(src.segments,src.height*.5),rawSweep=midHits.length>1&&srcMid.length>1?(midHits[0]+midHits[midHits.length-1])/2-(srcMid[0]+srcMid[srcMid.length-1])/2*(shape.base||src.base)/src.base:(shape.sweep||0);
- const sweepDelta=rawSweep-(shape.sweep||0),tipDelta=rawTip-(shape.tip??rawTip),oldStateHeight=state.height;shape.base=rawBase;state.base=rawBase*oldScale;shape.height=rawHeight;state.height=rawHeight*oldHeightScale;if(frontSpline){const hScale=state.height/oldStateHeight;frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=hScale));}shape.sweep=rawSweep;state.sweep+=sweepDelta*oldScale;shape.tip=rawTip;state.tip+=tipDelta*oldScale;sourceTipWidth=rawTip*oldScale;syncInputs();[...definitions,...foilDefs].forEach(([id])=>{if($(id+"-out"))$(id+"-out").textContent=fmtNum(state[id]??0)+(id==="cant"?"°":" mm");});
+ const sweepDelta=rawSweep-(shape.sweep||0),tipDelta=rawTip-(shape.tip??rawTip),oldStateHeight=state.height;shape.base=rawBase;state.base=rawBase*oldScale;shape.height=rawHeight;state.height=rawHeight*oldHeightScale;if(frontSpline){const hScale=state.height/oldStateHeight;frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=hScale));}shape.sweep=rawSweep;state.sweep+=sweepDelta*oldScale;shape.tip=rawTip;state.tip+=tipDelta*oldScale;sourceTipWidth=rawTip*oldScale;syncInputs();syncKeelBevelParametersFromOutline();[...definitions,...foilDefs].forEach(([id])=>{if($(id+"-out"))$(id+"-out").textContent=fmtNum(state[id]??0)+(id==="cant"?"°":" mm");});
 }
 function nudgeOutlinePoint(segIndex,cp,dx,dy){
  markQuadRearEdited();
