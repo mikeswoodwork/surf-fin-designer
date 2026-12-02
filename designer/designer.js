@@ -1063,7 +1063,14 @@ function renderReferenceImage(){
  if(referenceCalibration?.matrix){
   // Calibration is stored in stable display/world coordinates. Only the
   // current viewport fit (display -> SVG) is composed at render time.
-  const a=referenceCalibration.matrix,b=outlineViewMap().displayToSvg;
+  const b=outlineViewMap().displayToSvg;let a=referenceCalibration.matrix;
+  if(referenceCalibration.coordinateSpace!=="display-world-v1"){
+   // Migrate saved UX-210..213 calibrations (image -> old SVG coordinates)
+   // into stable display/world coordinates without losing their alignment.
+   const det=b[0]*b[3]-b[1]*b[2],inv=[b[3]/det,-b[1]/det,-b[2]/det,b[0]/det,(b[2]*b[5]-b[3]*b[4])/det,(b[1]*b[4]-b[0]*b[5])/det];
+   a=[inv[0]*a[0]+inv[2]*a[1],inv[1]*a[0]+inv[3]*a[1],inv[0]*a[2]+inv[2]*a[3],inv[1]*a[2]+inv[3]*a[3],inv[0]*a[4]+inv[2]*a[5]+inv[4],inv[1]*a[4]+inv[3]*a[5]+inv[5]];
+   referenceCalibration.matrix=a;referenceCalibration.coordinateSpace="display-world-v1";
+  }
   const m=[b[0]*a[0]+b[2]*a[1],b[1]*a[0]+b[3]*a[1],b[0]*a[2]+b[2]*a[3],b[1]*a[2]+b[3]*a[3],b[0]*a[4]+b[2]*a[5]+b[4],b[1]*a[4]+b[3]*a[5]+b[5]];
   image.setAttribute("transform",`matrix(${m.map(v=>Number(v).toFixed(6)).join(" ")})`);
  }else image.removeAttribute("transform");
