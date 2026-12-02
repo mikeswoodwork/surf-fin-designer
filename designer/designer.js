@@ -207,13 +207,13 @@ function createFin25BevelCutter(){
  const D=[segs[3][0][0]*scaleX,0,segs[3][0][1]*scaleZ];
  const dx=D[0]-C[0],dz=D[2]-C[2],length=Math.hypot(dx,dz);
  if(length<1e-5||Math.abs(dz)<1e-5)throw new Error("Fin 25: Ungültige Bevel-Schnittebene C–D.");
- const theta=-Math.atan2(dz,dx),leftNormal=[-Math.sin(theta),Math.cos(theta)];
+ const theta=-Math.atan2(dz,dx),localNormal=[Math.sin(theta),Math.cos(theta)];
  const mid=[(C[0]+D[0])/2,0,(C[2]+D[2])/2];
  // Local box +Z points to the retained side; shift it far to the opposite
  // side so the cutter occupies the discarded (trailing) half-space.
  const cutter=new THREE.Mesh(new THREE.BoxGeometry(2000,2000,2000),new THREE.MeshBasicMaterial());
  cutter.rotation.y=theta;
- cutter.position.set(mid[0]-leftNormal[0]*1000,0,mid[2]-leftNormal[1]*1000);
+ cutter.position.set(mid[0]-localNormal[0]*1000,0,mid[2]-localNormal[1]*1000);
  cutter.updateMatrix();
  const geometry=cutter.geometry.clone();geometry.applyMatrix4(cutter.matrix);cutter.geometry.dispose();cutter.material.dispose();
  return geometry;
