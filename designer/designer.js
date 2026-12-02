@@ -7,7 +7,7 @@ import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 const $=id=>document.getElementById(id);
 const fmtNum=value=>{const n=Number(value);return Number.isFinite(n)?String(Number(n.toFixed(2))):"—";};
 const presets={center:{height:120,base:110,tip:42,sweep:30,thickness:8,foilPos:38,cant:0,concavity:0},side:{height:125,base:112,tip:48,sweep:34,thickness:9,foilPos:40,cant:0,concavity:0}};
-const keelBevelDefaults={cut:50,height:12};
+const keelBevelDefaults={cut:120.075,height:12};
 let importedOutline=null,importedAspect=1,outlinePoints=null,selectedPoint=null,dragPoint=null,sourceTipWidth=0;
 let quadFin="front",quadRatio=.75,quadMode="proportional",quadBoxBase=null,quadRatioFrame=0;
 const params=new URLSearchParams(location.search);const initialFin=params.get("fin")==="center"?"center":"side";const allowedSetups=["thruster","single","twin","quad"];const initialSetup=allowedSetups.includes(params.get("setup"))?params.get("setup"):"thruster";const systemParam=params.get("system");const initialBox=systemParam==="us-box"||systemParam==="usbox"?"usbox":systemParam==="fcs1"?"fcs1":"futures";const templateAliases={keel:"fin25",hpsb:"fin37",upright:"fin37"};const requestedTemplate=params.get("template");const initialTemplate=templateAliases[requestedTemplate]||(["fin37","fin25","fin7","fin15","custom"].includes(requestedTemplate)?requestedTemplate:(initialSetup==="single"?"fin7":initialSetup==="twin"?"fin25":"fin37"));
@@ -24,7 +24,7 @@ function saveDesign(){
  try{
   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
   if(!(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional")){
-   const snapshot={geometrySchemaVersion:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
+   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?12:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
    all[designKey()]=snapshot;
    if(state.setup==="thruster"){
     // Thruster side and center share all dimensional/outline data.
@@ -52,7 +52,7 @@ function saveDesign(){
 function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(setup==="quad"&&all._quad){quadRatio=Math.max(.4,Math.min(1,Number(all._quad.ratio)||.75));quadMode=all._quad.mode==="individual"?"individual":"proportional";}const key=designKey(setup,finType),saved=all[key];if(!saved)return false;state={...state,...saved.state,setup,finType};const migratedBasePosition=Number(state.basePosition)===25;if(migratedBasePosition)state.basePosition=35;
  const migratedKeelBevelDefault=state.template==="fin25"&&Number(state.keelBevelCut)===0&&Number(state.keelBevelHeight)===12;if(migratedKeelBevelDefault)state.keelBevelCut=keelBevelDefaults.cut;
  const isBuiltIn=["fin37","fin25","fin7","fin15"].includes(state.template);
- const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?11:7);
+ const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?12:7);
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -106,7 +106,7 @@ function applyControlValue(id,value){
  if(!controlFrame)controlFrame=requestAnimationFrame(()=>{controlFrame=0;update({interactive:true});});
 }
 function bindRanges(){[...definitions,...foilDefs].forEach(([id])=>{const range=$(id),number=$(id+"-value");if(!range)return;range.addEventListener("input",()=>applyControlValue(id,range.value));range.addEventListener("change",()=>update());if(number){number.addEventListener("input",()=>{if(number.value!=="")applyControlValue(id,number.value);});number.addEventListener("change",()=>{const v=Number(number.value);if(Number.isFinite(v))applyControlValue(id,v);number.value=String(state[id]);update();});}});}
-function templateValues(){frontSpline=null;const values={fin37:{height:114.3,base:110.8251,tip:0,sweep:0},fin25:{height:126.9996,base:191.9363,tip:0,sweep:0},fin7:{height:254,base:183.8071,tip:0,sweep:0},fin15:{height:254,base:180.8438,tip:0,sweep:0}};const v=values[state.template];if(v)Object.assign(state,v);syncInputs();}
+function templateValues(){frontSpline=null;const values={fin37:{height:114.3,base:110.8251,tip:0,sweep:0},fin25:{height:126.9996,base:262.011,tip:0,sweep:0},fin7:{height:254,base:183.8071,tip:0,sweep:0},fin15:{height:254,base:180.8438,tip:0,sweep:0}};const v=values[state.template];if(v)Object.assign(state,v);syncInputs();}
 function syncInputs(){[...definitions,...foilDefs].forEach(([id])=>{if($(id))$(id).value=fmtNum(state[id]??0);if($(id+"-value"))$(id+"-value").value=fmtNum(state[id]??0);});syncKeelBevelControls();}
 $("finType").addEventListener("change",e=>{
  if(state.setup!=="thruster")return;
@@ -716,10 +716,10 @@ function keelBevelGeometry(sourceSegments=sourceSplines.fin25.segments,cut=state
  const targetY=Math.min(segs[2][0][1],trailingEdgeEndY+h);
  const trailingEdge=trimBezierAtY(segs[2],targetY);
  const start=trailingEdge[3];
- const end=[sourceSplines.fin25.base-Math.max(0,Math.min(100,Number(cut)||0)),0];
+ const end=[start[0]-Math.max(0,Math.min(200,Number(cut)||0)),0];
  const at=t=>[start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t];
  const bevel=[start,at(1/3),at(2/3),end];
- return {segments:[...segs.slice(0,2),trailingEdge,bevel],angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
+ return {segments:[...segs.slice(0,2),trailingEdge,bevel],rootChord:start[0]-segs[0][0][0],angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
 }
 function syncKeelBevelParametersFromOutline(){
  if(state.setup!=="twin"||state.template!=="fin25")return;
@@ -727,7 +727,7 @@ function syncKeelBevelParametersFromOutline(){
  if(!segs||segs.length<4)return;
  const bevel=segs[3],base=Number(sourceSplines.fin25.base)||state.base;
  const nextHeight=Math.max(0,Math.min(50,Number(bevel[0]?.[1])||0));
- const nextCut=Math.max(0,Math.min(100,base-(Number(bevel[3]?.[0])||base)));
+ const nextCut=Math.max(0,Math.min(200,(Number(bevel[0]?.[0])||0)-(Number(bevel[3]?.[0])||0)));
  state.keelBevelHeight=nextHeight;
  state.keelBevelCut=nextCut;
  syncKeelBevelControls();
@@ -737,12 +737,12 @@ function syncKeelBevelControls(){
  for(const [key,id] of [["keelBevelCut","keel-bevel-cut"],["keelBevelHeight","keel-bevel-height"]]){const value=Number(state[key]??(key==="keelBevelCut"?0:12));if($(id))$(id).value=fmtNum(value);if($(id+"-value"))$(id+"-value").value=fmtNum(value);if($(id+"-out"))$(id+"-out").textContent=fmtNum(value)+" mm";}
  if($("keel-bevel-angle"))$("keel-bevel-angle").textContent=fmtNum(keelBevelGeometry().angle)+"°";
 }
-function applyKeelBevelValue(key,value){if(state.setup!=="twin"||state.template!=="fin25")return;const cut=key==="keelBevelCut",min=cut?0:0,max=cut?100:50;let n=Number(value);if(!Number.isFinite(n))return;n=Math.max(min,Math.min(max,n));state[key]=n;const id=cut?"keel-bevel-cut":"keel-bevel-height";$(id).value=fmtNum(n);$(id+"-value").value=fmtNum(n);$(id+"-out").textContent=fmtNum(n)+" mm";outlinePoints=defaultOutline();syncKeelBevelControls();update({interactive:true});}
+function applyKeelBevelValue(key,value){if(state.setup!=="twin"||state.template!=="fin25")return;const cut=key==="keelBevelCut",min=0,max=cut?200:50;let n=Number(value);if(!Number.isFinite(n))return;n=Math.max(min,Math.min(max,n));state[key]=n;const id=cut?"keel-bevel-cut":"keel-bevel-height";$(id).value=fmtNum(n);$(id+"-value").value=fmtNum(n);$(id+"-out").textContent=fmtNum(n)+" mm";outlinePoints=defaultOutline();if(cut&&outlinePoints?.base)state.base=outlinePoints.base;syncInputs();syncKeelBevelControls();update({interactive:true});}
 function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
- const segments=state.template==="fin25"?keelBevelGeometry(s.segments).segments:s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
+ const keel=state.template==="fin25"?keelBevelGeometry(s.segments):null;const segments=keel?keel.segments:s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- return {segments,height:s.height,base:s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-parametric-bevel-v12":"leading-edge-origin-positive-x-v7"};
+ return {segments,height:s.height,base:keel?.rootChord||s.base,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-parametric-bevel-v12":"leading-edge-origin-positive-x-v7"};
 }
 function ensureFin37NativeOrientation(){
  if(state.template!=="fin37")return false;
@@ -944,7 +944,7 @@ function bindProfileEditors(){
 }
 
 function syncOutlineParametersAfterEdit(){
- const shape=getOutlinePoints(),segs=shape.segments;if(!segs?.length)return;const src=sourceSplines[state.template]||sourceSplines.fin37,oldScale=state.base/(shape.base||src.base),oldHeightScale=state.height/(shape.height||src.height),rawBase=Math.max(.1,Math.abs(segs[0][0][0]-segs[segs.length-1][3][0])),rawHeight=Math.max(1,splineExtent(segs,1).max),tipHits=bezierHitsAt(segs,rawHeight-1e-5),rawTip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0,midHits=bezierHitsAt(segs,rawHeight*.5),srcMid=bezierHitsAt(src.segments,src.height*.5),rawSweep=midHits.length>1&&srcMid.length>1?(midHits[0]+midHits[midHits.length-1])/2-(srcMid[0]+srcMid[srcMid.length-1])/2*(shape.base||src.base)/src.base:(shape.sweep||0);
+ const shape=getOutlinePoints(),segs=shape.segments;if(!segs?.length)return;const src=sourceSplines[state.template]||sourceSplines.fin37,oldScale=state.base/(shape.base||src.base),oldHeightScale=state.height/(shape.height||src.height),rawBase=Math.max(.1,state.template==="fin25"?Math.abs(segs[3]?.[0]?.[0]-segs[0][0][0]):Math.abs(segs[0][0][0]-segs[segs.length-1][3][0])),rawHeight=Math.max(1,splineExtent(segs,1).max),tipHits=bezierHitsAt(segs,rawHeight-1e-5),rawTip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0,midHits=bezierHitsAt(segs,rawHeight*.5),srcMid=bezierHitsAt(src.segments,src.height*.5),rawSweep=midHits.length>1&&srcMid.length>1?(midHits[0]+midHits[midHits.length-1])/2-(srcMid[0]+srcMid[srcMid.length-1])/2*(shape.base||src.base)/src.base:(shape.sweep||0);
  const sweepDelta=rawSweep-(shape.sweep||0),tipDelta=rawTip-(shape.tip??rawTip),oldStateHeight=state.height;shape.base=rawBase;state.base=rawBase*oldScale;shape.height=rawHeight;state.height=rawHeight*oldHeightScale;if(frontSpline){const hScale=state.height/oldStateHeight;frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=hScale));}shape.sweep=rawSweep;state.sweep+=sweepDelta*oldScale;shape.tip=rawTip;state.tip+=tipDelta*oldScale;sourceTipWidth=rawTip*oldScale;syncInputs();syncKeelBevelParametersFromOutline();[...definitions,...foilDefs].forEach(([id])=>{if($(id+"-out"))$(id+"-out").textContent=fmtNum(state[id]??0)+(id==="cant"?"°":" mm");});
 }
 function nudgeOutlinePoint(segIndex,cp,dx,dy){
@@ -1384,7 +1384,7 @@ async function loadProject(file){
  for(const [key,values] of Object.entries(allowed)){if(saved[key]!==undefined){if(!values.includes(saved[key]))throw new Error("Ungültiger Projektwert: "+key);state[key]=saved[key];}}
  for(const [key,,min,max] of definitions.concat(foilDefs)){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Zahlenwert: "+key);state[key]=Math.max(min,Math.min(max,n));}}
  for(const key of ["basePosition","baseLateral"]){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Basiswert: "+key);state[key]=key==="basePosition"?Math.max(0,Math.min(100,n)):Math.max(-5,Math.min(5,n));}}
- for(const [key,min,max,def] of [["keelBevelCut",0,100,50],["keelBevelHeight",0,50,12]]){const n=Number(saved[key]??def);if(!Number.isFinite(n))throw new Error("Ungültiger Wert: "+key);state[key]=Math.max(min,Math.min(max,n));}
+ for(const [key,min,max,def] of [["keelBevelCut",0,200,120.075],["keelBevelHeight",0,50,12]]){const n=Number(saved[key]??def);if(!Number.isFinite(n))throw new Error("Ungültiger Wert: "+key);state[key]=Math.max(min,Math.min(max,n));}
  const validSpline=s=>Array.isArray(s)&&s.length>0&&s.every(seg=>Array.isArray(seg)&&seg.length===4&&seg.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)));
  if(data.outlinePoints){const p=data.outlinePoints;if(p.segments&&validSpline(p.segments)){outlinePoints=p;if(["fin37","fin25","fin7","fin15"].includes(state.template)&&p.coordinateConvention!==(state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-parametric-bevel-v12":"leading-edge-origin-positive-x-v7"))outlinePoints=defaultOutline();else migrateOutlineToCanonical(outlinePoints,state.template);}else if(Array.isArray(p.lead)&&Array.isArray(p.trail)&&p.lead.length>=3&&p.lead.length===p.trail.length&&[...p.lead,...p.trail].every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite)))outlinePoints=p;else throw new Error("Ungültige Outline im Projekt.");}else outlinePoints=null;
  if(data.foilSpline){if(!validSpline(data.foilSpline))throw new Error("Ungültiges Foil-Profil.");foilSpline=data.foilSpline;}
