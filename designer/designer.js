@@ -24,7 +24,7 @@ function saveDesign(){
  try{
   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
   if(!(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional")){
-   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?21:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
+   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?22:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
    all[designKey()]=snapshot;
    if(state.setup==="thruster"){
     // Thruster side and center share all dimensional/outline data.
@@ -58,7 +58,7 @@ function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getI
   state.keelBevelCut=Math.max(0,Math.min(200,startX-oldEnd));
   saved.state.keelBevelCut=state.keelBevelCut;saved.geometrySchemaVersion=12;all[key]=saved;
  }
- const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?21:7);
+ const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?22:7);
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -198,23 +198,24 @@ function frontThicknessAt(v){const p=splineValue(getFrontSpline(),v,1,state.heig
 function disposeMeshTree(root){root.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose());else obj.material.dispose();}});}
 function setGeometryStatus(message,kind="info"){const status=document.querySelector(".status");if(status){status.textContent=message;status.dataset.state=kind;}}
 function createFin25BevelCutter(){
- // A true 3D half-space cutter: it removes the material beyond the C–D
- // plane across the complete foil thickness. The original A–B foil is built
- // first; the Boolean cut must not remap or taper that foil.
+ // C–D defines only the Boolean cutting plane. The original outline and foil
+ // are meshed first; no straight bevel segment is inserted into the outline.
  const shape=getOutlinePoints(),segs=shape?.segments;
- if(!segs||segs.length<4)throw new Error("Fin 25: Bevel-Kontur C–D fehlt.");
- const scaleX=state.base/(shape.base||sourceSplines.fin25.base),scaleZ=state.height/(shape.height||sourceSplines.fin25.height);
- const C=[segs[3][3][0]*scaleX,0,segs[3][3][1]*scaleZ];
- const D=[segs[3][0][0]*scaleX,0,segs[3][0][1]*scaleZ];
+ if(!segs||segs.length<3)throw new Error("Fin 25: ursprüngliche Finnenkontur fehlt.");
+ const src=sourceSplines.fin25,scaleX=state.base/(shape.base||src.base),scaleZ=state.height/(shape.height||src.height);
+ const A=segs[0][0],B=segs[2][3];
+ const targetY=Math.min(segs[2][0][1],B[1]+Math.max(0,Math.min(50,Number(state.keelBevelHeight)||0)));
+ const D2=trimBezierAtY(segs[2],targetY)[3];
+ const C=[(B[0]-Math.max(0,Math.min(Math.max(0,(B[0]-A[0])-1),Number(state.keelBevelCut)||0)))*scaleX,0,0];
+ const D=[D2[0]*scaleX,0,D2[1]*scaleZ];
  const dx=D[0]-C[0],dz=D[2]-C[2],length=Math.hypot(dx,dz);
- if(length<1e-5||Math.abs(dz)<1e-5)throw new Error("Fin 25: Ungültige Bevel-Schnittebene C–D.");
- const theta=-Math.atan2(dz,dx),localNormal=[Math.sin(theta),Math.cos(theta)];
+ if(length<1e-5)throw new Error("Fin 25: Schnittebene C–D ist degeneriert.");
+ const theta=-Math.atan2(dz,dx),discardNormal=[Math.sin(theta),Math.cos(theta)];
  const mid=[(C[0]+D[0])/2,0,(C[2]+D[2])/2];
- // Local box +Z points to the retained side; shift it far to the opposite
- // side so the cutter occupies the discarded (trailing) half-space.
+ // At the root, the discarded half-space is the trailing side (x > C).
  const cutter=new THREE.Mesh(new THREE.BoxGeometry(2000,2000,2000),new THREE.MeshBasicMaterial());
  cutter.rotation.y=theta;
- cutter.position.set(mid[0]-localNormal[0]*1000,0,mid[2]-localNormal[1]*1000);
+ cutter.position.set(mid[0]-discardNormal[0]*1000,0,mid[2]-discardNormal[1]*1000);
  cutter.updateMatrix();
  const geometry=cutter.geometry.clone();geometry.applyMatrix4(cutter.matrix);cutter.geometry.dispose();cutter.material.dispose();
  return geometry;
@@ -242,7 +243,7 @@ function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMes
   const t0=tipTop+j,t1=tipTop+j+1,tb0=tipBottom+j,tb1=tipBottom+j+1;
   indices.push(t0,t1,tb0,t1,tb1,tb0);
  }
- let geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();if(state.setup==="twin"&&state.template==="fin25"){setGeometryStatus("Fin 25: physische Kontur A–D–C aktiv; Foil-Anker B bleibt virtuell","warning");}const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
+ let geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();if(state.setup==="twin"&&state.template==="fin25"){let cutGeo=null,cutResult=null;try{cutGeo=createFin25BevelCutter();const evaluator=new Evaluator();evaluator.useGroups=false;evaluator.useCDTClipping=true;const sourceBrush=new Brush(geo),cutBrush=new Brush(cutGeo);sourceBrush.updateMatrixWorld(true);cutBrush.updateMatrixWorld(true);cutResult=evaluator.evaluate(sourceBrush,cutBrush,SUBTRACTION);const clipped=prepareCSGGeometry(cutResult.geometry);geo.dispose();geo=clipped;setGeometryStatus("Fin 25: C–D-Schnittebene angewendet","success");}catch(error){console.error("FINLAB Fin-25 Schnittebene fehlgeschlagen:",error);setGeometryStatus("Finne sichtbar – C–D-Schnitt fehlgeschlagen: "+(error?.message||error),"error");}finally{if(cutGeo)cutGeo.dispose();if(cutResult?.geometry)cutResult.geometry.dispose();}}const mat=new THREE.MeshStandardMaterial({color:0xc58d5b,roughness:.38,metalness:.08,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
  finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin(); }
 
 // Fin-base construction profiles. All dimensions are mm and remain independent
@@ -708,7 +709,7 @@ const sourceSplines={
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
  const marker=points.coordinateConvention||"";
- const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":template==="fin25"?"fin25-rootchord-independent-bevel-v16":"leading-edge-origin-positive-x-v7";
+ const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":template==="fin25"?"fin25-rootchord-cutplane-v22":"leading-edge-origin-positive-x-v7";
  if(marker===expectedMarker)return points;
  const src=sourceSplines[template];
  if(!src)return points;
@@ -737,22 +738,13 @@ function trimBezierAtY(seg,targetY){
 }
 function keelBevelGeometry(sourceSegments=sourceSplines.fin25.segments,cut=state.keelBevelCut??0,height=state.keelBevelHeight??12){
  const segs=sourceSegments.map(seg=>seg.map(p=>[...p]));
- const h=Math.max(0,Math.min(50,Number(height)||0));
- // Root Chord A→B is the original, unbeveled Fin 25 root. The bevel is independent:
- // B and C lie on the X-axis: Bevel Cut is the horizontal offset B→C.
- // D is the upper attachment point on the trailing-edge contour, set by Bevel High.
- const rootEnd=segs[2][3]; // B: original trailing root point on the X-axis
- const rootChord=rootEnd[0]-segs[0][0][0];
- const maxCut=Math.max(0,rootChord-1);
- const bevelCut=Math.max(0,Math.min(maxCut,Number(cut)||0));
- const trailingEdgeEndY=segs[2][3][1];
- const targetY=Math.min(segs[2][0][1],trailingEdgeEndY+h);
- const trailingEdge=trimBezierAtY(segs[2],targetY);
- const start=trailingEdge[3]; // D: upper attachment point on the fin contour
- const end=[rootEnd[0]-bevelCut,0]; // C: shifted point on the X-axis
- const at=t=>[start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t];
- const bevel=[start,at(1/3),at(2/3),end];
- return {segments:[...segs.slice(0,2),trailingEdge,bevel],rootChord,angle:Math.atan2(Math.abs(end[1]-start[1]),Math.abs(end[0]-start[0]))*180/Math.PI};
+ // The original Fin 25 outline is kept intact. C–D is a cutting-plane
+ // definition only; it is never appended as a Bézier segment to the outline.
+ const A=segs[0][0],B=segs[2][3],rootChord=B[0]-A[0];
+ const bevelCut=Math.max(0,Math.min(Math.max(0,rootChord-1),Number(cut)||0));
+ const targetY=Math.min(segs[2][0][1],B[1]+Math.max(0,Math.min(50,Number(height)||0)));
+ const D=trimBezierAtY(segs[2],targetY)[3],C=[B[0]-bevelCut,0];
+ return {segments:segs,rootChord,C,D,angle:Math.atan2(Math.abs(D[1]-C[1]),Math.abs(D[0]-C[0]))*180/Math.PI};
 }
 function syncKeelBevelParametersFromOutline(){
  if(state.setup!=="twin"||state.template!=="fin25")return;
@@ -777,7 +769,7 @@ function defaultOutline(){
  const keel=state.template==="fin25"?keelBevelGeometry(s.segments):null;const segments=keel?keel.segments:s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
  const rootChord=keel?.rootChord||s.base;
- return {segments,height:s.height,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-independent-bevel-v21":"leading-edge-origin-positive-x-v7"};
+ return {segments,height:s.height,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-cutplane-v22":"leading-edge-origin-positive-x-v7"};
 }
 function ensureFin37NativeOrientation(){
  if(state.template!=="fin37")return false;
