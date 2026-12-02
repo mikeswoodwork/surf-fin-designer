@@ -20,7 +20,35 @@ function applyQuadSnapshot(q){state={...state,...cloneData(q.state),setup:"quad"
 function markQuadRearEdited(){if(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional"){quadMode="individual";syncQuadControls();}}
 function deriveQuadRear(){const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),front=all["quad:front"];if(!front)return false;quadBoxBase=Number(front.state.base)||null;applyQuadSnapshot(quadScaleSnapshot(front,quadRatio));return true;}
 function syncQuadControls(){if($("quad-fin-controls"))$("quad-fin-controls").hidden=state.setup!=="quad";if($("quad-fin-role"))$("quad-fin-role").value=quadFin;if($("quad-ratio"))$("quad-ratio").value=fmtNum(quadRatio*100);if($("quad-ratio-value"))$("quad-ratio-value").value=fmtNum(quadRatio*100);if($("quad-ratio-out"))$("quad-ratio-out").textContent=fmtNum(quadRatio*100)+" %";if($("quad-mode"))$("quad-mode").textContent=quadMode==="proportional"?"Proportional von Front abgeleitet":"Individuell bearbeitet";if($("quad-reset-rear"))$("quad-reset-rear").hidden=quadFin!=="rear"||quadMode!=="individual";}
-function saveDesign(){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(!(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional"))all[designKey()]={geometrySchemaVersion:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};if(state.setup==="quad")all._quad={ratio:quadRatio,mode:quadMode};all._activeSetup=state.setup;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}}
+function saveDesign(){
+ try{
+  const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
+  if(!(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional")){
+   const snapshot={geometrySchemaVersion:13,state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
+   all[designKey()]=snapshot;
+   if(state.setup==="thruster"){
+    // Thruster side and center share all dimensional/outline data.
+    // Only the foil profile and role-specific foil type remain independent.
+    const otherType=state.finType==="side"?"center":"side";
+    const otherKey="thruster:"+otherType;
+    const previous=all[otherKey];
+    const otherState={...(previous?.state||snapshot.state),...cloneData(state),finType:otherType,foilType:otherType==="center"?"symmetric":"flat"};
+    all[otherKey]={
+     geometrySchemaVersion:13,
+     state:otherState,
+     outlinePoints:cloneData(outlinePoints),
+     foilSpline:cloneData(previous?.foilSpline??foilSpline),
+     frontSpline:cloneData(frontSpline),
+     importedOutline:cloneData(importedOutline),
+     importedAspect
+    };
+   }
+  }
+  if(state.setup==="quad")all._quad={ratio:quadRatio,mode:quadMode};
+  all._activeSetup=state.setup;
+  localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));
+ }catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}
+}
 function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(setup==="quad"&&all._quad){quadRatio=Math.max(.4,Math.min(1,Number(all._quad.ratio)||.75));quadMode=all._quad.mode==="individual"?"individual":"proportional";}const key=designKey(setup,finType),saved=all[key];if(!saved)return false;state={...state,...saved.state,setup,finType};const migratedBasePosition=Number(state.basePosition)===25;if(migratedBasePosition)state.basePosition=35;
  const migratedKeelBevelDefault=state.template==="fin25"&&Number(state.keelBevelCut)===0&&Number(state.keelBevelHeight)===12;if(migratedKeelBevelDefault)state.keelBevelCut=keelBevelDefaults.cut;
  const isBuiltIn=["fin37","fin25","fin7","fin15"].includes(state.template);
