@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=ux-215-20261202"></head>
-<body><header class="topbar"><a class="brand" href="../">FIN<span>LAB</span></a><span class="version" id="finlab-version" style="display:inline-flex!important;align-items:center;gap:6px;padding:7px 10px;border:1px solid #d69a62;border-radius:6px;color:#d69a62!important;font-size:11px!important;letter-spacing:.08em;white-space:nowrap;visibility:visible!important;opacity:1!important">BETA VERSION UX-215</span></header>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=ux-216-20261202"></head>
+<body><header class="topbar"><a class="brand" href="../">FIN<span>LAB</span></a><span class="version" id="finlab-version" style="display:inline-flex!important;align-items:center;gap:6px;padding:7px 10px;border:1px solid #d69a62;border-radius:6px;color:#d69a62!important;font-size:11px!important;letter-spacing:.08em;white-space:nowrap;visibility:visible!important;opacity:1!important">BETA VERSION UX-216</span></header>
 <main class="studio">
   <section class="studio-head"><div><p class="eyebrow">FINLAB / FIN DESIGNER</p><h1>Shape your <em>fin.</em></h1><p class="sub">Parametrische Finnenkonstruktion · Maße in mm · Live-3D-Modell</p></div><div class="head-actions"><span class="status"><i></i> Lokale Geometrie</span><button id="reset" class="secondary">Zurücksetzen</button></div></section>
   <div class="workspace">
@@ -56,10 +56,21 @@
   <section class="readout"><div><span>HEIGHT</span><strong id="read-height">120 mm</strong></div><div><span>BASE</span><strong id="read-base">110 mm</strong></div><div><span>TIP CHORD</span><strong id="read-tip">40 mm</strong></div><div><span>MAX THICKNESS</span><strong id="read-thick">8 mm</strong></div><div><span>AREA · EST.</span><strong id="read-area">—</strong></div><div><span>VOLUME · EST.</span><strong id="read-volume">—</strong></div></section>
   <footer><span>FINLAB · PARAMETRIC FIN STUDIO</span><span>Eigenständige Geometrie · Beta 0.2 · Nicht fertigungstechnisch validiert</span></footer>
 </main>
+<div id="reference-import-modal" class="reference-import-modal" hidden role="dialog" aria-modal="true" aria-labelledby="reference-import-title">
+ <div class="reference-import-dialog">
+  <div class="reference-import-head"><div><span class="eyebrow">REFERENZBILD</span><h2 id="reference-import-title">Bild ausrichten & kalibrieren</h2></div><button id="reference-modal-close" class="secondary" type="button">Schließen ✕</button></div>
+  <p class="reference-instruction"><strong>1 · Orientierung:</strong> Richte die Finne so aus, dass die Spitze nach <strong>oben rechts</strong> zeigt. Nutze Drehen und Spiegeln.</p>
+  <div class="reference-import-tools"><button id="reference-modal-rotate-left" class="secondary" type="button">↶ 90° drehen</button><button id="reference-modal-rotate-right" class="secondary" type="button">↷ 90° drehen</button><button id="reference-modal-flip-horizontal" class="secondary" type="button">↔ Horizontal spiegeln</button><button id="reference-modal-flip-vertical" class="secondary" type="button">↕ Vertikal spiegeln</button><button id="reference-modal-remove" class="secondary danger" type="button">Bild entfernen</button></div>
+  <div class="reference-preview-wrap"><svg id="reference-import-preview" viewBox="0 0 320 360" role="img" aria-label="Große Vorschau des Referenzbildes"><image id="reference-import-image" x="0" y="0" width="320" height="360" preserveAspectRatio="xMidYMid meet" pointer-events="none"></image><g id="reference-import-points" pointer-events="none"></g></svg></div>
+  <div class="reference-calibration-instruction"><strong>2 · Root Chord markieren</strong><p id="reference-modal-point-help">Klicke auf „Punkte setzen“. Markiere zuerst den Anfang der Root Chord (Leading Edge am Finnenfuß), danach ihr Ende (Trailing Edge am Finnenfuß). Bei einer Keel-Finne markierst du stattdessen A und C.</p></div>
+  <div class="reference-modal-actions"><button id="reference-modal-pick" class="primary" type="button">Punkte setzen</button><label class="reference-measure" for="reference-chord">3 · Tatsächliche Länge der markierten Strecke (mm)<input id="reference-chord" type="number" min="1" max="1000" step="0.1" value="110"></label><button id="reference-modal-accept" class="primary" type="button" disabled>Kalibrierung übernehmen</button></div>
+  <p id="reference-modal-status" class="reference-modal-status" aria-live="polite">Richte zunächst das Bild aus. Anschließend kannst du die beiden Messpunkte setzen.</p>
+ </div>
+</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.6/build/index.module.js"}}</script><script>
 window.addEventListener("error",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Datei konnte nicht geladen werden.</strong><span>'+String(event.message||"Unbekannter JavaScript- oder Netzwerkfehler")+'</span><small>Prüfe die Internetverbindung und lade die Seite erneut.</small></div>';});
 window.addEventListener("unhandledrejection",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Vorschau ist fehlgeschlagen.</strong><span>'+String(event.reason?.message||event.reason||"Unbekannter Fehler")+'</span></div>';});
-</script><script type="module" src="designer.js?v=ux-215-20261202"></script>
+</script><script type="module" src="designer.js?v=ux-216-20261202"></script>
 <script>
 (()=>{
  const views=[
