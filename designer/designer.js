@@ -7,7 +7,7 @@ import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 const $=id=>document.getElementById(id);
 const fmtNum=value=>{const n=Number(value);return Number.isFinite(n)?String(Number(n.toFixed(2))):"—";};
 const FINLAB_PREFS_KEY="finlab-user-settings-v1";
-const userPrefs=(()=>{try{return {...{unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showTangents:true,showAnchors:false,autosave:true,saveInterval:0},...JSON.parse(localStorage.getItem(FINLAB_PREFS_KEY)||"{}")};}catch{return {unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showTangents:true,showAnchors:false,autosave:true,saveInterval:0};}})();
+const userPrefs=(()=>{try{return {...{unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showTangents:false,showAnchors:false,autosave:true,saveInterval:0},...JSON.parse(localStorage.getItem(FINLAB_PREFS_KEY)||"{}")};}catch{return {unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showTangents:false,showAnchors:false,autosave:true,saveInterval:0};}})();
 const unitFactor=()=>userPrefs.unit==="in"?1/25.4:userPrefs.unit==="cm"?.1:1;
 const unitLabel=()=>userPrefs.unit==="in"?"in":userPrefs.unit==="cm"?"cm":"mm";
 const fmtLength=value=>{const n=Number(value)*unitFactor();return Number.isFinite(n)?String(Number(n.toFixed(Number(userPrefs.decimals)||0))):"—";};
@@ -1030,13 +1030,13 @@ function bindRepresentativeEditor(svg){
  const pointFromClient=(x,y)=>{const p=svg.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(svg.getScreenCTM().inverse());};
  svg.addEventListener("pointerdown",e=>{const hit=e.target.closest?.("[data-representative]");if(!hit)return;e.preventDefault();e.stopPropagation();
   const map=outlineViewMap(),p=pointFromClient(e.clientX,e.clientY),display=displayPointFromSvg(map,p.x,p.y),id=hit.dataset.representative,t=id==="base"?.015:id==="sweep"?.65:id==="tip"?.9:.985,pair=outlineAt(t);
-  drag={id,pointerId:e.pointerId,map,start:display,startHeight:state.height,startBase:state.base,startTip:state.tip,startSweep:state.sweep,direction:Math.sign(pair[1]-pair[0])||1};svg.setPointerCapture(e.pointerId);
+  drag={id,pointerId:e.pointerId,map,pointerStart:display,startHeight:state.height,startBase:state.base,startTip:state.tip,startSweep:state.sweep,direction:Math.sign(pair[1]-pair[0])||1};svg.setPointerCapture(e.pointerId);
  });
  svg.addEventListener("pointermove",e=>{if(!drag||drag.pointerId!==e.pointerId)return;pending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(frame)return;
-  frame=requestAnimationFrame(()=>{frame=0;const job=pending;if(!job||!drag||drag.pointerId!==job.pointerId)return;const p=pointFromClient(job.x,job.y),d=displayPointFromSvg(drag.map,p.x,p.y),dx=d[0]-drag.start[0],dy=d[1]-drag.start[1];
-   if(drag.id==="height")state.height=Math.max(20,Math.min(600,drag.startHeight+dy));
-   if(drag.id==="base")state.base=Math.max(20,Math.min(300,drag.startBase+dx*drag.direction));
-   if(drag.id==="tip")state.tip=Math.max(-100,Math.min(150,drag.startTip+2*dx*drag.direction));
+  frame=requestAnimationFrame(()=>{frame=0;const job=pending;if(!job||!drag||drag.pointerId!==job.pointerId)return;const p=pointFromClient(job.x,job.y),d=displayPointFromSvg(drag.map,p.x,p.y),dx=d[0]-drag.pointerStart[0],dy=d[1]-drag.pointerStart[1];
+   if(drag.id==="height")state.height=Math.max(1,Math.min(600,drag.startHeight+dy));
+   if(drag.id==="base")state.base=Math.max(55,Math.min(240,drag.startBase+dx*drag.direction));
+   if(drag.id==="tip")state.tip=Math.max(0,Math.min(110,drag.startTip+2*dx*drag.direction));
    if(drag.id==="sweep")state.sweep=Math.max(-100,Math.min(100,drag.startSweep+dx/.65));
    update({interactive:true});
   });
