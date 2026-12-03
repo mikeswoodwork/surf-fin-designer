@@ -7,7 +7,7 @@ import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 const $=id=>document.getElementById(id);
 const fmtNum=value=>{const n=Number(value);return Number.isFinite(n)?String(Number(n.toFixed(2))):"—";};
 const FINLAB_PREFS_KEY="finlab-user-settings-v1";
-const userPrefs=(()=>{try{return {...{unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,autosave:true,saveInterval:0},...JSON.parse(localStorage.getItem(FINLAB_PREFS_KEY)||"{}")};}catch{return {unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,autosave:true,saveInterval:0};}})();
+const userPrefs=(()=>{try{return {...{unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showTangents:true,showAnchors:false,autosave:true,saveInterval:0},...JSON.parse(localStorage.getItem(FINLAB_PREFS_KEY)||"{}")};}catch{return {unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showTangents:true,showAnchors:false,autosave:true,saveInterval:0};}})();
 const unitFactor=()=>userPrefs.unit==="in"?1/25.4:userPrefs.unit==="cm"?.1:1;
 const unitLabel=()=>userPrefs.unit==="in"?"in":userPrefs.unit==="cm"?"cm":"mm";
 const fmtLength=value=>{const n=Number(value)*unitFactor();return Number.isFinite(n)?String(Number(n.toFixed(Number(userPrefs.decimals)||0))):"—";};
@@ -1007,29 +1007,62 @@ function syncBezierJoin(segIndex,cpIndex,point){
   if(segIndex<segs.length-1){segs[segIndex+1][0]=point;segs[segIndex+1][1]=[segs[segIndex+1][1][0]+dx,segs[segIndex+1][1][1]+dy];}
  }
 }
+function representativeDefinitions(){
+ const h=Math.max(1,state.height),at=t=>{const pair=outlineAt(t);return [pair[0],pair[1],h*t];};
+ const base=at(.015),rake=at(.65),tip=at(.9),top=at(.985);
+ return [
+  {id:"height",label:"Höhe",point:[(top[0]+top[1])/2,h]},
+  {id:"base",label:"Root Chord",point:[base[1],base[2]]},
+  {id:"sweep",label:"Rake",point:[rake[0],rake[2]]},
+  {id:"tip",label:"Tip Chord",point:[tip[1],tip[2]]}
+ ];
+}
+function drawRepresentativeHandles(map=outlineViewMap()){
+ const group=$("representative-handles");if(!group)return;group.replaceChildren();const ns="http://www.w3.org/2000/svg";
+ representativeDefinitions().forEach(def=>{const q=map.toSvgDisplay(def.point),hit=document.createElementNS(ns,"circle"),dot=document.createElementNS(ns,"circle");
+  hit.setAttribute("class","representative-hit");hit.setAttribute("cx",q[0]);hit.setAttribute("cy",q[1]);hit.setAttribute("r","16");hit.setAttribute("data-representative",def.id);hit.setAttribute("tabindex","0");hit.setAttribute("role","slider");hit.setAttribute("aria-label",def.label+" anpassen");
+  dot.setAttribute("class","representative-point representative-"+def.id);dot.setAttribute("cx",q[0]);dot.setAttribute("cy",q[1]);dot.setAttribute("r","6.5");dot.setAttribute("pointer-events","none");group.append(hit,dot);
+ });
+}
+function displayPointFromSvg(map,x,y){return [(x-map.ox)/map.scale+map.minX,(360-y-map.oy)/map.scale+map.minY];}
+function bindRepresentativeEditor(svg){
+ let drag=null,frame=0,pending=null;
+ const pointFromClient=(x,y)=>{const p=svg.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(svg.getScreenCTM().inverse());};
+ svg.addEventListener("pointerdown",e=>{const hit=e.target.closest?.("[data-representative]");if(!hit)return;e.preventDefault();e.stopPropagation();
+  const map=outlineViewMap(),p=pointFromClient(e.clientX,e.clientY),display=displayPointFromSvg(map,p.x,p.y),id=hit.dataset.representative,t=id==="base"?.015:id==="sweep"?.65:id==="tip"?.9:.985,pair=outlineAt(t);
+  drag={id,pointerId:e.pointerId,map,start:display,startHeight:state.height,startBase:state.base,startTip:state.tip,startSweep:state.sweep,direction:Math.sign(pair[1]-pair[0])||1};svg.setPointerCapture(e.pointerId);
+ });
+ svg.addEventListener("pointermove",e=>{if(!drag||drag.pointerId!==e.pointerId)return;pending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(frame)return;
+  frame=requestAnimationFrame(()=>{frame=0;const job=pending;if(!job||!drag||drag.pointerId!==job.pointerId)return;const p=pointFromClient(job.x,job.y),d=displayPointFromSvg(drag.map,p.x,p.y),dx=d[0]-drag.start[0],dy=d[1]-drag.start[1];
+   if(drag.id==="height")state.height=Math.max(20,Math.min(600,drag.startHeight+dy));
+   if(drag.id==="base")state.base=Math.max(20,Math.min(300,drag.startBase+dx*drag.direction));
+   if(drag.id==="tip")state.tip=Math.max(-100,Math.min(150,drag.startTip+2*dx*drag.direction));
+   if(drag.id==="sweep")state.sweep=Math.max(-100,Math.min(100,drag.startSweep+dx/.65));
+   update({interactive:true});
+  });
+ });
+ const finish=e=>{if(!drag||drag.pointerId!==e.pointerId)return;drag=null;update();saveDesign();};
+ svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);
+}
 function drawOutlineHandles(refreshFields=true){
  const group=$("outline-handles"),tg=$("tangent-handles");if(!group||!tg)return;
  const segs=getOutlinePoints().segments,map=outlineViewMap(),els=[],lines=[],anchorHits=[],tangentHits=[];
  if(!Array.isArray(segs)){group.replaceChildren();tg.replaceChildren();selectedPoint=null;updateTangentFields();return;}
  segs.forEach((seg,si)=>{
-  [[0,1],[3,2]].forEach(([anchorIndex,handleIndex])=>{
-   const a=map.toSvg(seg[anchorIndex],si,anchorIndex),h=map.toSvg(seg[handleIndex],si,handleIndex);
-   lines.push('<line class="tangent-line" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+h[0]+'" y2="'+h[1]+'"/>');
-  });
+  [[0,1],[3,2]].forEach(([ai,hi])=>{const a=map.toSvg(seg[ai],si,ai),h=map.toSvg(seg[hi],si,hi);if(userPrefs.showTangents)lines.push('<line class="tangent-line" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+h[0]+'" y2="'+h[1]+'"/>');});
   seg.forEach((p,pi)=>{
-   // A shared join is drawn once, using the preceding segment's end.
    if(pi===0&&si>0)return;
-   // Fin 25's trailing-edge/root junction closes the outline; it is not an editable anchor.
    if(state.template==="fin25"&&si===segs.length-1&&pi===3)return;
+   const anchor=pi===0||pi===3;if(anchor&&!userPrefs.showAnchors)return;if(!anchor&&!userPrefs.showTangents)return;
    const [x,y]=map.toSvg(p,si,pi),active=selectedPoint?.seg===si&&selectedPoint?.cp===pi;
-   const anchor=pi===0||pi===3;
-   const hit='<circle class="handle-hit" data-seg="'+si+'" data-cp="'+pi+'" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="14" tabindex="0" role="button" aria-label="'+(anchor?"Ankerpunkt":"Tangentenpunkt")+(si+1)+'"/>';(anchor?anchorHits:tangentHits).push(hit);
-   els.push('<circle class="'+(anchor?'outline-handle':'tangent-handle')+(active?' selected':'')+'" data-seg="'+si+'" data-cp="'+pi+'" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+(anchor?(active?7:5):(active?6:4))+'" tabindex="0" role="button" aria-label="'+(anchor?"Ankerpunkt":"Tangentenpunkt")+' '+(si+1)+'"/>');
+   const hit='<circle class="handle-hit" data-seg="'+si+'" data-cp="'+pi+'" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="14" tabindex="0" role="button" aria-label="'+(anchor?"Ankerpunkt":"Tangentenpunkt")+' '+(si+1)+'"/>';
+   (anchor?anchorHits:tangentHits).push(hit);
+   els.push('<circle class="'+(anchor?'outline-handle':'tangent-handle')+(active?' selected':'')+'" data-seg="'+si+'" data-cp="'+pi+'" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+(anchor?(active?7:5):(active?6:4))+'"/>');
   });
  });
- group.innerHTML=anchorHits.join("")+els.filter(s=>s.includes('outline-handle')).join("");
- tg.innerHTML=lines.join("")+tangentHits.join("")+els.filter(s=>s.includes('tangent-handle')).join("");
- if(refreshFields)updateTangentFields();
+ group.innerHTML=anchorHits.join("")+els.filter(s=>s.includes("outline-handle")).join("");
+ tg.innerHTML=lines.join("")+tangentHits.join("")+els.filter(s=>s.includes("tangent-handle")).join("");
+ drawRepresentativeHandles(map);if(refreshFields)updateTangentFields();
 }
 function applyTangentFields(interactive=false){
  const sel=selectedPoint;
@@ -1274,6 +1307,7 @@ function bindReferenceImage(){
 }
 function bindOutlineEditor(){
  const svg=$("side-view");
+ bindRepresentativeEditor(svg);
  // On touchscreens several Bézier handles can overlap. Select the geometrically
  // nearest visible handle in CSS pixels instead of trusting SVG paint order.
  const nearestOutlineHandle=(clientX,clientY)=>{
@@ -1351,12 +1385,17 @@ function bindSettings(){
  bindValue("settings-unit","unit");bindValue("settings-decimals","decimals",v=>Math.max(0,Math.min(3,Number(v)||0)));
  bindValue("settings-axes","axes",v=>!!v);
  bindValue("settings-snap","snap",v=>!!v);
+ bindValue("settings-show-tangents","showTangents",v=>!!v);
+ bindValue("settings-show-anchors","showAnchors",v=>!!v);
  bindValue("settings-autosave","autosave",v=>!!v);
  bindValue("settings-save-interval","saveInterval",v=>Math.max(0,Number(v)||0));document.querySelectorAll(".view-axis").forEach(el=>el.style.display=userPrefs.axes?"":"none");
  if($("settings-image-visible")){$("settings-image-visible").checked=referenceVisible;$("settings-image-visible").addEventListener("change",e=>{referenceVisible=e.target.checked;userPrefs.imageVisible=referenceVisible;savePrefs();syncReferenceImage();renderReferenceImage();saveDesign();});}
  if($("settings-image-opacity")){$("settings-image-opacity").value=String(Math.round(referenceOpacity*100));$("settings-image-opacity").addEventListener("input",e=>{referenceOpacity=Number(e.target.value)/100;userPrefs.imageOpacity=Number(e.target.value);$("settings-image-opacity-out").textContent=e.target.value+" %";syncReferenceImage();renderReferenceImage();});$("settings-image-opacity").addEventListener("change",()=>{savePrefs();saveDesign();});}
  $("settings-image-reset")?.addEventListener("click",()=>{referenceOrientation=[1,0,0,1,0,0];referenceCalibration=null;referencePickMode=false;referencePickPoints=[];syncReferenceImage();renderReferenceImage();saveDesign();});
- const settingsOpen=$("toolbar-settings");settingsOpen?.addEventListener("click",()=>{["settings-unit","settings-decimals","settings-axes","settings-snap","settings-autosave","settings-save-interval"].forEach(id=>{const el=$(id),key=({ "settings-unit":"unit","settings-decimals":"decimals","settings-axes":"axes","settings-snap":"snap","settings-autosave":"autosave","settings-save-interval":"saveInterval"})[id];if(el){if(el.type==="checkbox")el.checked=!!userPrefs[key];else el.value=String(userPrefs[key]);}});if($("settings-image-visible"))$("settings-image-visible").checked=referenceVisible;if($("settings-image-opacity"))$("settings-image-opacity").value=String(Math.round(referenceOpacity*100));if($("settings-image-opacity-out"))$("settings-image-opacity-out").textContent=Math.round(referenceOpacity*100)+" %";});
+ const guide=$("editor-guide"),closeGuide=()=>{if(guide)guide.hidden=true;try{localStorage.setItem("finlab-editor-guide-seen-v1","1");}catch{}};
+ $("editor-guide-open")?.addEventListener("click",()=>{if(guide)guide.hidden=false;});$("editor-guide-close")?.addEventListener("click",closeGuide);$("editor-guide-ok")?.addEventListener("click",closeGuide);guide?.addEventListener("click",e=>{if(e.target===guide)closeGuide();});
+ try{if(!localStorage.getItem("finlab-editor-guide-seen-v1")&&guide)guide.hidden=false;}catch{}
+ const settingsOpen=$("toolbar-settings");settingsOpen?.addEventListener("click",()=>{["settings-unit","settings-decimals","settings-axes","settings-snap","settings-show-tangents","settings-show-anchors","settings-autosave","settings-save-interval"].forEach(id=>{const el=$(id),key=({ "settings-unit":"unit","settings-decimals":"decimals","settings-axes":"axes","settings-snap":"snap","settings-show-tangents":"showTangents","settings-show-anchors":"showAnchors","settings-autosave":"autosave","settings-save-interval":"saveInterval"})[id];if(el){if(el.type==="checkbox")el.checked=!!userPrefs[key];else el.value=String(userPrefs[key]);}});if($("settings-image-visible"))$("settings-image-visible").checked=referenceVisible;if($("settings-image-opacity"))$("settings-image-opacity").value=String(Math.round(referenceOpacity*100));if($("settings-image-opacity-out"))$("settings-image-opacity-out").textContent=Math.round(referenceOpacity*100)+" %";$("settings-show-tangents").checked=!!userPrefs.showTangents;$("settings-show-anchors").checked=!!userPrefs.showAnchors;});
  if(window.finlabGetGridVisible&&$("settings-grid"))$("settings-grid").checked=window.finlabGetGridVisible();
 }
 let autosaveIntervalTimer=0;
