@@ -1,0 +1,53 @@
+/* V2.34 – Graphite & Sand for the landing and Longboard selection pages */
+:root{--page-sand:#D8CBB8;--page-linen:#EEE6D9;--page-card:#E6DDCF;--page-graphite:#303438;--page-orange:#D97832;--page-line:#C7BBAA}
+body.landing-page,body.single-choice-page{min-height:100vh;background:var(--page-sand)!important;color:var(--page-graphite)!important}
+body.landing-page .topbar,body.single-choice-page .topbar{background:#242729!important;color:#F1EEE7!important;border-bottom:1px solid #343638!important}
+body.landing-page .brand,body.single-choice-page .brand{color:#F1EEE7!important}
+body.landing-page .brand span,body.single-choice-page .brand span{color:var(--page-orange)!important}
+body.landing-page .version,body.single-choice-page .version{color:#D8CBB8!important}
+body.landing-page .layout,body.single-choice-page .layout{max-width:1250px;padding-top:clamp(34px,5vw,58px);padding-bottom:36px}
+body.landing-page .intro,body.single-choice-page .intro{margin-bottom:34px}
+body.landing-page .eyebrow,body.single-choice-page .eyebrow{color:var(--page-orange)!important}
+body.landing-page h1,body.single-choice-page h1{color:var(--page-graphite)!important}
+body.landing-page h1 em,body.single-choice-page h1 em{color:var(--page-orange)!important}
+body.landing-page .sub,body.single-choice-page .sub{color:#494943!important}
+body.landing-page .setup-grid,body.single-choice-page .setup-grid{gap:18px}
+body.landing-page .setup-card,body.single-choice-page .setup-card{background:var(--page-linen)!important;color:var(--page-graphite)!important;border:1px solid var(--page-line)!important;border-radius:14px!important;box-shadow:0 3px 12px rgba(65,55,35,.055);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+body.landing-page .setup-card:hover,body.single-choice-page .setup-card:hover{border-color:var(--page-orange)!important;box-shadow:0 7px 20px rgba(65,55,35,.10);transform:translateY(-2px)}
+body.landing-page .setup-image,body.single-choice-page .setup-image{background:var(--page-card)!important}
+body.landing-page .setup-image img{filter:none}
+body.single-choice-page .fin-outline-preview{background:var(--page-card)!important}
+body.single-choice-page .fin-outline-preview svg path:first-child{fill:#77736D!important;fill-opacity:.24!important;stroke:var(--page-orange)!important}
+body.single-choice-page .fin-outline-preview svg path+path{stroke:#A99D8E!important}
+body.landing-page .card-index,body.single-choice-page .card-index{color:var(--page-orange)!important}
+body.landing-page .card-copy h2,body.single-choice-page .card-copy h2{color:var(--page-orange)!important}
+body.landing-page .card-copy p,body.single-choice-page .card-copy p{color:var(--page-graphite)!important}
+body.landing-page .choose,body.single-choice-page .choose{color:#B95F22!important}
+body.landing-page footer,body.single-choice-page footer{color:#625D55!important;border-color:var(--page-line)!important}
+body.single-choice-page footer a{color:#B95F22!important}
+@media(max-width:760px){
+ body.landing-page .layout,body.single-choice-page .layout{padding-top:30px}
+ body.landing-page .intro,body.single-choice-page .intro{margin-bottom:25px}
+ body.landing-page .setup-grid,body.single-choice-page .setup-grid{gap:13px}
+ body.landing-page .setup-card,body.single-choice-page .setup-card{border-radius:12px!important}
+}
+
+
+/* V2.35 – dark artwork wells on the main setup chooser, matching the Singlefin cards */
+body.landing-page .setup-image{
+ background:#202426!important;
+}
+body.landing-page .setup-image img{
+ background:transparent!important;
+}
+
+
+/* V2.36 – setup and fin names use the same dark title color */
+body.landing-page .card-copy h2,
+body.single-choice-page .card-copy h2{color:#303438!important}
+
+/* V2.37 – dark illustration wells on both selection steps */
+body.landing-page .setup-image,
+body.single-choice-page .fin-outline-preview{background:#202426!important}
+body.single-choice-page .fin-outline-preview svg path:first-child{fill:#77736D!important;fill-opacity:.28!important;stroke:#D97832!important}
+body.single-choice-page .fin-outline-preview svg path+path{stroke:#8B857B!important}
