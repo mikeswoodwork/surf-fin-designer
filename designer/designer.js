@@ -7,7 +7,7 @@ import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 const $=id=>document.getElementById(id);
 const fmtNum=value=>{const n=Number(value);return Number.isFinite(n)?String(Number(n.toFixed(2))):"—";};
 const FINLAB_PREFS_KEY="finlab-user-settings-v1";
-const userPrefs=(()=>{try{return {...{unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showTangents:false,showAnchors:false,autosave:true,saveInterval:0},...JSON.parse(localStorage.getItem(FINLAB_PREFS_KEY)||"{}")};}catch{return {unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showTangents:false,showAnchors:false,autosave:true,saveInterval:0};}})();
+const userPrefs=(()=>{try{return {...{unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showAnchors:false,autosave:true,saveInterval:0},...JSON.parse(localStorage.getItem(FINLAB_PREFS_KEY)||"{}")};}catch{return {unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showAnchors:false,autosave:true,saveInterval:0};}})();
 const unitFactor=()=>userPrefs.unit==="in"?1/25.4:userPrefs.unit==="cm"?.1:1;
 const unitLabel=()=>userPrefs.unit==="in"?"in":userPrefs.unit==="cm"?"cm":"mm";
 const fmtLength=value=>{const n=Number(value)*unitFactor();return Number.isFinite(n)?String(Number(n.toFixed(Number(userPrefs.decimals)||0))):"—";};
@@ -1049,11 +1049,11 @@ function drawOutlineHandles(refreshFields=true){
  const segs=getOutlinePoints().segments,map=outlineViewMap(),els=[],lines=[],anchorHits=[],tangentHits=[];
  if(!Array.isArray(segs)){group.replaceChildren();tg.replaceChildren();selectedPoint=null;updateTangentFields();return;}
  segs.forEach((seg,si)=>{
-  [[0,1],[3,2]].forEach(([ai,hi])=>{const a=map.toSvg(seg[ai],si,ai),h=map.toSvg(seg[hi],si,hi);if(userPrefs.showTangents)lines.push('<line class="tangent-line" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+h[0]+'" y2="'+h[1]+'"/>');});
+  [[0,1],[3,2]].forEach(([ai,hi])=>{const a=map.toSvg(seg[ai],si,ai),h=map.toSvg(seg[hi],si,hi);lines.push('<line class="tangent-line" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+h[0]+'" y2="'+h[1]+'"/>');});
   seg.forEach((p,pi)=>{
    if(pi===0&&si>0)return;
    if(state.template==="fin25"&&si===segs.length-1&&pi===3)return;
-   const anchor=pi===0||pi===3;if(anchor&&!userPrefs.showAnchors)return;if(!anchor&&!userPrefs.showTangents)return;
+   const anchor=pi===0||pi===3;if(anchor&&!userPrefs.showAnchors)return;
    const [x,y]=map.toSvg(p,si,pi),active=selectedPoint?.seg===si&&selectedPoint?.cp===pi;
    const hit='<circle class="handle-hit" data-seg="'+si+'" data-cp="'+pi+'" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="14" tabindex="0" role="button" aria-label="'+(anchor?"Ankerpunkt":"Tangentenpunkt")+' '+(si+1)+'"/>';
    (anchor?anchorHits:tangentHits).push(hit);
@@ -1062,6 +1062,7 @@ function drawOutlineHandles(refreshFields=true){
  });
  group.innerHTML=anchorHits.join("")+els.filter(s=>s.includes("outline-handle")).join("");
  tg.innerHTML=lines.join("")+tangentHits.join("")+els.filter(s=>s.includes("tangent-handle")).join("");
+ const anchorToggle=$("toggle-anchors");if(anchorToggle){anchorToggle.setAttribute("aria-pressed",String(!!userPrefs.showAnchors));anchorToggle.textContent=userPrefs.showAnchors?"Ankerpunkte ausblenden":"Ankerpunkte anzeigen";}
  drawRepresentativeHandles(map);if(refreshFields)updateTangentFields();
 }
 function applyTangentFields(interactive=false){
@@ -1307,6 +1308,7 @@ function bindReferenceImage(){
 }
 function bindOutlineEditor(){
  const svg=$("side-view");
+ $("toggle-anchors")?.addEventListener("click",()=>{userPrefs.showAnchors=!userPrefs.showAnchors;savePrefs();drawOutlineHandles();});
  bindRepresentativeEditor(svg);
  // On touchscreens several Bézier handles can overlap. Select the geometrically
  // nearest visible handle in CSS pixels instead of trusting SVG paint order.
@@ -1385,8 +1387,6 @@ function bindSettings(){
  bindValue("settings-unit","unit");bindValue("settings-decimals","decimals",v=>Math.max(0,Math.min(3,Number(v)||0)));
  bindValue("settings-axes","axes",v=>!!v);
  bindValue("settings-snap","snap",v=>!!v);
- bindValue("settings-show-tangents","showTangents",v=>!!v);
- bindValue("settings-show-anchors","showAnchors",v=>!!v);
  bindValue("settings-autosave","autosave",v=>!!v);
  bindValue("settings-save-interval","saveInterval",v=>Math.max(0,Number(v)||0));document.querySelectorAll(".view-axis").forEach(el=>el.style.display=userPrefs.axes?"":"none");
  if($("settings-image-visible")){$("settings-image-visible").checked=referenceVisible;$("settings-image-visible").addEventListener("change",e=>{referenceVisible=e.target.checked;userPrefs.imageVisible=referenceVisible;savePrefs();syncReferenceImage();renderReferenceImage();saveDesign();});}
@@ -1395,7 +1395,7 @@ function bindSettings(){
  const guide=$("editor-guide"),closeGuide=()=>{if(guide)guide.hidden=true;try{localStorage.setItem("finlab-editor-guide-seen-v1","1");}catch{}};
  $("editor-guide-open")?.addEventListener("click",()=>{if(guide)guide.hidden=false;});$("editor-guide-close")?.addEventListener("click",closeGuide);$("editor-guide-ok")?.addEventListener("click",closeGuide);guide?.addEventListener("click",e=>{if(e.target===guide)closeGuide();});
  try{if(!localStorage.getItem("finlab-editor-guide-seen-v1")&&guide)guide.hidden=false;}catch{}
- const settingsOpen=$("toolbar-settings");settingsOpen?.addEventListener("click",()=>{["settings-unit","settings-decimals","settings-axes","settings-snap","settings-show-tangents","settings-show-anchors","settings-autosave","settings-save-interval"].forEach(id=>{const el=$(id),key=({ "settings-unit":"unit","settings-decimals":"decimals","settings-axes":"axes","settings-snap":"snap","settings-show-tangents":"showTangents","settings-show-anchors":"showAnchors","settings-autosave":"autosave","settings-save-interval":"saveInterval"})[id];if(el){if(el.type==="checkbox")el.checked=!!userPrefs[key];else el.value=String(userPrefs[key]);}});if($("settings-image-visible"))$("settings-image-visible").checked=referenceVisible;if($("settings-image-opacity"))$("settings-image-opacity").value=String(Math.round(referenceOpacity*100));if($("settings-image-opacity-out"))$("settings-image-opacity-out").textContent=Math.round(referenceOpacity*100)+" %";$("settings-show-tangents").checked=!!userPrefs.showTangents;$("settings-show-anchors").checked=!!userPrefs.showAnchors;});
+ const settingsOpen=$("toolbar-settings");settingsOpen?.addEventListener("click",()=>{["settings-unit","settings-decimals","settings-axes","settings-snap","settings-autosave","settings-save-interval"].forEach(id=>{const el=$(id),key=({ "settings-unit":"unit","settings-decimals":"decimals","settings-axes":"axes","settings-snap":"snap","settings-autosave":"autosave","settings-save-interval":"saveInterval"})[id];if(el){if(el.type==="checkbox")el.checked=!!userPrefs[key];else el.value=String(userPrefs[key]);}});if($("settings-image-visible"))$("settings-image-visible").checked=referenceVisible;if($("settings-image-opacity"))$("settings-image-opacity").value=String(Math.round(referenceOpacity*100));if($("settings-image-opacity-out"))$("settings-image-opacity-out").textContent=Math.round(referenceOpacity*100)+" %";});
  if(window.finlabGetGridVisible&&$("settings-grid"))$("settings-grid").checked=window.finlabGetGridVisible();
 }
 let autosaveIntervalTimer=0;
