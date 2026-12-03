@@ -555,7 +555,7 @@ function rootChordSemanticEdges(){
   // Fin 25 uses the original unbeveled trailing root point B as the Root-Chord datum.
  const src=sourceSplines[state.template]||sourceSplines.fin37;
  const scale=state.base/(shape.base||src.base);
- return {leading:0,trailing:((state.template==="fin37"||(state.setup==="sidebites"&&["fin21","fin20"].includes(state.template)))?-1:1)*(shape.base||src.base)*scale};
+ return {leading:0,trailing:(state.template==="fin37"?-1:1)*(shape.base||src.base)*scale};
 }
 function updateFinBase(){
  if(!scene||!finMesh)return;
@@ -673,16 +673,16 @@ const sourceSplines={
   "height": 63.5,
   "base": 211.8296439,
   "segments": [
-   [[0,0],[-20.794486,7.511697],[-189.061029,63.5],[-215.267462,63.5]],
-   [[-215.267462,63.5],[-226.383859,63.5],[-224.389256,42.994792],[-211.829644,0]]
+   [[0,0],[20.794486,7.511697],[189.061029,63.5],[215.267462,63.5]],
+   [[215.267462,63.5],[226.383859,63.5],[224.389256,42.994792],[211.829644,0]]
   ]
  },
  "fin20": {
   "height": 69.85,
   "base": 134.2954472,
   "segments": [
-   [[0,0],[-17.330914,15.086192],[-90.747847,69.85],[-127.491427,69.85]],
-   [[-127.491427,69.85],[-153.223383,69.85],[-148.788253,37.420197],[-134.295447,0]]
+   [[0,0],[17.330914,15.086192],[90.747847,69.85],[127.491427,69.85]],
+   [[127.491427,69.85],[153.223383,69.85],[148.788253,37.420197],[134.295447,0]]
   ]
  },
  "fin25": {
@@ -908,7 +908,7 @@ const sourceSplines={
 function migrateOutlineToCanonical(points,template){
  if(!points?.segments?.length||template==="custom")return points;
  const marker=points.coordinateConvention||"";
- const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":template==="fin25"?"fin25-rootchord-cutplane-v22":"leading-edge-origin-positive-x-v7";
+ const expectedMarker=template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":template==="fin25"?"fin25-rootchord-cutplane-v22":template==="fin21"?"fin21-pdf-leading-edge-origin-positive-x-v1":template==="fin20"?"fin20-pdf-leading-edge-origin-positive-x-v1":"leading-edge-origin-positive-x-v7";
  if(marker===expectedMarker)return points;
  const src=sourceSplines[template];
  if(!src)return points;
@@ -972,7 +972,7 @@ function defaultOutline(){
  if(sidebiteTemplate&&state.template==="fin37")segments=segments.map(seg=>seg.map(([x,y])=>[x*sidebiteScale,y*sidebiteScale]));
  const tipHits=bezierHitsAt(segments,sidebiteTemplate?sidebiteHeight-1e-5:s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
  const rootChord=sidebiteTemplate?(state.template==="fin37"?95:s.base):(keel?.rootChord||s.base);
- return {segments,height:sidebiteHeight,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-cutplane-v22":"leading-edge-origin-positive-x-v7"};
+ return {segments,height:sidebiteHeight,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-cutplane-v22":state.template==="fin21"?"fin21-pdf-leading-edge-origin-positive-x-v1":state.template==="fin20"?"fin20-pdf-leading-edge-origin-positive-x-v1":"leading-edge-origin-positive-x-v7"};
 }
 function ensureFin37NativeOrientation(){
  if(state.template!=="fin37")return false;
@@ -1022,7 +1022,7 @@ function outlineAt(v){
  const tipCorrection=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(p.sweep||0)*scale)*t;
  // Fin 37 retains the native PDF direction: LE is the first/root point at x=0,
  // TE is the last/root point at x=-base. Do not mirror or rotate its side view.
- return (state.template==="fin37"||(state.setup==="sidebites"&&["fin21","fin20"].includes(state.template)))?[right+shift+tipCorrection,left+shift-tipCorrection]:[left+shift-tipCorrection,right+shift+tipCorrection];
+ return state.template==="fin37"?[right+shift+tipCorrection,left+shift-tipCorrection]:[left+shift-tipCorrection,right+shift+tipCorrection];
 }
 function sweepOffset(y,s){return state.sweep*(y/s.height);}
 function pointSlope(points,k){return 0;}
