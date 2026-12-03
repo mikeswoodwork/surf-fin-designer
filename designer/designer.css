@@ -325,3 +325,8 @@ body{background:#111417}
 /* Keep undo / redo as visible first-class toolbar actions */
 .finlab-toolbar #toolbar-undo,.finlab-toolbar #toolbar-redo{display:inline-flex!important;opacity:1;visibility:visible}
 .finlab-toolbar #toolbar-undo:disabled,.finlab-toolbar #toolbar-redo:disabled{opacity:.42}
+
+/* Persistent product version in the top-right toolbar */
+.finlab-toolbar{position:relative}
+.finlab-toolbar .version-tag{display:inline-flex!important;position:static;align-items:center;justify-content:center;flex:0 0 auto;margin-left:8px;padding:5px 9px;border:1px solid #4a5157;border-radius:6px;background:#20262b;color:#c5cbd0;font-size:10px;font-weight:600;letter-spacing:.08em;line-height:1;white-space:nowrap}
+@media(max-width:600px){.finlab-toolbar .version-tag{margin-left:2px;padding:5px 6px;font-size:9px}.finlab-toolbar{gap:4px}}
