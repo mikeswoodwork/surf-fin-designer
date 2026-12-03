@@ -1028,7 +1028,7 @@ function displayPointFromSvg(map,x,y){return [(x-map.ox)/map.scale+map.minX,(360
 function bindRepresentativeEditor(svg){
  let drag=null,frame=0,pending=null;
  const pointFromClient=(x,y)=>{const p=svg.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(svg.getScreenCTM().inverse());};
- svg.addEventListener("pointerdown",e=>{const hit=e.target.closest?.("[data-representative]");if(!hit)return;e.preventDefault();e.stopPropagation();
+ svg.addEventListener("pointerdown",e=>{const hit=e.target.closest?.("[data-representative]");if(!hit)return;e.preventDefault();e.stopImmediatePropagation();
   const map=outlineViewMap(),p=pointFromClient(e.clientX,e.clientY),display=displayPointFromSvg(map,p.x,p.y),id=hit.dataset.representative,t=id==="base"?.015:id==="sweep"?.65:id==="tip"?.9:.985,pair=outlineAt(t);
   drag={id,pointerId:e.pointerId,map,pointerStart:display,startHeight:state.height,startBase:state.base,startTip:state.tip,startSweep:state.sweep,direction:Math.sign(pair[1]-pair[0])||1};svg.setPointerCapture(e.pointerId);
  });
