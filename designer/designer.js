@@ -909,7 +909,7 @@ function syncKeelBevelControls(){
  for(const [key,id] of [["keelBevelCut","keel-bevel-cut"],["keelBevelHeight","keel-bevel-height"]]){const value=Number(state[key]??(key==="keelBevelCut"?0:12));if($(id))$(id).value=fmtNum(value);if($(id+"-value"))$(id+"-value").value=fmtLength(value);if($(id+"-out"))$(id+"-out").textContent=fmtLength(value)+" "+unitLabel();}
  if($("keel-bevel-angle"))$("keel-bevel-angle").textContent=fmtNum(keelBevelGeometry().angle)+"°";
 }
-function applyKeelBevelValue(key,value){if(state.setup!=="twin"||state.template!=="fin25")return;const cut=key==="keelBevelCut",min=0,max=cut?Math.max(0,Math.min(200,(Number(state.base)||sourceSplines.fin25.base)-1)):50;let n=Number(value);if(!Number.isFinite(n))return;n=Math.max(min,Math.min(max,n));state[key]=n;const id=cut?"keel-bevel-cut":"keel-bevel-height";$(id).value=fmtNum(n);$(id+"-value").value=fmtLength(n);$(id+"-out").textContent=fmtLength(n)+" "+unitLabel();outlinePoints=defaultOutline();if(outlinePoints?.base)state.base=outlinePoints.base;syncInputs();syncKeelBevelControls();update({interactive:true});}
+function applyKeelBevelValue(key,value){if(state.setup!=="twin"||state.template!=="fin25")return;const cut=key==="keelBevelCut",min=0,max=cut?Math.max(0,Math.min(200,(Number(state.base)||sourceSplines.fin25.base)-1)):50;let n=Number(value);if(!Number.isFinite(n))return;n=Math.max(min,Math.min(max,n));state[key]=n;const id=cut?"keel-bevel-cut":"keel-bevel-height";$(id).value=fmtNum(n);$(id+"-value").value=fmtLength(n);$(id+"-out").textContent=fmtLength(n)+" "+unitLabel();syncKeelBevelControls();update({interactive:true});}
 function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
  const keel=state.template==="fin25"?keelBevelGeometry(s.segments):null;const segments=keel?keel.segments:s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
@@ -1738,7 +1738,7 @@ $("export-format").addEventListener("change",()=>{
  document.querySelectorAll('input[name="export-scope"]').forEach(r=>{r.disabled=restricted;if(restricted&&r.value!=="individual"&&r.checked)r.checked=false;});
 });
 $("export-download").addEventListener("click",runManufacturingExport);
-$("reset-keel-bevel").addEventListener("click",()=>{state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;outlinePoints=defaultOutline();syncKeelBevelControls();update();});
+$("reset-keel-bevel").addEventListener("click",()=>{if(state.setup!=="twin"||state.template!=="fin25")return;state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;syncKeelBevelControls();update();});
 for(const [key,id] of [["keelBevelCut","keel-bevel-cut"],["keelBevelHeight","keel-bevel-height"]]){const range=$(id),number=$(id+"-value");range.addEventListener("input",()=>applyKeelBevelValue(key,range.value));range.addEventListener("change",()=>update());number.addEventListener("input",()=>{if(number.value!=="")applyKeelBevelValue(key,parseLength(number.value));});number.addEventListener("change",()=>{if(number.value==="")number.value=fmtLength(state[key]);applyKeelBevelValue(key,parseLength(number.value));update();});}
 $("reset").addEventListener("click",()=>{
  state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;
