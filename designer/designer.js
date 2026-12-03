@@ -1110,9 +1110,13 @@ function bindProfileEditors(){
 }
 
 function syncOutlineParametersAfterEdit(finalizeHeight=false){
- // Editing the side-view outline must never rewrite the independent Height
- // parameter. The outline stays in its reference coordinate system and is
- // mapped to state.height by outlineDisplayPoint().
+ // Keep the editable outline's own coordinate-space height in sync with its
+ // actual Bezier span, but never overwrite the user's physical fin height.
+ // outlineDisplayPoint() and outlineAt() map this reference span to state.height.
+ const shape=getOutlinePoints(),segs=shape.segments||[];
+ const ys=segs.flatMap(seg=>Array.from({length:121},(_,i)=>bezierPoint(seg,i/120)[1])).filter(Number.isFinite);
+ const outlineSpan=Math.max(1,...ys);
+ shape.height=outlineSpan;
  syncKeelBevelParametersFromOutline();
  syncInputs();
 }
