@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=v2.50"></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=v2.51"></head>
 <body><header class="topbar finlab-toolbar">
   <div class="toolbar-left"><a class="brand" href="../" aria-label="FINLAB Startseite">FIN<span>LAB</span></a><span class="toolbar-divider"></span><label class="toolbar-select-label" for="setup">Finnensystem</label><div id="setup-select-slot"></div></div>
   <div class="toolbar-actions">
@@ -11,7 +11,7 @@
     <button id="reset" class="toolbar-icon-button reset-toolbar" type="button" aria-label="Konstruktion zurücksetzen" title="Zurücksetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8A8 8 0 1 1 4 14"/><path d="M4.5 3.8V8h4.2"/></svg></button>
     <button id="toolbar-settings" class="toolbar-icon-button" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.7 14.2 1.2.9-1.7 2.9-1.5-.6a8.3 8.3 0 0 1-1.7 1l-.2 1.6h-3.6l-.3-1.6a8.3 8.3 0 0 1-1.7-1l-1.5.6L7 15.1l1.2-.9a7.6 7.6 0 0 1 0-2l-1.2-.9 1.7-2.9 1.5.6a8.3 8.3 0 0 1 1.7-1l.3-1.6h3.6l.2 1.6a8.3 8.3 0 0 1 1.7 1l1.5-.6 1.7 2.9-1.2.9a7.6 7.6 0 0 1 0 2Z"/></svg></button>
   </div>
-  <span class="version version-tag" id="finlab-version">V2.50</span>
+  <span class="version version-tag" id="finlab-version">V2.51</span>
 </header>
 <main class="studio">
   <section class="studio-head"><div><p class="eyebrow">FINLAB / FIN DESIGNER</p><h1>Shape your <em>fin.</em></h1><p class="sub">Parametrische Finnenkonstruktion · Maße in mm · Live-3D-Modell</p></div><div class="head-actions"><span class="status"><i></i> Lokale Geometrie</span></div></section>
@@ -20,7 +20,7 @@
     <aside class="controls">
       <div class="tabs" aria-label="Konstruktionsbereiche">
  <button class="tab active" data-tab="shape" type="button"><svg class="tab-icon tab-icon-side" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 39 C13 31 18 18 29 11 C34 8 39 8 42 9 C34 16 31 24 31 39 Z"/><path d="M7 39H31"/></svg><span>Form</span></button>
- <button class="tab" data-tab="foil" type="button"><svg class="tab-icon tab-icon-profile" viewBox="0 0 64 48" aria-hidden="true"><path d="M6 40 C13 31 19 17 31 10 C40 5 50 5 58 7 C48 15 44 25 43 40" class="tab-axis"/><path d="M6 40H43" class="tab-axis"/><path d="M7 39 C13 33 24 33 31 39 C24 45 13 45 7 39Z" class="tab-foil"/></svg><span>Profil</span></button>
+ <button class="tab" data-tab="foil" type="button"><svg class="tab-icon tab-icon-profile" viewBox="0 0 64 48" aria-hidden="true"><path d="M6 40 C13 31 19 17 31 10 C40 5 50 5 58 7 C48 15 44 25 43 40" class="tab-axis"/><path d="M6 40H43" class="tab-axis"/><path d="M6 40 C13 34.5 24 34.5 31 37 C36 38.2 40 39.2 43 40 C40 40.8 36 41.8 31 43 C24 45.5 13 45.5 6 40Z" class="tab-foil"/></svg><span>Profil</span></button>
  <button class="tab" data-tab="setup" type="button"><svg class="tab-icon tab-icon-box" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 16 24 7 40 16 24 25Z"/><path d="M8 16V34L24 42V25"/><path d="M40 16V34L24 42"/><path d="M14 19 24 25 34 19" class="tab-box-detail"/></svg><span>Boxtyp</span></button>
  <button class="tab" data-tab="export" hidden>04 Export</button>
  </div>
@@ -87,7 +87,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.6/build/index.module.js"}}</script><script>
 window.addEventListener("error",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Datei konnte nicht geladen werden.</strong><span>'+String(event.message||"Unbekannter JavaScript- oder Netzwerkfehler")+'</span><small>Prüfe die Internetverbindung und lade die Seite erneut.</small></div>';});
 window.addEventListener("unhandledrejection",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Vorschau ist fehlgeschlagen.</strong><span>'+String(event.reason?.message||event.reason||"Unbekannter Fehler")+'</span></div>';});
-</script><script type="module" src="designer.js?v=v2.50"></script>
+</script><script type="module" src="designer.js?v=v2.51"></script>
 <script>
 (()=>{
  const views=[
