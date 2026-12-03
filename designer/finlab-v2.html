@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=v2.56"></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=v2.57"></head>
 <body><header class="topbar finlab-toolbar">
   <div class="toolbar-left"><a class="brand" href="../" aria-label="FINLAB Startseite">FIN<span>LAB</span></a><span class="toolbar-divider"></span><label class="toolbar-select-label" for="setup">Finnensystem</label><div id="setup-select-slot"></div></div>
   <div class="toolbar-actions">
@@ -11,7 +11,7 @@
     <button id="reset" class="toolbar-icon-button reset-toolbar" type="button" aria-label="Konstruktion zurücksetzen" title="Zurücksetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8A8 8 0 1 1 4 14"/><path d="M4.5 3.8V8h4.2"/></svg></button>
     <button id="toolbar-settings" class="toolbar-icon-button" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="M10 3.8h4l.55 2.1a7.5 7.5 0 0 1 1.55.9l2.05-.75 2 3.46-1.5 1.55a7.4 7.4 0 0 1 0 1.88l1.5 1.55-2 3.46-2.05-.75a7.5 7.5 0 0 1-1.55.9L14 20.2h-4l-.55-2.1a7.5 7.5 0 0 1-1.55-.9l-2.05.75-2-3.46 1.5-1.55a7.4 7.4 0 0 1 0-1.88L3.85 8.5l2-3.46 2.05.75a7.5 7.5 0 0 1 1.55-.9L10 2.8Z"/></svg></button>
   </div>
-  <span class="version version-tag" id="finlab-version">V2.56</span>
+  <span class="version version-tag" id="finlab-version">V2.57</span>
 </header>
 <main class="studio">
   <section class="studio-head"><div><p class="eyebrow">FINLAB / FIN DESIGNER</p><h1>Shape your <em>fin.</em></h1><p class="sub">Parametrische Finnenkonstruktion · Maße in mm · Live-3D-Modell</p></div><div class="head-actions"><span class="status"><i></i> Lokale Geometrie</span></div></section>
@@ -87,7 +87,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.6/build/index.module.js"}}</script><script>
 window.addEventListener("error",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Datei konnte nicht geladen werden.</strong><span>'+String(event.message||"Unbekannter JavaScript- oder Netzwerkfehler")+'</span><small>Prüfe die Internetverbindung und lade die Seite erneut.</small></div>';});
 window.addEventListener("unhandledrejection",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Vorschau ist fehlgeschlagen.</strong><span>'+String(event.reason?.message||event.reason||"Unbekannter Fehler")+'</span></div>';});
-</script><script type="module" src="designer.js?v=v2.56"></script>
+</script><script type="module" src="designer.js?v=v2.57"></script>
 <script>
 (()=>{
  const views=[
@@ -106,11 +106,11 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
 </script><div id="settings-dialog" class="settings-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
  <div class="settings-card"><div class="settings-head"><div><span class="eyebrow">FINLAB</span><h2 id="settings-title">Einstellungen</h2></div><button id="settings-close" class="toolbar-icon-button" type="button" aria-label="Schließen">×</button></div>
  <div class="settings-section"><strong>Allgemein</strong><label class="settings-field">Maßeinheit<select id="settings-unit"><option value="mm">Millimeter (mm)</option><option value="cm">Zentimeter (cm)</option><option value="in">Zoll (in)</option></select></label><label class="settings-field">Nachkommastellen<select id="settings-decimals"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label></div>
- <div class="settings-section"><strong>Referenzbild</strong><label class="settings-toggle"><input id="settings-image-visible" type="checkbox" checked> Referenzbild anzeigen</label><label class="settings-field">Transparenz <output id="settings-image-opacity-out">45 %</output><input id="settings-image-opacity" type="range" min="0" max="100" step="1" value="45"></label><button id="settings-image-reset" class="secondary" type="button">Bildausrichtung zurücksetzen</button></div>
+ <div class="settings-section"><strong>Referenzbild</strong><label class="settings-toggle"><input id="settings-image-visible" type="checkbox" checked> Referenzbild anzeigen</label><label class="settings-field">Transparenz <output id="settings-image-opacity-out">45 %</output><input id="settings-image-opacity" type="range" min="0" max="100" step="1" value="45"></label><button id="settings-image-calibrate" class="secondary" type="button" disabled>Bild neu kalibrieren</button><button id="settings-image-reset" class="secondary" type="button">Bildausrichtung zurücksetzen</button></div>
  <div class="settings-section"><strong>2D-Editor</strong><label class="settings-toggle"><input id="settings-axes" type="checkbox" checked> Hilfsachsen anzeigen</label><label class="settings-toggle"><input id="settings-snap" type="checkbox"> An Hilfsraster ausrichten</label><small>Die Fangfunktion verwendet ein dezentes 5-mm-Raster.</small></div>
  <div class="settings-section"><strong>Speicherung</strong><label class="settings-toggle"><input id="settings-autosave" type="checkbox" checked> Änderungen automatisch speichern</label><label class="settings-field">Speicherintervall<select id="settings-save-interval"><option value="0">Bei jeder abgeschlossenen Änderung</option><option value="15">Alle 15 Sekunden</option><option value="30">Alle 30 Sekunden</option><option value="60">Alle 60 Sekunden</option></select></label></div>
  <div class="settings-section"><strong>Arbeitsbereich</strong><button id="settings-reset" class="secondary" type="button">Aktuelle Finne zurücksetzen</button></div>
- <p class="settings-foot">FINLAB · V2.56</p></div>
+ <p class="settings-foot">FINLAB · V2.57</p></div>
 </div>
 <script>
 (()=>{
@@ -130,6 +130,7 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  settingsTrigger?.setAttribute("aria-haspopup","dialog");settingsTrigger?.setAttribute("aria-expanded","false");
  settingsTrigger?.addEventListener("click",openSettings);
  settingsClose?.addEventListener("click",closeSettings);
+ $("settings-image-calibrate")?.addEventListener("click",()=>{closeSettings();window.finlabOpenReferenceCalibration?.();});
  settingsDialog?.addEventListener("click",e=>{if(e.target===settingsDialog)closeSettings();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&settingsDialog&&!settingsDialog.hidden){e.preventDefault();closeSettings();}});
  $("settings-reset")?.addEventListener("click",()=>{$("reset")?.click();closeSettings();});
