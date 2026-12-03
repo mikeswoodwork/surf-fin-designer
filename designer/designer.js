@@ -61,7 +61,7 @@ function moveFinlabHistory(direction){
  const target=from.pop();all[key]=cloneData(target);
  try{localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));localStorage.setItem(FINLAB_HISTORY_KEY,JSON.stringify(h));}
  catch(err){console.warn("FINLAB Verlauf konnte nicht wiederhergestellt werden",err);return false;}
- if(state.setup==="quad"&&all._quad){quadRatio=Math.max(.4,Math.min(1,Number(all._quad.ratio)||.75));quadMode=all._quad.mode==="individual"?"individual":"proportional";}
+ if(state.setup==="quad"){if(target.quadFin)quadFin=target.quadFin;if(Number.isFinite(target.quadRatio))quadRatio=target.quadRatio;if(target.quadMode)quadMode=target.quadMode;quadBoxBase=Number.isFinite(target.quadBoxBase)?target.quadBoxBase:null;}
  restoreDesign(target.state.setup,target.state.finType);
  restoreControlsFromState();enforceSetupRules();renderExportFinList();update();
  return true;
@@ -78,8 +78,8 @@ window.addEventListener("keydown",e=>{
 function saveDesign(){
  try{
   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
-  if(!(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional")){
-   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?22:13,state:cloneData(state),referenceImage,referenceCalibration,referenceOrientation,referenceVisible,referenceOpacity,outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
+  if(true){
+   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?22:state.template==="fin37"?13:7,state:cloneData(state),referenceImage,referenceCalibration,referenceOrientation,referenceVisible,referenceOpacity,outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect,quadFin:state.setup==="quad"?quadFin:null,quadRatio:state.setup==="quad"?quadRatio:null,quadMode:state.setup==="quad"?quadMode:null,quadBoxBase:state.setup==="quad"?quadBoxBase:null};
    const activeKey=designKey(),previousSnapshot=all[activeKey];
    queueFinlabHistory(activeKey,previousSnapshot,snapshot);
    all[activeKey]=snapshot;
