@@ -265,3 +265,51 @@ body{background:var(--bg);color:#f3f3f3}
 
 /* Preserve the original FINLAB wordmark typography exactly. */
 .topbar.finlab-toolbar .brand{font-size:17px;font-weight:900;letter-spacing:.16em;font-style:normal}
+
+
+/* UX-224 · ruhigere, werkzeugorientierte Oberfläche nach Referenz */
+:root{--accent:#e98a2b}
+body{background:#111417}
+.finlab-toolbar{min-height:62px;padding:8px 18px;gap:14px;background:#15191d;border-bottom:1px solid #30363b}
+.toolbar-left,.toolbar-actions{gap:9px}
+.toolbar-divider{height:28px;background:#343a3f}
+.toolbar-icon-button{width:42px;height:40px;border:1px solid transparent;border-radius:8px;background:transparent;color:#d9dcde;font-size:23px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.toolbar-icon-button:hover,.toolbar-icon-button:focus-visible{background:#242a2f;border-color:#555d63;color:#fff}
+.toolbar-icon-button.reset-toolbar{color:#f0a04b}
+.toolbar-icon-button#toolbar-undo,.toolbar-icon-button#toolbar-redo{font-size:26px}
+.view-switcher{min-height:54px;padding:7px 12px;gap:5px;background:#171b1f;border-bottom:1px solid #30363b}
+.view-switch{min-width:105px;padding:7px 15px;border:1px solid transparent;border-radius:7px;background:transparent;color:#d6d9db;font-size:12px;display:flex;align-items:center;justify-content:center;gap:9px}
+.view-switch .view-glyph{font-size:19px;line-height:1;color:#c5cbd0}
+.view-switch.active{background:#38291d;border-color:#d97820;color:#fff}
+.view-switch.active .view-glyph{color:#f19a3e}
+.studio{max-width:none;padding:18px 18px 20px}
+.workspace{grid-template-columns:minmax(0,1.7fr) minmax(310px,.72fr);gap:12px}
+.views-panel,.controls{background:#171b1f;border:1px solid #30363b;border-radius:9px;box-shadow:none}
+.views-panel{padding:10px}
+.views-heading{padding:2px 3px 9px}
+.views-heading .eyebrow{display:none}
+.views-heading strong{font-size:12px;font-weight:600;color:#dfe2e4}
+.view-hint{font-size:10px}
+.views-grid{gap:7px}
+.view-card{background:#1b2024;border:1px solid #30363b;border-radius:6px}
+.view-card-head{height:34px;padding:8px 10px;border-bottom:1px solid #30363b}
+.view-card-head strong{font-size:10px;font-weight:600;letter-spacing:0}
+.view-card svg{background-color:#14181b;background-image:linear-gradient(#252b30 1px,transparent 1px),linear-gradient(90deg,#252b30 1px,transparent 1px);background-size:24px 24px}
+.view-shape{fill:#c4c7c9;fill-opacity:.16;stroke:#e98a2b;stroke-width:1.9}
+.controls{border-radius:8px}
+.tabs{padding:8px;gap:4px;background:#171b1f;border-bottom:1px solid #30363b}
+.tab{padding:9px 5px;font-size:10px;border-color:transparent;border-radius:5px;color:#aeb5ba}
+.tab.active{background:#30271f;border-color:#79512e;color:#f0a04b}
+.tab-panel{padding:15px}
+.workflow-hint{margin:0;padding:9px 15px 11px;color:#9da6ac;font-size:10px;line-height:1.45;border-bottom:1px solid #2d3338}
+.section-title{margin-bottom:13px}
+.section-title h2{font-size:17px}
+.field{margin:12px 0;color:#d6dbde}
+.field select,.tangent-fields input{background:#14191d;border-color:#353d43}
+.range-field{margin:14px 0}
+.note,.outline-editor,.outline-import,.foil-preview,.export-card,.keel-bevel-card,.base-position-card{background:#1b2024;border-color:#333b41}
+.readout{margin-top:10px;border-radius:7px}
+.readout>div{background:#171b1f;padding:10px 12px}
+.readout strong{font-size:12px}
+@media(max-width:950px){.workspace{grid-template-columns:1fr}.studio{padding:12px}.views-panel{padding:8px}}
+@media(max-width:600px){.finlab-toolbar{padding:6px 8px;gap:5px}.toolbar-icon-button{width:34px;height:36px;font-size:20px}.toolbar-left,.toolbar-actions{gap:4px}.view-switcher{justify-content:space-around;padding:5px 3px}.view-switch{min-width:0;flex:1;padding:7px 4px;font-size:10px;gap:5px}.view-switch .view-glyph{font-size:16px}.studio{padding:8px 6px}.tab-panel{padding:12px}}
