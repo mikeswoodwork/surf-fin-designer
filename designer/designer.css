@@ -225,3 +225,15 @@ input[type=range]::-moz-range-thumb{background:#D97832!important}
  .toolbar-icon-button{width:26px;height:30px;flex-basis:26px}
  .finlab-toolbar .version-tag{font-size:7px;padding:4px 3px}
 }
+
+
+/* V2.38 – functional toolbar actions and simplified import/export access */
+.toolbar-save-wrap{position:relative;display:flex;align-items:center}
+.toolbar-save-menu[hidden]{display:none!important}
+.toolbar-save-menu{position:absolute;z-index:3000;top:calc(100% + 10px);left:50%;transform:translateX(-50%);width:210px;padding:7px;background:#EEE6D9;border:1px solid #C7BBAA;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.24);display:grid;gap:4px}
+.toolbar-save-menu:before{content:"";position:absolute;top:-6px;left:calc(50% - 6px);width:10px;height:10px;background:#EEE6D9;border-left:1px solid #C7BBAA;border-top:1px solid #C7BBAA;transform:rotate(45deg)}
+.toolbar-save-menu button{position:relative;width:100%;padding:11px 12px;border:0;border-radius:6px;background:transparent;color:#303438;text-align:left;font:inherit;font-size:12px;cursor:pointer}
+.toolbar-save-menu button:hover,.toolbar-save-menu button:focus-visible{background:#D8CBB8;color:#B95F22}
+.controls .tabs .tab[data-tab="export"]{display:none!important}
+.reference-image-card,.outline-import{display:none!important}
+@media(max-width:700px){.toolbar-save-menu{left:auto;right:-36px;transform:none}.toolbar-save-menu:before{left:auto;right:47px}}
