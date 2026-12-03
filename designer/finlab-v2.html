@@ -124,10 +124,10 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  document.addEventListener("click",e=>{if(!$("toolbar-save-menu")?.contains(e.target)&&!$("toolbar-save")?.contains(e.target))$("toolbar-save-menu").hidden=true;});
  $("toolbar-undo")?.addEventListener("click",()=>window.finlabUndo?.());
  $("toolbar-redo")?.addEventListener("click",()=>window.finlabRedo?.());
- $("toolbar-settings")?.addEventListener("click",()=>{$("settings-grid").checked=window.finlabGetGridVisible?window.finlabGetGridVisible():true;$("settings-dialog").hidden=false;});
+ $("toolbar-settings")?.addEventListener("click",()=>{$("settings-dialog").hidden=false;});
  $("settings-close")?.addEventListener("click",()=>{$("settings-dialog").hidden=true;});
  $("settings-dialog")?.addEventListener("click",e=>{if(e.target===$("settings-dialog"))$("settings-dialog").hidden=true;});
- $("settings-grid")?.addEventListener("change",e=>window.finlabSetGridVisible?.(e.target.checked));
+ 
  $("settings-reset")?.addEventListener("click",()=>{$("reset")?.click();$("settings-dialog").hidden=true;});
 })();
 </script></body></html>
