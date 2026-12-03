@@ -61,9 +61,26 @@ function moveFinlabHistory(direction){
  const target=from.pop();all[key]=cloneData(target);if(target.state?.setup==="quad"){all._quad={ratio:Number.isFinite(target.quadRatio)?target.quadRatio:quadRatio,mode:target.quadMode||quadMode};}
  try{localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));localStorage.setItem(FINLAB_HISTORY_KEY,JSON.stringify(h));}
  catch(err){console.warn("FINLAB Verlauf konnte nicht wiederhergestellt werden",err);return false;}
- if(state.setup==="quad"){if(target.quadFin)quadFin=target.quadFin;if(Number.isFinite(target.quadRatio))quadRatio=target.quadRatio;if(target.quadMode)quadMode=target.quadMode;quadBoxBase=Number.isFinite(target.quadBoxBase)?target.quadBoxBase:null;}
- restoreDesign(target.state.setup,target.state.finType);
- restoreControlsFromState();enforceSetupRules();renderExportFinList();update();
+ // Restore snapshots directly: restoreDesign() may run template migrations
+ // and replace valid edited Singlefin/Keel geometry with a starter outline.
+ state={...state,...cloneData(target.state)};
+ outlinePoints=cloneData(target.outlinePoints)??null;
+ foilSpline=cloneData(target.foilSpline)||foilSpline;
+ frontSpline=cloneData(target.frontSpline)??null;
+ importedOutline=cloneData(target.importedOutline)||null;
+ importedAspect=Number(target.importedAspect)||1;
+ referenceImage=target.referenceImage||null;
+ referenceCalibration=target.referenceCalibration||null;
+ referenceOrientation=Array.isArray(target.referenceOrientation)&&target.referenceOrientation.length===6?target.referenceOrientation:[1,0,0,1,0,0];
+ referenceVisible=target.referenceVisible!==false;
+ referenceOpacity=Number.isFinite(target.referenceOpacity)?target.referenceOpacity:.45;
+ if(target.state.setup==="quad"){
+  quadFin=target.quadFin||"front";
+  if(Number.isFinite(target.quadRatio))quadRatio=target.quadRatio;
+  if(target.quadMode)quadMode=target.quadMode;
+  quadBoxBase=Number.isFinite(target.quadBoxBase)?target.quadBoxBase:null;
+ }
+ syncReferenceImage();restoreControlsFromState();enforceSetupRules();renderExportFinList();update();
  return true;
 }
 window.finlabUndo=()=>moveFinlabHistory("undo");
