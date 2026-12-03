@@ -1685,6 +1685,6 @@ $("reset").addEventListener("click",()=>{
    // Keep the rear role active; do not call templateValues() again here.
   }
  }
- restoreControlsFromState();syncInputs();syncQuadControls();update();
+ restoreControlsFromState();syncInputs();syncQuadControls();update();saveDesign();
 });
 bindOutlineEditor();bindProfileEditors();bindPointKeyboard();bindReferenceImage();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if(state.template!=="custom"&&!outlinePoints)templateValues();buildControls();init3d();update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
