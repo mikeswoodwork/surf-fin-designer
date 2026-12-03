@@ -532,7 +532,7 @@ function rootChordSemanticEdges(){
   // Fin 25 uses the original unbeveled trailing root point B as the Root-Chord datum.
  const src=sourceSplines[state.template]||sourceSplines.fin37;
  const scale=state.base/(shape.base||src.base);
- return {leading:0,trailing:(state.template==="fin37"?-1:1)*(shape.base||src.base)*scale};
+ return {leading:0,trailing:((state.template==="fin37"||(state.setup==="sidebites"&&state.template==="custom"))?-1:1)*(shape.base||src.base)*scale};
 }
 function updateFinBase(){
  if(!scene||!finMesh)return;
@@ -932,7 +932,7 @@ function defaultOutline(){
  if(sidebiteTemplate){const scale=95/sourceSplines.fin37.base;segments=segments.map(seg=>seg.map(([x,y])=>[x*scale,y*scale]));}
  const tipHits=bezierHitsAt(segments,sidebiteTemplate?98:s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
  const rootChord=sidebiteTemplate?95:(keel?.rootChord||s.base);
- return {segments,height:sidebiteTemplate?98:s.height,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-cutplane-v22":"leading-edge-origin-positive-x-v7"};
+ return {segments,height:sidebiteTemplate?98:s.height,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:(state.template==="fin37"||(state.setup==="sidebites"&&state.template==="custom"))?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-cutplane-v22":"leading-edge-origin-positive-x-v7"};
 }
 function ensureFin37NativeOrientation(){
  if(state.template!=="fin37")return false;
@@ -982,7 +982,7 @@ function outlineAt(v){
  const tipCorrection=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(p.sweep||0)*scale)*t;
  // Fin 37 retains the native PDF direction: LE is the first/root point at x=0,
  // TE is the last/root point at x=-base. Do not mirror or rotate its side view.
- return state.template==="fin37"?[right+shift+tipCorrection,left+shift-tipCorrection]:[left+shift-tipCorrection,right+shift+tipCorrection];
+ return (state.template==="fin37"||(state.setup==="sidebites"&&state.template==="custom"))?[right+shift+tipCorrection,left+shift-tipCorrection]:[left+shift-tipCorrection,right+shift+tipCorrection];
 }
 function sweepOffset(y,s){return state.sweep*(y/s.height);}
 function pointSlope(points,k){return 0;}
