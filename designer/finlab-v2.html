@@ -1,6 +1,22 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=ux-222-20261203"></head>
-<body><header class="topbar"><a class="brand" href="../">FIN<span>LAB</span></a><span class="version" id="finlab-version" style="display:inline-flex!important;align-items:center;gap:6px;padding:7px 10px;border:1px solid #d69a62;border-radius:6px;color:#d69a62!important;font-size:11px!important;letter-spacing:.08em;white-space:nowrap;visibility:visible!important;opacity:1!important">BETA VERSION UX-222</span></header>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=ux-223-20261203"></head>
+<body><header class="topbar finlab-toolbar">
+  <div class="toolbar-left"><a class="brand" href="../" aria-label="FINLAB Startseite">FIN<span>LAB</span></a><span class="toolbar-divider"></span><label class="toolbar-select-label" for="setup">Finnensystem</label><div id="setup-select-slot"></div><div id="quad-selector-slot" hidden></div></div>
+  <div class="toolbar-actions">
+    <button id="toolbar-reference" class="toolbar-button" type="button"><span class="toolbar-icon">▧</span><span>Bildreferenz</span></button>
+    <button id="toolbar-export" class="toolbar-button" type="button"><span class="toolbar-icon">⇧</span><span>Export</span></button>
+    <button id="toolbar-save" class="toolbar-icon-button" type="button" aria-label="Projekt lokal speichern" title="Projekt speichern">▣</button>
+    <span class="toolbar-divider"></span><button class="toolbar-icon-button" id="toolbar-undo" type="button" aria-label="Rückgängig" title="Rückgängig">↶</button><button class="toolbar-icon-button" id="toolbar-redo" type="button" aria-label="Wiederholen" title="Wiederholen">↷</button>
+    <button id="toolbar-settings" class="toolbar-icon-button" type="button" aria-label="Einstellungen" title="Einstellungen">⚙</button>
+  </div>
+  <span class="version" id="finlab-version" hidden>BETA UX-223</span>
+</header>
+<nav class="view-switcher" aria-label="Ansicht wählen">
+  <button class="view-switch active" data-view="side" type="button">⌁ <span>Seite</span></button>
+  <button class="view-switch" data-view="top" type="button">◉ <span>Draufsicht</span></button>
+  <button class="view-switch" data-view="front" type="button">↕ <span>Front</span></button>
+  <button class="view-switch" data-view="3d" type="button">◇ <span>3D</span></button>
+</nav>
 <main class="studio">
   <section class="studio-head"><div><p class="eyebrow">FINLAB / FIN DESIGNER</p><h1>Shape your <em>fin.</em></h1><p class="sub">Parametrische Finnenkonstruktion · Maße in mm · Live-3D-Modell</p></div><div class="head-actions"><span class="status"><i></i> Lokale Geometrie</span><button id="reset" class="secondary">Zurücksetzen</button></div></section>
   <div class="workspace">
@@ -27,7 +43,7 @@
         <div class="note">Vereinfachtes parametrisches Foil. Für hydrodynamisch validierte Profile müssen wir später Messdaten bzw. definierte Profilkoordinaten hinterlegen.</div>
       </section>
       <section class="tab-panel" id="panel-setup"><div class="section-title"><div><span>ASSEMBLY</span><h2>Setup</h2></div></div>
-        <label class="field">Finnen-Setup<select id="setup"><option value="thruster">Thruster</option><option value="single">Singlefin</option><option value="twin">Twin</option><option value="quad">Quad</option></select></label>
+        <label class="field">Finnen-Setup<select id="setup"><option value="thruster">Thruster</option><option value="twin">Keel</option><option value="quad">Quad</option><option value="single">Singlefin</option></select></label>
         <label class="field">Finbox-System<select id="box"><option value="futures">Futures</option><option value="fcs1">FCS I</option><option value="usbox">Bahne / US Surf Box</option><option value="none">Ohne Box / freie Base</option></select></label>
         <div class="base-position-card"><strong>Finnenbasis positionieren</strong><p>Die orange Markierung zeigt die mittige Referenzposition der Root-Chord. Verschiebe die Basis entlang der Finnenbasis.</p><button id="base-position-toggle" class="secondary" type="button">Position anpassen</button><div id="base-position-controls" hidden><label for="base-position">Position entlang der Root-Chord <output id="base-position-out">50%</output></label><div class="range-input-row"><input id="base-position" type="range" min="0" max="100" step="1" value="50"><input id="base-position-value" class="value-input" type="number" min="0" max="100" step="1" value="50" aria-label="Position in Prozent"></div><div class="base-position-ends"><span>Leading Edge</span><span>Trailing Edge</span></div><label for="base-lateral">Seitlicher Versatz durch die Finne <output id="base-lateral-out">0.0 mm</output></label><div class="range-input-row"><input id="base-lateral" type="range" min="-5" max="5" step="0.1" value="0"><input id="base-lateral-value" class="value-input" type="number" min="-5" max="5" step="0.1" value="0" aria-label="Seitlicher Versatz in Millimetern"></div><div class="base-position-ends"><span>Links</span><span>Rechts</span></div></div></div><div class="note">Futures: generisches Single-Tab-Arbeitsmodell mit 113,5 mm Länge; Querschnitt und Verriegelungsprofil sind nicht herstellerseitig verifiziert. FCS I: zwei Tabs als Erstmodell, je 20,5 × 13,5 mm, Mittenabstand 53 mm; Extrusionsdicke 7,7 mm noch prüfen. Futures: Grundkontur an der bereitgestellten gelb markierten Zeichnung orientiert (113,5 × 17,7 mm) mit linker Haltenut und asymmetrischer rechter Endkontur; Detailradien und Verriegelung noch am Originalteil prüfen. US Box: männlicher Finnenfuß nach deiner V3-Seitenansicht, 120 % der aktuellen Root Chord (bei 197,44 mm ≈ 217 mm) × 24 mm Gesamthöhe, 9,2 mm Dicke; zwei Durchbrüche und Ø4,8-mm-Bohrung. Die Aussparungskonturen sind nach der Bildvorlage nachgezeichnet und mangels Einzelmaßen noch zu prüfen.</div>
       </section>
@@ -70,7 +86,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.6/build/index.module.js"}}</script><script>
 window.addEventListener("error",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Datei konnte nicht geladen werden.</strong><span>'+String(event.message||"Unbekannter JavaScript- oder Netzwerkfehler")+'</span><small>Prüfe die Internetverbindung und lade die Seite erneut.</small></div>';});
 window.addEventListener("unhandledrejection",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Vorschau ist fehlgeschlagen.</strong><span>'+String(event.reason?.message||event.reason||"Unbekannter Fehler")+'</span></div>';});
-</script><script type="module" src="designer.js?v=ux-222-20261203"></script>
+</script><script type="module" src="designer.js?v=ux-223-20261203"></script>
 <script>
 (()=>{
  const views=[
@@ -86,4 +102,77 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  views.forEach(v=>{v.control.addEventListener('click',()=>active===v?close():open(v));});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active){e.preventDefault();close();}});
 })();
-</script><script>(()=>{const el=document.getElementById("finlab-version");const appScript=document.querySelector('script[type="module"][src*="designer.js"]');const appVersion=appScript&&new URL(appScript.src,location.href).searchParams.get("v");if(el&&appVersion)el.textContent="BETA VERSION "+appVersion.toUpperCase();})();</script></body></html>
+</script><script>(()=>{const el=document.getElementById("finlab-version");const appScript=document.querySelector('script[type="module"][src*="designer.js"]');const appVersion=appScript&&new URL(appScript.src,location.href).searchParams.get("v");if(el&&appVersion)el.textContent="BETA VERSION "+appVersion.toUpperCase();})();</script>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const controls=document.querySelector(".controls");
+ const originalTabs=controls?.querySelector(".tabs");
+ if(originalTabs) originalTabs.hidden=true;
+ const hint=controls?.querySelector(".workflow-hint"); if(hint) hint.hidden=true;
+ const studioHead=document.querySelector(".studio-head"); if(studioHead) studioHead.hidden=true;
+ const setupSelect=$("setup");
+ if(setupSelect){ $("setup-select-slot").appendChild(setupSelect); setupSelect.setAttribute("aria-label","Finnensystem auswählen"); }
+ const quadSelect=$("quad-fin-role");
+ if(quadSelect){const label=quadSelect.closest("label");$("quad-selector-slot").appendChild(quadSelect);quadSelect.setAttribute("aria-label","Quad-Finne auswählen");quadSelect.classList.add("quad-native-select");if(label)label.remove();const switcher=document.createElement("div");switcher.className="quad-segmented";switcher.innerHTML='<button type="button" data-role="front">Front</button><button type="button" data-role="rear">Rear</button>';quadSelect.after(switcher);const sync=()=>switcher.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.role===quadSelect.value));switcher.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{quadSelect.value=b.dataset.role;quadSelect.dispatchEvent(new Event("change",{bubbles:true}));sync();}));quadSelect.addEventListener("change",sync);sync();}
+ const panelShape=$("panel-shape"),panelFoil=$("panel-foil"),panelSetup=$("panel-setup"),panelExport=$("panel-export");
+ const sidebar=document.createElement("div");sidebar.className="sidebar-accordion";controls.prepend(sidebar);
+ const makeGroup=(id,title,icon,open=false)=>{const d=document.createElement("details");d.className="sidebar-group";d.id=id;d.open=open;const s=document.createElement("summary");s.innerHTML='<span class="group-icon">'+icon+'</span><span>'+title+'</span><span class="group-chevron">⌄</span>';const body=document.createElement("div");body.className="sidebar-group-body";d.append(s,body);sidebar.append(d);return body;};
+ const geom=makeGroup("group-geometry","Geometrie","⌖",true);
+ const contour=makeGroup("group-contour","Kontur & Tangenten","⌁");
+ const foil=makeGroup("group-foil","Foil & Dicke","◒");
+ const base=makeGroup("group-base","Finnenbasis","⌑");
+ const exportBody=makeGroup("group-export","Export","⇧"); const exportClose=document.createElement("button");exportClose.id="export-close";exportClose.type="button";exportClose.className="secondary";exportClose.textContent="Zurück zur Konstruktion";exportBody.appendChild(exportClose);
+ if(panelShape){
+  ["#fin-type-field","#template-field","#quad-fin-controls","#shape-controls","#keel-bevel-controls"].forEach(sel=>{const el=panelShape.querySelector(sel);if(el)geom.appendChild(el);});
+  const editor=panelShape.querySelector(".outline-editor");if(editor)contour.appendChild(editor);
+  const ref=panelShape.querySelector("#reference-image-card");if(ref){const file=ref.querySelector("#reference-image-file");const label=ref.querySelector("label[for=reference-image-file]");const modalTools=$("reference-import-modal")?.querySelector(".reference-import-tools");if(file&&modalTools){const wrap=document.createElement("label");wrap.className="reference-file-picker";wrap.textContent="Bild auswählen";wrap.appendChild(file);modalTools.prepend(wrap);if(label)label.remove();const visibility=ref.querySelector("#reference-visibility");if(visibility)modalTools.appendChild(visibility);const opacity=ref.querySelector(".reference-opacity");if(opacity)modalTools.after(opacity);}ref.hidden=true;}
+  const outline=panelShape.querySelector(".outline-import");if(outline)outline.hidden=true;
+  panelShape.hidden=true;
+ }
+ if(panelFoil){[...panelFoil.children].forEach(el=>{if(!el.classList.contains("section-title"))foil.appendChild(el);});panelFoil.hidden=true;}
+ if(panelSetup){
+  const box=panelSetup.querySelector("#box")?.closest("label");if(box)base.appendChild(box);
+  const bp=panelSetup.querySelector(".base-position-card");if(bp)base.appendChild(bp);
+  const note=panelSetup.querySelector(".note");if(note)base.appendChild(note);
+  panelSetup.hidden=true;
+ }
+ if(panelExport){[...panelExport.children].forEach(el=>exportBody.appendChild(el));panelExport.hidden=true;}
+ const quadSlot=$("quad-selector-slot");
+ const syncSetup=()=>{document.body.dataset.setup=setupSelect?.value||"thruster";if(quadSlot)quadSlot.hidden=setupSelect?.value!=="quad";};
+ syncSetup();setupSelect?.addEventListener("change",()=>setTimeout(syncSetup,0));
+ const quadControls=$("quad-fin-controls");
+ if(quadControls&&quadSlot){new MutationObserver(syncSetup).observe(quadControls,{attributes:true,attributeFilter:["hidden"]});}
+ function setView(view){
+  const cards=[...document.querySelectorAll(".views-grid > .view-card")];
+  const index={top:0,front:1,side:2,"3d":3}[view];
+  cards.forEach((card,i)=>{card.hidden=i!==index;card.style.setProperty("display",i===index?"flex":"none","important");});
+  document.querySelectorAll(".view-switch").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+  document.body.dataset.view=view;window.finlabCurrentView=view;
+  const groups={side:["group-geometry","group-contour"],top:["group-geometry"],front:["group-foil"],"3d":["group-geometry","group-base"]};
+  sidebar.querySelectorAll(".sidebar-group").forEach(g=>{g.hidden=!groups[view].includes(g.id);});
+  if(view==="3d")$("group-base").open=true;
+  requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));
+ }
+ document.querySelectorAll(".view-switch").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
+ setView("side");
+ $("toolbar-reference")?.addEventListener("click",()=>{$("reference-import-modal").hidden=false;document.body.classList.add("reference-modal-open");});
+ $("toolbar-export")?.addEventListener("click",()=>{const g=$("group-export");if(g.open&&!g.hidden){setView(document.body.dataset.view||"side");return;}g.hidden=false;sidebar.querySelectorAll(".sidebar-group").forEach(x=>{if(x!==g)x.hidden=true;});g.open=true;g.scrollIntoView({behavior:"smooth",block:"nearest"});});
+ $("toolbar-save")?.addEventListener("click",()=>{if(window.finlabSaveDesign)window.finlabSaveDesign();const b=$("toolbar-save");b.classList.add("saved");b.title="Projekt lokal gespeichert";b.setAttribute("aria-label","Projekt lokal gespeichert");setTimeout(()=>{b.classList.remove("saved");b.title="Projekt speichern";},1600);});
+ $("toolbar-undo")?.addEventListener("click",()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true})));
+ $("toolbar-redo")?.addEventListener("click",()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"y",ctrlKey:true,bubbles:true})));
+ $("toolbar-settings")?.addEventListener("click",()=>{$("settings-grid").checked=window.finlabGetGridVisible?window.finlabGetGridVisible():true;$("settings-dialog").hidden=false;});
+ $("settings-close")?.addEventListener("click",()=>{$("settings-dialog").hidden=true;});
+ $("settings-dialog")?.addEventListener("click",e=>{if(e.target===$("settings-dialog"))$("settings-dialog").hidden=true;});
+ $("settings-grid")?.addEventListener("change",e=>{if(window.finlabSetGridVisible)window.finlabSetGridVisible(e.target.checked);});
+ $("settings-reset")?.addEventListener("click",()=>{ $("reset")?.click(); $("settings-dialog").hidden=true;});
+ $("export-close")?.addEventListener("click",()=>{sidebar.querySelectorAll(".sidebar-group").forEach(x=>x.hidden=false);$("group-export").open=false;setView(document.body.dataset.view||"side");});
+})();
+</script>
+<div id="settings-dialog" class="settings-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+ <div class="settings-card"><div class="settings-head"><div><span class="eyebrow">FINLAB</span><h2 id="settings-title">Einstellungen</h2></div><button id="settings-close" class="toolbar-icon-button" type="button" aria-label="Schließen">×</button></div>
+ <div class="settings-section"><strong>Darstellung</strong><label class="settings-toggle"><input id="settings-grid" type="checkbox" checked> Raster im 3D-Modell anzeigen</label></div>
+ <div class="settings-section"><strong>Arbeitsbereich</strong><p>Die Konstruktionsparameter und Bézierpunkte bleiben projektbezogen gespeichert.</p><button id="settings-reset" class="secondary" type="button">Aktuelle Finne zurücksetzen</button></div>
+ <p class="settings-foot">FINLAB · UX-223</p></div>
+</div>
+</body></html>
