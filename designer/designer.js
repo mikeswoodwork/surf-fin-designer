@@ -230,10 +230,10 @@ $("finType").addEventListener("change",e=>{
 });
 $("template").addEventListener("change",e=>{
  if(state.setup==="sidebites"&&["fin37","fin21","fin20"].includes(e.target.value)){
-  const next=e.target.value;if(next===state.template)return;saveDesign();state.template=next;
+  const next=e.target.value;if(next===state.template)return;saveDesign();commitPendingHistory(historyKey());state.template=next;
   const restored=restoreDesign("sidebites","side");
   if(!restored){state.setup="sidebites";state.finType="side";state.template=next;outlinePoints=null;frontSpline=null;importedOutline=null;importedAspect=1;templateValues();}
-  enforceSetupRules();restoreControlsFromState();renderExportFinList();update();return;
+  enforceSetupRules();restoreControlsFromState();renderExportFinList();update();saveDesign();refreshHistoryButtons();return;
  }
  if(state.setup!=="single"||!["fin7","fin15"].includes(e.target.value)){enforceSetupRules();restoreControlsFromState();return;}
  state.template=e.target.value;importedOutline=null;importedAspect=1;outlinePoints=null;$("outline-status").textContent="Blending-Curves-inspirierte Startkontur";templateValues();update();
@@ -1875,4 +1875,4 @@ $("reset").addEventListener("click",()=>{
  }
  restoreControlsFromState();syncInputs();syncQuadControls();update();saveDesign();
 });
-bindOutlineEditor();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();init3d();update();refreshHistoryButtons();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
+bindOutlineEditor();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();init3d();update();if(initialSetup==="sidebites")saveDesign();refreshHistoryButtons();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
