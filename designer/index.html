@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b24">
+<title>FINLAB · Weiterleitung</title>
+<script>
+(function(){
+ const target=new URL("finlab-v4.html",window.location.href);
+ target.search=window.location.search;
+ target.hash=window.location.hash;
+ target.searchParams.set("v","ux-112-20261129");
+ target.searchParams.set("entry","1");
+ window.location.replace(target.toString());
+})();
+</script>
+</head>
+<body>
+<p>FINLAB wird geöffnet …</p>
+<p><a href="finlab-v4.html?v=ux-112-20261129&entry=1">Falls die Weiterleitung nicht funktioniert, hier klicken.</a></p>
+</body>
+</html>
