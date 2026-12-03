@@ -40,3 +40,8 @@ body.landing-page .setup-image{
 body.landing-page .setup-image img{
  background:transparent!important;
 }
+
+
+/* V2.36 – setup and fin names use the same dark title color */
+body.landing-page .card-copy h2,
+body.single-choice-page .card-copy h2{color:#303438!important}
