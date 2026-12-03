@@ -1636,8 +1636,8 @@ function positionCombinedFinGeometries(geometries,setup,centerThickness){
  const offset=halfCenter+COMBINED_FIN_CLEARANCE;
  return geometries.map(item=>{
   const geometry=item.geometry.clone();
-  if(item.name==="side-left"||item.name==="keel-left")geometry.translate(0,0,offset);
-  else if(item.name==="side-right"||item.name==="keel-right")geometry.translate(0,0,-offset);
+  if(item.name==="side-left"||item.name==="keel-left"||item.name==="sidebite-left")geometry.translate(0,0,offset);
+  else if(item.name==="side-right"||item.name==="keel-right"||item.name==="sidebite-right")geometry.translate(0,0,-offset);
   return {name:item.name,geometry};
  });
 }
