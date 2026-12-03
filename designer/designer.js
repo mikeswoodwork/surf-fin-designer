@@ -265,7 +265,7 @@ function syncProfileParameters(kind){
  const foilMax=Math.max(.001,splineExtent(foilSpline,1).max);
  if(kind==="front"){
   const front=getFrontSpline(),ex=splineExtent(front,0),ey=splineExtent(front,1);
-  state.height=Math.max(1,ey.max);
+  // Tangent handles shape the thickness curve; fin height remains independently controlled.
   state.thickness=Math.max(.1,ex.max*foilMax);
  }else{
   const front=getFrontSpline(),ex=splineExtent(front,0);
