@@ -510,3 +510,78 @@ body{background:#D8CBB8!important;color:#303438!important}
 .sidebar-group-body input[type=range]{accent-color:#D97832!important}
 .sidebar-group-body input[type=range]::-webkit-slider-thumb{background:#D97832}
 .sidebar-group-body input[type=range]::-moz-range-thumb{background:#D97832}
+
+
+/* V2.33 – one consistent Graphite & Sand interface everywhere
+   The FINLAB masthead and view switcher intentionally retain their own styling. */
+:root{--bg:#D8CBB8;--panel:#EEE6D9;--muted:#625D55;--accent:#D97832;--line:#C7BBAA;--canvas:#D8CBB8;color-scheme:light}
+body{background:#D8CBB8!important;color:#303438!important}
+.studio,.workspace,.controls,.views-panel,.viewport-panel,
+.sidebar-accordion,.sidebar-group,.sidebar-group-body,
+.tab-panel,.export-card,.readout,.settings-card,
+.reference-import-dialog{background:#EEE6D9!important;color:#303438!important;border-color:#C7BBAA!important}
+.controls{border:1px solid #C7BBAA!important}
+.sidebar-accordion{display:grid;gap:10px;padding:10px;background:transparent!important}
+.sidebar-group{border:1px solid #C7BBAA!important;border-radius:12px!important;overflow:hidden}
+.sidebar-group>summary{background:#EEE6D9!important;color:#D97832!important;border-bottom:1px solid #C7BBAA!important}
+.sidebar-group>summary .group-chevron{color:#625D55!important}
+.sidebar-group-body{background:#EEE6D9!important;color:#303438!important;border-top:1px solid #C7BBAA!important}
+.tabs{background:#E6DDCF!important;border-color:#C7BBAA!important}
+.tab{background:#EEE6D9!important;color:#303438!important;border-color:#C7BBAA!important}
+.tab.active{background:#D97832!important;color:#242729!important;border-color:#D97832!important}
+.section-title h2,.section-title>div>span,
+.keel-bevel-heading strong,.outline-editor>strong,
+.base-position-card>strong,.preview-heading strong,
+.export-card>strong,.reference-import-head h2,
+.settings-card h2,.settings-section h3{color:#D97832!important}
+.field,.field label,.range-field label,.keel-bevel-field label,
+.keel-bevel-angle,.note,.outline-editor small,.foil-preview small,
+.export-card p,.export-status,.base-position-card p,
+.base-position-ends,.outline-import label,.outline-dimensions,
+.project-load,.reference-instruction,.reference-calibration-instruction,
+.reference-modal-status,.settings-card p,.settings-card label,
+.unit,.section-title .unit{color:#303438!important}
+.range-field output,.keel-bevel-field output,
+.keel-bevel-angle strong,.base-position-card output,
+.readout strong{color:#D97832!important}
+.field select,.tangent-fields input,.value-input,
+.export-card select,.export-fin-option,.export-scope label,
+.template-fixed,.project-load input,.reference-measure input,
+.settings-card input,.settings-card select,.settings-card textarea{
+ background:#FBF8F1!important;color:#303438!important;border:1px solid #C7BBAA!important
+}
+.keel-bevel-card,.outline-editor,.base-position-card,.outline-import,
+.note,.export-card,.foil-preview,.outline-preview,
+.reference-image-card,.reference-import-tools,
+.reference-preview-wrap,.reference-calibration-instruction{
+ background:#E6DDCF!important;color:#303438!important;border-color:#C7BBAA!important
+}
+.keel-bevel-heading span{background:#EEE6D9!important;color:#625D55!important;border-color:#C7BBAA!important}
+.secondary,.view-btn,.keel-bevel-card button,.editor-actions button,
+.reference-import-dialog button,.settings-card button{
+ background:#EEE6D9!important;color:#303438!important;border:1px solid #C7BBAA!important
+}
+.secondary:hover,.view-btn:hover,.keel-bevel-card button:hover{background:#DCD1C1!important}
+.primary,.export-download,.reference-import-dialog .primary{
+ background:#D97832!important;color:#242729!important;border-color:#D97832!important
+}
+input[type=range]{accent-color:#D97832!important}
+input[type=range]::-webkit-slider-thumb{background:#D97832!important}
+input[type=range]::-moz-range-thumb{background:#D97832!important}
+.views-panel,.viewport-panel{box-shadow:0 2px 8px rgba(65,55,35,.045)!important}
+.view-card{background:#E6DDCF!important;color:#303438!important;border-color:#C7BBAA!important}
+.view-card-head,.views-heading{background:#EEE6D9!important;color:#D97832!important;border-color:#C7BBAA!important}
+.view-card svg,#outline-svg{background-color:#D8CBB8!important;background-image:linear-gradient(#CFC3B3 1px,transparent 1px),linear-gradient(90deg,#CFC3B3 1px,transparent 1px)!important}
+.view-shape,#outline-path{fill:#77736D!important;fill-opacity:.24!important;stroke:#D97832!important}
+.view-axis,#outline-axis,.foil-axis{stroke:#A99D8E!important}
+.view-card .view-card-head span{color:#303438!important}
+.readout{background:#C7BBAA!important;border-color:#C7BBAA!important}
+.readout>div{background:#EEE6D9!important}
+.readout span,footer{color:#625D55!important}
+.settings-dialog{background:rgba(48,52,56,.35)!important}
+.settings-card{background:#EEE6D9!important;color:#303438!important;border-color:#C7BBAA!important}
+.settings-section{border-color:#C7BBAA!important}
+.reference-import-modal{background:rgba(48,52,56,.35)!important}
+.reference-import-dialog{background:#EEE6D9!important;color:#303438!important;border:1px solid #C7BBAA!important}
+.reference-import-head,.reference-modal-actions{border-color:#C7BBAA!important}
+.sidebar-group[hidden]{display:none!important}
