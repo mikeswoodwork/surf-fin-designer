@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 190">
+<defs>
+ <linearGradient id="board" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4eadb"/><stop offset="1" stop-color="#bda98f"/></linearGradient>
+ <linearGradient id="fin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e0a36d"/><stop offset="1" stop-color="#98633f"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+</defs>
+<path d="M110 8 C145 18 163 66 164 112 C165 149 143 174 110 182 C77 174 55 149 56 112 C57 66 75 18 110 8Z" fill="url(#board)" stroke="#f8eee0" stroke-width="2"/>
+<path d="M110 16V174" stroke="#8f775d" stroke-width="1.5" opacity=".8"/>
+<path d="M110 20V170" stroke="#fff7eb" stroke-width=".7" opacity=".65"/>
+<g opacity=".18" filter="url(#shadow)"><path d="M75 132l-13-3 5-28 15-2zM145 132l13-3-5-28-15-2z" fill="#172a32"/></g>
+<g transform="translate(76 132) rotate(-13)"><path d="M0 0 C-8-10 -8-25 0-39 C8-25 8-10 0 0Z" fill="url(#fin)" stroke="#f2d2ad" stroke-width="1.4"/></g>
+<g transform="translate(144 132) rotate(13)"><path d="M0 0 C-8-10 -8-25 0-39 C8-25 8-10 0 0Z" fill="url(#fin)" stroke="#f2d2ad" stroke-width="1.4"/></g>
+<path d="M69 145Q110 164 151 145" fill="none" stroke="#8e7b66" stroke-width=".8" opacity=".45"/>
+<text x="110" y="188" text-anchor="middle" fill="#9aabb1" font-size="7" letter-spacing="1">SIDE BITES · PAIR</text>
+</svg>

@@ -52,13 +52,13 @@ function commitPendingHistory(key){
  if(!previous)return;
  const h=readFinlabHistory(),entry=h[key]||{undo:[],redo:[]};
  entry.undo.push(previous);if(entry.undo.length>20)entry.undo.shift();entry.redo=[];
- h[key]=entry;try{localStorage.setItem(FINLAB_HISTORY_KEY,JSON.stringify(h));}catch(err){console.warn("FINLAB Verlauf konnte nicht gespeichert werden",err);}
+ h[key]=entry;try{localStorage.setItem(FINLAB_HISTORY_KEY,JSON.stringify(h));}catch(err){console.warn("FINLAB Verlauf konnte nicht gespeichert werden",err);}refreshHistoryButtons();
 }
 function queueFinlabHistory(key,previous,next){
  if(!previous||JSON.stringify(previous)===JSON.stringify(next))return;
  if(!historyPending[key])historyPending[key]=cloneData(previous);
  if(historyTimers[key])clearTimeout(historyTimers[key]);
- historyTimers[key]=setTimeout(()=>commitPendingHistory(key),500);
+ historyTimers[key]=setTimeout(()=>commitPendingHistory(key),500);refreshHistoryButtons();
 }
 function moveFinlabHistory(direction){
  const key=historyKey(),storageKey=designKey();commitPendingHistory(key);
@@ -89,11 +89,19 @@ function moveFinlabHistory(direction){
   if(target.quadMode)quadMode=target.quadMode;
   quadBoxBase=Number.isFinite(target.quadBoxBase)?target.quadBoxBase:null;
  }
- syncReferenceImage();restoreControlsFromState();enforceSetupRules();renderExportFinList();update({skipSave:true,historyRestore:true});
+ syncReferenceImage();restoreControlsFromState();enforceSetupRules();renderExportFinList();update({skipSave:true,historyRestore:true});refreshHistoryButtons();
  return true;
+}
+function refreshHistoryButtons(){
+ const key=historyKey(),entry=readFinlabHistory()[key]||{undo:[],redo:[]};
+ const undo=$("toolbar-undo"),redo=$("toolbar-redo");
+ if(undo){undo.disabled=!(entry.undo.length||historyPending[key]);undo.setAttribute("aria-disabled",String(undo.disabled));}
+ if(redo){redo.disabled=!entry.redo.length;redo.setAttribute("aria-disabled",String(redo.disabled));}
 }
 window.finlabUndo=()=>moveFinlabHistory("undo");
 window.finlabRedo=()=>moveFinlabHistory("redo");
+$("toolbar-undo")?.addEventListener("click",()=>moveFinlabHistory("undo"));
+$("toolbar-redo")?.addEventListener("click",()=>moveFinlabHistory("redo"));
 window.addEventListener("keydown",e=>{
  if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
  const key=e.key.toLowerCase();
@@ -1851,4 +1859,4 @@ $("reset").addEventListener("click",()=>{
  }
  restoreControlsFromState();syncInputs();syncQuadControls();update();saveDesign();
 });
-bindOutlineEditor();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();init3d();update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
+bindOutlineEditor();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();init3d();update();refreshHistoryButtons();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
