@@ -298,7 +298,7 @@ function addFin25CutPlaneOverlay(mesh){
  mesh.add(group);
 }
 function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);}
- const H=state.height,B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?48:240,chordSteps=interactive?10:36,verts=[],indices=[];
+ const H=state.height,B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?48:1000,chordSteps=interactive?10:36,verts=[],indices=[];
  // Two foil surfaces; z is span, x is chord, y is thickness.
  for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v;const edges=outlineAt(v);/* Fin 25 physical mesh always follows the actual outline A–D–C. The virtual B anchor is retained only as metadata for the foil reference and must never widen the mesh root row. */const leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=i===segments?Math.max(frontThicknessAt(v),.1):frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
  const row=chordSteps+1,layer=(segments+1)*row;
