@@ -53,13 +53,13 @@ function queueFinlabHistory(key,previous,next){
  historyTimers[key]=setTimeout(()=>commitPendingHistory(key),500);
 }
 function moveFinlabHistory(direction){
- const key=historyKey();commitPendingHistory(key);
- const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),current=all[key];
+ const key=historyKey(),storageKey=designKey();commitPendingHistory(key);
+ const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),current=all[storageKey];
  const h=readFinlabHistory(),entry=h[key]||{undo:[],redo:[]};
  const from=direction==="undo"?entry.undo:entry.redo,to=direction==="undo"?entry.redo:entry.undo;
  if(!from.length)return false;
  if(current)to.push(cloneData(current));
- const target=from.pop();all[key]=cloneData(target);if(target.state?.setup==="quad"){all._quad={ratio:Number.isFinite(target.quadRatio)?target.quadRatio:quadRatio,mode:target.quadMode||quadMode};}
+ const target=from.pop();all[storageKey]=cloneData(target);if(target.state?.setup==="quad"){all._quad={ratio:Number.isFinite(target.quadRatio)?target.quadRatio:quadRatio,mode:target.quadMode||quadMode};}
  try{localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));localStorage.setItem(FINLAB_HISTORY_KEY,JSON.stringify(h));}
  catch(err){console.warn("FINLAB Verlauf konnte nicht wiederhergestellt werden",err);return false;}
  // Restore snapshots directly: restoreDesign() may run template migrations
