@@ -128,6 +128,7 @@ function saveDesign(){
    }
   }
   if(state.setup==="quad")all._quad={ratio:quadRatio,mode:quadMode};
+  if(state.setup==="sidebites")all._sidebitesTemplate=state.template;
   all._activeSetup=state.setup;
   localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));
  }catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}
@@ -230,7 +231,21 @@ $("template").addEventListener("change",e=>{
  state.template=e.target.value;importedOutline=null;importedAspect=1;outlinePoints=null;$("outline-status").textContent="Blending-Curves-inspirierte Startkontur";templateValues();update();
 });
 $("foilType").addEventListener("change",e=>{state.foilType=e.target.value;update();});
-$("setup").addEventListener("change",e=>{if(e.target.value===state.setup)return;saveDesign();if(e.target.value==="quad"){quadFin="front";quadRatio=.75;quadMode="proportional";quadBoxBase=null;}startFreshSetup(e.target.value);enforceSetupRules();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));});
+$("setup").addEventListener("change",e=>{
+ if(e.target.value===state.setup)return;
+ saveDesign();
+ if(e.target.value==="sidebites"){
+  const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
+  state.setup="sidebites";state.finType="side";state.template=["fin37","custom"].includes(all._sidebitesTemplate)?all._sidebitesTemplate:"fin37";
+  const restored=restoreDesign("sidebites","side");
+  if(!restored)startFreshSetup("sidebites");
+  enforceSetupRules();ensureFin37NativeOrientation();restoreControlsFromState();renderExportFinList();update();
+  requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
+  return;
+ }
+ if(e.target.value==="quad"){quadFin="front";quadRatio=.75;quadMode="proportional";quadBoxBase=null;}
+ startFreshSetup(e.target.value);enforceSetupRules();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
+});
 $("box").addEventListener("change",e=>{state.box=e.target.value;updateFinBase();saveDesign();});
 function applyBasePosition(v){state.basePosition=Math.max(0,Math.min(100,Number(v)));$("base-position").value=fmtNum(state.basePosition);$("base-position-value").value=fmtNum(state.basePosition);$("base-position-out").textContent=fmtNum(state.basePosition)+"%";updateFinBase();}
 $("base-position").addEventListener("input",e=>applyBasePosition(e.target.value));$("base-position").addEventListener("change",()=>update());$("base-position-value").addEventListener("input",e=>{if(e.target.value!=="")applyBasePosition(e.target.value);});$("base-position-value").addEventListener("change",()=>update());
