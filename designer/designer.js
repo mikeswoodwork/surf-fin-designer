@@ -32,12 +32,57 @@ function orientReferenceImage(action){
  $("reference-status").textContent="Bildausrichtung geändert. Bitte anschließend erneut kalibrieren.";$("reference-modal-status").textContent="Ausrichtung geändert. Die bisherige Kalibrierung wurde zurückgesetzt. Bitte Messpunkte neu setzen.";
  renderReferenceImage();saveDesign();
 }
+
+const FINLAB_HISTORY_KEY="FINLAB_HISTORY_V1";
+const historyPending=Object.create(null),historyTimers=Object.create(null);
+function readFinlabHistory(){try{return JSON.parse(localStorage.getItem(FINLAB_HISTORY_KEY)||"{}");}catch{return {};}}
+function commitPendingHistory(key){
+ if(historyTimers[key])clearTimeout(historyTimers[key]);
+ delete historyTimers[key];
+ const previous=historyPending[key];delete historyPending[key];
+ if(!previous)return;
+ const h=readFinlabHistory(),entry=h[key]||{undo:[],redo:[]};
+ entry.undo.push(previous);if(entry.undo.length>40)entry.undo.shift();entry.redo=[];
+ h[key]=entry;try{localStorage.setItem(FINLAB_HISTORY_KEY,JSON.stringify(h));}catch(err){console.warn("FINLAB Verlauf konnte nicht gespeichert werden",err);}
+}
+function queueFinlabHistory(key,previous,next){
+ if(!previous||JSON.stringify(previous)===JSON.stringify(next))return;
+ if(!historyPending[key])historyPending[key]=cloneData(previous);
+ if(historyTimers[key])clearTimeout(historyTimers[key]);
+ historyTimers[key]=setTimeout(()=>commitPendingHistory(key),500);
+}
+function moveFinlabHistory(direction){
+ const key=designKey();commitPendingHistory(key);
+ const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}"),current=all[key];
+ const h=readFinlabHistory(),entry=h[key]||{undo:[],redo:[]};
+ const from=direction==="undo"?entry.undo:entry.redo,to=direction==="undo"?entry.redo:entry.undo;
+ if(!from.length)return false;
+ if(current)to.push(cloneData(current));
+ const target=from.pop();all[key]=cloneData(target);
+ try{localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));localStorage.setItem(FINLAB_HISTORY_KEY,JSON.stringify(h));}
+ catch(err){console.warn("FINLAB Verlauf konnte nicht wiederhergestellt werden",err);return false;}
+ if(state.setup==="quad"&&all._quad){quadRatio=Math.max(.4,Math.min(1,Number(all._quad.ratio)||.75));quadMode=all._quad.mode==="individual"?"individual":"proportional";}
+ restoreDesign(target.state.setup,target.state.finType);
+ restoreControlsFromState();enforceSetupRules();renderExportFinList();update();
+ return true;
+}
+window.finlabUndo=()=>moveFinlabHistory("undo");
+window.finlabRedo=()=>moveFinlabHistory("redo");
+window.addEventListener("keydown",e=>{
+ if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
+ const key=e.key.toLowerCase();
+ if(key==="z"){e.preventDefault();moveFinlabHistory(e.shiftKey?"redo":"undo");}
+ else if(key==="y"){e.preventDefault();moveFinlabHistory("redo");}
+});
+
 function saveDesign(){
  try{
   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
   if(!(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional")){
    const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?22:13,state:cloneData(state),referenceImage,referenceCalibration,referenceOrientation,referenceVisible,referenceOpacity,outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect};
-   all[designKey()]=snapshot;
+   const activeKey=designKey(),previousSnapshot=all[activeKey];
+   queueFinlabHistory(activeKey,previousSnapshot,snapshot);
+   all[activeKey]=snapshot;
    if(state.setup==="thruster"){
     // Thruster side and center share all dimensional/outline data.
     // Only the foil profile and role-specific foil type remain independent.
