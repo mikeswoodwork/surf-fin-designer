@@ -209,7 +209,7 @@ function applyControlValue(id,value){
  if(!controlFrame)controlFrame=requestAnimationFrame(()=>{controlFrame=0;update({interactive:true});});
 }
 function bindRanges(){[...definitions,...foilDefs].forEach(([id])=>{const range=$(id),number=$(id+"-value");if(!range)return;range.addEventListener("input",()=>applyControlValue(id,range.value));range.addEventListener("change",()=>update());if(number){number.addEventListener("input",()=>{if(number.value!=="")applyControlValue(id,parseLength(number.value));});number.addEventListener("change",()=>{const v=parseLength(number.value);if(Number.isFinite(v))applyControlValue(id,v);number.value=fmtLength(state[id]);update();});}});}
-function templateValues(){frontSpline=null;const values={fin37:{height:114.3,base:110.8251,tip:0,sweep:0},fin25:{height:126.9996,base:194.1022,tip:0,sweep:0},fin7:{height:254,base:183.8071,tip:0,sweep:0},fin15:{height:254,base:180.8438,tip:0,sweep:0}};if(state.setup==="sidebites"&&["fin37","custom"].includes(state.template))Object.assign(state,{height:98,base:95,tip:0,sweep:0});else{const v=values[state.template];if(v)Object.assign(state,v);}if(state.setup==="twin"&&state.template==="fin25"){const keel=keelBevelGeometry(sourceSplines.fin25.segments,state.keelBevelCut,state.keelBevelHeight);if(Number.isFinite(keel.rootChord))state.base=keel.rootChord;}syncInputs();}
+function templateValues(){frontSpline=null;const values={fin37:{height:114.3,base:110.8251,tip:0,sweep:0},fin25:{height:126.9996,base:194.1022,tip:0,sweep:0},fin7:{height:254,base:183.8071,tip:0,sweep:0},fin15:{height:254,base:180.8438,tip:0,sweep:0}};if(state.setup==="sidebites"&&["fin37","custom"].includes(state.template)){const scale=95/sourceSplines.fin37.base;Object.assign(state,{height:sourceSplines.fin37.height*scale,base:95,tip:0,sweep:0});}else{const v=values[state.template];if(v)Object.assign(state,v);}if(state.setup==="twin"&&state.template==="fin25"){const keel=keelBevelGeometry(sourceSplines.fin25.segments,state.keelBevelCut,state.keelBevelHeight);if(Number.isFinite(keel.rootChord))state.base=keel.rootChord;}syncInputs();}
 function syncInputs(){[...definitions,...foilDefs].forEach(([id])=>{if($(id))$(id).value=fmtNum(state[id]??0);if($(id+"-value"))$(id+"-value").value=fmtLength(state[id]??0);});syncKeelBevelControls();}
 $("finType").addEventListener("change",e=>{
  if(state.setup!=="thruster")return;
@@ -944,10 +944,11 @@ function defaultOutline(){
  const keel=state.template==="fin25"?keelBevelGeometry(s.segments):null;
  let segments=keel?keel.segments:s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
  const sidebiteTemplate=state.setup==="sidebites"&&["fin37","custom"].includes(state.template);
- if(sidebiteTemplate){const scale=95/sourceSplines.fin37.base;segments=segments.map(seg=>seg.map(([x,y])=>[x*scale,y*scale]));}
- const tipHits=bezierHitsAt(segments,sidebiteTemplate?98:s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
+ const sidebiteScale=sidebiteTemplate?95/sourceSplines.fin37.base:1,sidebiteHeight=sidebiteTemplate?sourceSplines.fin37.height*sidebiteScale:s.height;
+ if(sidebiteTemplate)segments=segments.map(seg=>seg.map(([x,y])=>[x*sidebiteScale,y*sidebiteScale]));
+ const tipHits=bezierHitsAt(segments,sidebiteTemplate?sidebiteHeight-1e-5:s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
  const rootChord=sidebiteTemplate?95:(keel?.rootChord||s.base);
- return {segments,height:sidebiteTemplate?98:s.height,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:(state.template==="fin37"||(state.setup==="sidebites"&&state.template==="custom"))?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-cutplane-v22":"leading-edge-origin-positive-x-v7"};
+ return {segments,height:sidebiteHeight,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:(state.template==="fin37"||(state.setup==="sidebites"&&state.template==="custom"))?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-cutplane-v22":"leading-edge-origin-positive-x-v7"};
 }
 function ensureFin37NativeOrientation(){
  if(state.template!=="fin37")return false;
