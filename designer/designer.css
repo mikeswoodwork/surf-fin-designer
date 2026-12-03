@@ -330,3 +330,16 @@ body{background:#111417}
 .finlab-toolbar{position:relative}
 .finlab-toolbar .version-tag{display:inline-flex!important;position:static;align-items:center;justify-content:center;flex:0 0 auto;margin-left:8px;padding:5px 9px;border:1px solid #4a5157;border-radius:6px;background:#20262b;color:#c5cbd0;font-size:10px;font-weight:600;letter-spacing:.08em;line-height:1;white-space:nowrap}
 @media(max-width:600px){.finlab-toolbar .version-tag{margin-left:2px;padding:5px 6px;font-size:9px}.finlab-toolbar{gap:4px}}
+
+/* V2.25 – consistent reference-style line icon system */
+.finlab-toolbar .toolbar-icon-button{width:42px;height:40px;padding:8px;color:#d9dcde}
+.finlab-toolbar .toolbar-icon-button svg{width:25px;height:25px;display:block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.finlab-toolbar .toolbar-icon-button#toolbar-undo svg,.finlab-toolbar .toolbar-icon-button#toolbar-redo svg{width:27px;height:27px;stroke-width:1.55}
+.finlab-toolbar .toolbar-icon-button#reset svg{width:23px;height:23px}
+.view-switch{gap:9px}
+.view-switch>svg{width:31px;height:24px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.view-switch.active>svg{stroke:#f0a04b}
+.sidebar-group summary .group-icon{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px}
+.sidebar-group summary .group-icon.svg-group-icon svg{width:29px;height:29px;display:block;fill:none;stroke:#e98a2b;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.sidebar-group summary .group-icon.svg-group-icon{font-size:0}
+@media(max-width:600px){.finlab-toolbar .toolbar-icon-button{width:34px;height:36px;padding:6px}.finlab-toolbar .toolbar-icon-button svg{width:22px;height:22px}.view-switch>svg{width:25px;height:21px}}

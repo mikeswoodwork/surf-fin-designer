@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=v2.24"></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=v2.25"></head>
 <body><header class="topbar finlab-toolbar">
   <div class="toolbar-left"><a class="brand" href="../" aria-label="FINLAB Startseite">FIN<span>LAB</span></a><span class="toolbar-divider"></span><label class="toolbar-select-label" for="setup">Finnensystem</label><div id="setup-select-slot"></div><div id="quad-selector-slot" hidden></div></div>
   <div class="toolbar-actions">
-    <button id="toolbar-reference" class="toolbar-icon-button" type="button" aria-label="Bildreferenz importieren" title="Bildreferenz importieren">▱</button>
-    <button id="toolbar-export" class="toolbar-icon-button" type="button" aria-label="Export" title="Export">⇧</button>
-    <button id="toolbar-save" class="toolbar-icon-button" type="button" aria-label="Projekt lokal speichern" title="Projekt speichern">▣</button>
-    <span class="toolbar-divider"></span><button class="toolbar-icon-button" id="toolbar-undo" type="button" aria-label="Rückgängig" title="Rückgängig">↶</button><button class="toolbar-icon-button" id="toolbar-redo" type="button" aria-label="Wiederholen" title="Wiederholen">↷</button>
-    <button id="reset" class="toolbar-icon-button reset-toolbar" type="button" aria-label="Konstruktion zurücksetzen" title="Zurücksetzen">↺</button><button id="toolbar-settings" class="toolbar-icon-button" type="button" aria-label="Einstellungen" title="Einstellungen">⚙</button>
+    <button id="toolbar-reference" class="toolbar-icon-button" type="button" aria-label="Bildreferenz importieren" title="Bildreferenz importieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h7l2 2H21v9.8a1.7 1.7 0 0 1-1.7 1.7H4.7A1.7 1.7 0 0 1 3 19.3z"/><path d="M3 7.5V5.8A1.8 1.8 0 0 1 4.8 4h5l2 2H18"/></svg></button>
+    
+    <button id="toolbar-save" class="toolbar-icon-button" type="button" aria-label="Projekt lokal speichern" title="Projekt speichern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.8h13l3 3v13.4H4z"/><path d="M8 4v6h8V4M8 20v-7h8v7"/></svg></button>
+    <span class="toolbar-divider"></span><button class="toolbar-icon-button" id="toolbar-undo" type="button" aria-label="Rückgängig" title="Rückgängig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8 4 12l5 4"/><path d="M4.5 12H14a6 6 0 0 1 6 6"/></svg></button><button class="toolbar-icon-button" id="toolbar-redo" type="button" aria-label="Wiederholen" title="Wiederholen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 8 5 4-5 4"/><path d="M19.5 12H10a6 6 0 0 0-6 6"/></svg></button>
+    <button id="reset" class="toolbar-icon-button reset-toolbar" type="button" aria-label="Konstruktion zurücksetzen" title="Zurücksetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8A8 8 0 1 1 4 14"/><path d="M4.5 3.8V8h4.2"/></svg></button><button id="toolbar-settings" class="toolbar-icon-button" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Z"/><path d="m19.2 13.8 1.1.9-1.5 2.6-1.4-.5a7.6 7.6 0 0 1-1.5.9l-.2 1.5h-3l-.3-1.5a7.6 7.6 0 0 1-1.6-.9l-1.4.5-1.5-2.6 1.2-.9a7 7 0 0 1 0-1.8l-1.2-.9 1.5-2.6 1.4.5a7.6 7.6 0 0 1 1.6-.9l.3-1.5h3l.2 1.5a7.6 7.6 0 0 1 1.5.9l1.4-.5 1.5 2.6-1.1.9a7 7 0 0 1 0 1.8Z"/></svg></button>
   </div>
-  <span class="version version-tag" id="finlab-version">V2.24</span>
+  <span class="version version-tag" id="finlab-version">V2.25</span>
 </header>
 <nav class="view-switcher" aria-label="Ansicht wählen">
-  <button class="view-switch active" data-view="side" type="button"><span class="view-glyph">⌁</span><span>Seite</span></button>
-  <button class="view-switch" data-view="top" type="button"><span class="view-glyph">◉</span><span>Draufsicht</span></button>
-  <button class="view-switch" data-view="front" type="button"><span class="view-glyph">↕</span><span>Front</span></button>
-  <button class="view-switch" data-view="3d" type="button"><span class="view-glyph">◇</span><span>3D</span></button>
+  <button class="view-switch active" data-view="side" type="button"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 19C8 16 11 8 20 5c4-1.4 7-.8 10-1.5-2 2.2-3.1 4.6-3.8 7.2C24.5 17 17 19 2 19Z"/></svg><span>Seite</span></button>
+  <button class="view-switch" data-view="top" type="button"><svg viewBox="0 0 32 24" aria-hidden="true"><ellipse cx="16" cy="12" rx="13" ry="6.5"/></svg><span>Draufsicht</span></button>
+  <button class="view-switch" data-view="front" type="button"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M16 2C12 8 12 16 16 22c4-6 4-14 0-20Z"/></svg><span>Front</span></button>
+  <button class="view-switch" data-view="3d" type="button"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="m16 2 11 6v10l-11 5-11-5V8zM5 8l11 6 11-6M16 14v9"/></svg><span>3D</span></button>
 </nav>
 <main class="studio">
   
@@ -173,6 +173,21 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  <div class="settings-card"><div class="settings-head"><div><span class="eyebrow">FINLAB</span><h2 id="settings-title">Einstellungen</h2></div><button id="settings-close" class="toolbar-icon-button" type="button" aria-label="Schließen">×</button></div>
  <div class="settings-section"><strong>Darstellung</strong><label class="settings-toggle"><input id="settings-grid" type="checkbox" checked> Raster im 3D-Modell anzeigen</label></div>
  <div class="settings-section"><strong>Arbeitsbereich</strong><p>Die Konstruktionsparameter und Bézierpunkte bleiben projektbezogen gespeichert.</p><button id="settings-reset" class="secondary" type="button">Aktuelle Finne zurücksetzen</button></div>
- <p class="settings-foot">FINLAB · UX-223</p></div>
+ <p class="settings-foot">FINLAB · V2.25</p></div>
 </div>
-</body></html>
+<script>
+(()=> {
+ const icon=(name)=>({
+  ruler:'<svg viewBox="0 0 28 28" aria-hidden="true"><path d="m4 20 16-16 4 4L8 24z"/><path d="m15 9 2 2m-5 1 2 2m-5 1 2 2m8-12 2 2"/></svg>',
+  bezier:'<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 21 12 8l12 11"/><path d="M4 21 12 8l12 11" stroke-dasharray="2 3"/><circle cx="4" cy="21" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="24" cy="19" r="2"/></svg>',
+  foil:'<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 21C8 18 10 7 18 5c3-.8 5 1 6 2-4 1-5 5-7 8-3 4-7 6-13 6Z"/><path d="M5 21h19"/></svg>',
+  finbox:'<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 7h18v14H5z"/><path d="M9 7v14m10-14v14M9 11h10M9 17h10"/></svg>',
+  export:'<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 19V4m-6 6 6-6 6 6"/><path d="M5 17v6h18v-6"/></svg>'
+ })[name]||'';
+ const original=document.querySelector(".sidebar-accordion");
+ if(!original)return;
+ const icons={ "group-geometry":"ruler","group-contour":"bezier","group-foil":"foil","group-base":"finbox","group-export":"export" };
+ const apply=()=>Object.entries(icons).forEach(([id,name])=>{const el=document.querySelector("#"+id+" summary .group-icon");if(el){el.innerHTML=icon(name);el.classList.add("svg-group-icon");}});
+ const observer=new MutationObserver(apply);observer.observe(original,{childList:true,subtree:true});apply();
+})();
+</script></body></html>
