@@ -456,3 +456,57 @@ body{background:#D8CBB8!important;color:#303438!important}
 .primary{background:#D97832!important;color:#242729!important}
 .toolbar-icon-button#reset{color:#E88432!important}
 .sidebar-group summary .group-icon.svg-group-icon svg{stroke:#D97832!important}
+
+
+/* V2.32 – consistent light control panels and semantic text colors */
+.controls{background:#EEE6D9!important;border-color:#C7BBAA!important;color:#303438!important}
+.sidebar-accordion{background:transparent!important;color:#303438!important}
+.sidebar-group{background:#EEE6D9!important;border:1px solid #C7BBAA!important;color:#303438!important}
+.sidebar-group>summary{background:#EEE6D9!important;color:#D97832!important;border:0!important}
+.sidebar-group>summary .group-chevron{color:#625D55!important}
+.sidebar-group-body{background:#EEE6D9!important;border-top:1px solid #C7BBAA!important;color:#303438!important}
+.sidebar-group-body .section-title h2,
+.sidebar-group-body .section-title>div>span,
+.sidebar-group-body .keel-bevel-heading strong,
+.sidebar-group-body .outline-editor>strong,
+.sidebar-group-body .base-position-card>strong,
+.sidebar-group-body .preview-heading strong{color:#D97832!important}
+.sidebar-group-body .section-title .unit,
+.sidebar-group-body .field,
+.sidebar-group-body .field label,
+.sidebar-group-body .range-field label,
+.sidebar-group-body .keel-bevel-field label,
+.sidebar-group-body .keel-bevel-angle,
+.sidebar-group-body .note,
+.sidebar-group-body .outline-editor small,
+.sidebar-group-body .base-position-card p,
+.sidebar-group-body .base-position-ends,
+.sidebar-group-body .outline-import label,
+.sidebar-group-body .outline-dimensions,
+.sidebar-group-body .readout span{color:#303438!important}
+.sidebar-group-body .range-field output,
+.sidebar-group-body .keel-bevel-field output,
+.sidebar-group-body .keel-bevel-angle strong,
+.sidebar-group-body .base-position-card output{color:#D97832!important}
+.sidebar-group-body .field select,
+.sidebar-group-body .tangent-fields input,
+.sidebar-group-body .value-input,
+.sidebar-group-body .export-card select,
+.sidebar-group-body .export-fin-option,
+.sidebar-group-body .export-scope label,
+.sidebar-group-body .template-fixed,
+.sidebar-group-body input[type=number]{background:#FBF8F1!important;color:#303438!important;border-color:#C7BBAA!important}
+.sidebar-group-body .keel-bevel-card,
+.sidebar-group-body .outline-editor,
+.sidebar-group-body .base-position-card,
+.sidebar-group-body .outline-import,
+.sidebar-group-body .note,
+.sidebar-group-body .export-card,
+.sidebar-group-body .foil-preview{background:#E6DDCF!important;border-color:#C7BBAA!important;color:#303438!important}
+.sidebar-group-body .keel-bevel-heading span{background:#EEE6D9!important;color:#625D55!important;border-color:#C7BBAA!important}
+.sidebar-group-body .secondary,
+.sidebar-group-body .keel-bevel-card button{background:#EEE6D9!important;color:#303438!important;border-color:#C7BBAA!important}
+.sidebar-group-body .primary{background:#D97832!important;color:#242729!important}
+.sidebar-group-body input[type=range]{accent-color:#D97832!important}
+.sidebar-group-body input[type=range]::-webkit-slider-thumb{background:#D97832}
+.sidebar-group-body input[type=range]::-moz-range-thumb{background:#D97832}
