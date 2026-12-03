@@ -105,9 +105,12 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
 })();
 </script><div id="settings-dialog" class="settings-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
  <div class="settings-card"><div class="settings-head"><div><span class="eyebrow">FINLAB</span><h2 id="settings-title">Einstellungen</h2></div><button id="settings-close" class="toolbar-icon-button" type="button" aria-label="Schließen">×</button></div>
- <div class="settings-section"><strong>Darstellung</strong><label class="settings-toggle"><input id="settings-grid" type="checkbox" checked> Raster im 3D-Modell anzeigen</label></div>
- <div class="settings-section"><strong>Arbeitsbereich</strong><p>Die Konstruktionsparameter und Bézierpunkte bleiben projektbezogen gespeichert.</p><button id="settings-reset" class="secondary" type="button">Aktuelle Finne zurücksetzen</button></div>
- <p class="settings-foot">FINLAB · V2.47</p></div>
+ <div class="settings-section"><strong>Allgemein</strong><label class="settings-field">Maßeinheit<select id="settings-unit"><option value="mm">Millimeter (mm)</option><option value="cm">Zentimeter (cm)</option><option value="in">Zoll (in)</option></select></label><label class="settings-field">Nachkommastellen<select id="settings-decimals"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label></div>
+ <div class="settings-section"><strong>Referenzbild</strong><label class="settings-toggle"><input id="settings-image-visible" type="checkbox" checked> Referenzbild anzeigen</label><label class="settings-field">Transparenz <output id="settings-image-opacity-out">45 %</output><input id="settings-image-opacity" type="range" min="0" max="100" step="1" value="45"></label><button id="settings-image-reset" class="secondary" type="button">Bildausrichtung zurücksetzen</button></div>
+ <div class="settings-section"><strong>2D-Editor</strong><label class="settings-toggle"><input id="settings-axes" type="checkbox" checked> Hilfsachsen anzeigen</label><label class="settings-toggle"><input id="settings-snap" type="checkbox"> An Hilfsraster ausrichten</label><small>Die Fangfunktion verwendet ein dezentes 5-mm-Raster.</small></div>
+ <div class="settings-section"><strong>Speicherung</strong><label class="settings-toggle"><input id="settings-autosave" type="checkbox" checked> Änderungen automatisch speichern</label><label class="settings-field">Speicherintervall<select id="settings-save-interval"><option value="0">Bei jeder abgeschlossenen Änderung</option><option value="15">Alle 15 Sekunden</option><option value="30">Alle 30 Sekunden</option><option value="60">Alle 60 Sekunden</option></select></label></div>
+ <div class="settings-section"><strong>Arbeitsbereich</strong><button id="settings-reset" class="secondary" type="button">Aktuelle Finne zurücksetzen</button></div>
+ <p class="settings-foot">FINLAB · V2.54</p></div>
 </div>
 <script>
 (()=>{
