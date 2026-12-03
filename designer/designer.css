@@ -237,3 +237,80 @@ input[type=range]::-moz-range-thumb{background:#D97832!important}
 .controls .tabs .tab[data-tab="export"]{display:none!important}
 .reference-image-card,.outline-import{display:none!important}
 @media(max-width:700px){.toolbar-save-menu{left:auto;right:-36px;transform:none}.toolbar-save-menu:before{left:auto;right:47px}}
+
+
+/* V2.39 – bright workflow hint and dark illustrated navigation */
+.workflow-hint{
+ background:#EEE6D9!important;
+ color:#303438!important;
+ border-bottom:1px solid #C7BBAA!important;
+}
+.controls .tabs{
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:7px!important;
+ padding:10px!important;
+ background:#202426!important;
+ border:1px solid #3D4142!important;
+ border-radius:10px 10px 0 0!important;
+}
+.controls .tabs .tab{
+ min-height:58px!important;
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:4px!important;
+ padding:6px 8px!important;
+ background:#303638!important;
+ color:#EEE6D9!important;
+ border:1px solid #4B5050!important;
+ border-radius:8px!important;
+ font-size:12px!important;
+ font-weight:650!important;
+ line-height:1.15!important;
+ letter-spacing:.015em!important;
+}
+.controls .tabs .tab.active{
+ background:#D97832!important;
+ color:#202426!important;
+ border-color:#D97832!important;
+ box-shadow:0 2px 7px rgba(0,0,0,.12)!important;
+}
+.controls .tabs .tab-icon{
+ width:35px!important;
+ height:30px!important;
+ display:block!important;
+ fill:none!important;
+ stroke:currentColor!important;
+ stroke-width:2.1!important;
+ stroke-linecap:round!important;
+ stroke-linejoin:round!important;
+ flex:0 0 auto!important;
+}
+.controls .tabs .tab-icon .tab-axis{
+ stroke:currentColor!important;
+ stroke-dasharray:2.5 3!important;
+ opacity:.55!important;
+ stroke-width:1.1!important;
+}
+.controls .tabs .tab-icon .tab-front{
+ fill:currentColor!important;
+ fill-opacity:.16!important;
+ stroke:currentColor!important;
+}
+.controls .tabs .tab-icon .tab-box-detail{
+ stroke:currentColor!important;
+ opacity:.65!important;
+}
+.controls .tabs .tab:not(.active):hover,
+.controls .tabs .tab:not(.active):focus-visible{
+ background:#3B4244!important;
+ border-color:#D97832!important;
+}
+@media(max-width:700px){
+ .controls .tabs{gap:6px!important;padding:9px!important}
+ .controls .tabs .tab{min-height:60px!important;font-size:12px!important;padding:5px 3px!important}
+ .controls .tabs .tab-icon{width:34px!important;height:29px!important}
+ .workflow-hint{padding:12px 16px!important;font-size:12px!important;line-height:1.55!important}
+}
