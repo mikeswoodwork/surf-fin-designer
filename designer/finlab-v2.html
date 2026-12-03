@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=v2.31"></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b24"><title>FINLAB · 3D Fin Designer</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="designer.css?v=v2.32"></head>
 <body><header class="topbar finlab-toolbar">
   <div class="toolbar-left"><a class="brand" href="../" aria-label="FINLAB Startseite">FIN<span>LAB</span></a><span class="toolbar-divider"></span><label class="toolbar-select-label" for="setup">Finnensystem</label><div id="setup-select-slot"></div><div id="quad-selector-slot" hidden></div></div>
   <div class="toolbar-actions">
@@ -9,7 +9,7 @@
     <span class="toolbar-divider"></span><button class="toolbar-icon-button" id="toolbar-undo" type="button" aria-label="Rückgängig" title="Rückgängig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 4 11l5 5"/><path d="M4.5 11H13a6.5 6.5 0 0 1 6.5 6.5"/></svg></button><button class="toolbar-icon-button" id="toolbar-redo" type="button" aria-label="Wiederholen" title="Wiederholen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6 5 5-5 5"/><path d="M19.5 11H11a6.5 6.5 0 0 0-6.5 6.5"/></svg></button>
     <button id="reset" class="toolbar-icon-button reset-toolbar" type="button" aria-label="Konstruktion zurücksetzen" title="Zurücksetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8A8 8 0 1 1 4 14"/><path d="M4.5 3.8V8h4.2"/></svg></button><button id="toolbar-settings" class="toolbar-icon-button" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.7 14.2 1.2.9-1.7 2.9-1.5-.6a8.3 8.3 0 0 1-1.7 1l-.2 1.6h-3.6l-.3-1.6a8.3 8.3 0 0 1-1.7-1l-1.5.6L7 15.1l1.2-.9a7.6 7.6 0 0 1 0-2l-1.2-.9 1.7-2.9 1.5.6a8.3 8.3 0 0 1 1.7-1l.3-1.6h3.6l.2 1.6a8.3 8.3 0 0 1 1.7 1l1.5-.6 1.7 2.9-1.2.9a7.6 7.6 0 0 1 0 2Z"/></svg></button>
   </div>
-  <span class="version version-tag" id="finlab-version">V2.30</span>
+  <span class="version version-tag" id="finlab-version">V2.32</span>
 </header>
 <nav class="view-switcher" aria-label="Ansicht wählen">
   <button class="view-switch active" data-view="side" type="button"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 20.5 7.5 17c3.4-2.2 5.2-6.4 8.6-9.5 3.3-3 7.4-4.1 13.7-4.5-2.5 2.2-4.4 5.3-5.8 8.5-1.6 3.7-5.2 6.2-10.2 7.2z"/></svg><span>Seite</span></button>
@@ -86,7 +86,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.6/build/index.module.js"}}</script><script>
 window.addEventListener("error",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Datei konnte nicht geladen werden.</strong><span>'+String(event.message||"Unbekannter JavaScript- oder Netzwerkfehler")+'</span><small>Prüfe die Internetverbindung und lade die Seite erneut.</small></div>';});
 window.addEventListener("unhandledrejection",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Vorschau ist fehlgeschlagen.</strong><span>'+String(event.reason?.message||event.reason||"Unbekannter Fehler")+'</span></div>';});
-</script><script type="module" src="designer.js?v=v2.30"></script>
+</script><script type="module" src="designer.js?v=v2.32"></script>
 <script>
 (()=>{
  const views=[
@@ -173,7 +173,7 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  <div class="settings-card"><div class="settings-head"><div><span class="eyebrow">FINLAB</span><h2 id="settings-title">Einstellungen</h2></div><button id="settings-close" class="toolbar-icon-button" type="button" aria-label="Schließen">×</button></div>
  <div class="settings-section"><strong>Darstellung</strong><label class="settings-toggle"><input id="settings-grid" type="checkbox" checked> Raster im 3D-Modell anzeigen</label></div>
  <div class="settings-section"><strong>Arbeitsbereich</strong><p>Die Konstruktionsparameter und Bézierpunkte bleiben projektbezogen gespeichert.</p><button id="settings-reset" class="secondary" type="button">Aktuelle Finne zurücksetzen</button></div>
- <p class="settings-foot">FINLAB · V2.30</p></div>
+ <p class="settings-foot">FINLAB · V2.32</p></div>
 </div>
 <script>
 (()=> {
