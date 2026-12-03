@@ -313,3 +313,15 @@ body{background:#111417}
 .readout strong{font-size:12px}
 @media(max-width:950px){.workspace{grid-template-columns:1fr}.studio{padding:12px}.views-panel{padding:8px}}
 @media(max-width:600px){.finlab-toolbar{padding:6px 8px;gap:5px}.toolbar-icon-button{width:34px;height:36px;font-size:20px}.toolbar-left,.toolbar-actions{gap:4px}.view-switcher{justify-content:space-around;padding:5px 3px}.view-switch{min-width:0;flex:1;padding:7px 4px;font-size:10px;gap:5px}.view-switch .view-glyph{font-size:16px}.studio{padding:8px 6px}.tab-panel{padding:12px}}
+
+/* Singlefin template cards: actual side-outline thumbnails */
+.single-choice .single-grid{align-items:stretch}
+.single-choice .setup-card{overflow:hidden}
+.single-choice .fin-outline-preview{min-height:220px;display:flex;align-items:center;justify-content:center;padding:18px 22px;background:radial-gradient(ellipse at center,#252a2e 0%,#1b2024 72%)}
+.single-choice .fin-outline-preview svg{display:block;width:100%;height:210px;max-width:290px;overflow:visible}
+.single-choice .fin-outline-preview path:first-child{stroke-linejoin:round;stroke-linecap:round}
+.single-choice .setup-card:hover .fin-outline-preview svg{transform:translateY(-2px);transition:transform .18s ease}
+@media(max-width:650px){.single-choice .fin-outline-preview{min-height:165px;padding:12px}.single-choice .fin-outline-preview svg{height:155px}}
+/* Keep undo / redo as visible first-class toolbar actions */
+.finlab-toolbar #toolbar-undo,.finlab-toolbar #toolbar-redo{display:inline-flex!important;opacity:1;visibility:visible}
+.finlab-toolbar #toolbar-undo:disabled,.finlab-toolbar #toolbar-redo:disabled{opacity:.42}
