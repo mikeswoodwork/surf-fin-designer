@@ -98,7 +98,7 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  views.forEach(v=>{v.control.addEventListener('click',()=>active===v?close():open(v));});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&active){e.preventDefault();close();}});
 })();
-</script><script>(()=>{const el=document.getElementById("finlab-version");const appScript=document.querySelector('script[type="module"][src*="designer.js"]');const appVersion=appScript&&new URL(appScript.src,location.href).searchParams.get("v");if(el&&appVersion)el.textContent="BETA VERSION "+appVersion.toUpperCase();})();</script><div id="settings-dialog" class="settings-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+</script><div id="settings-dialog" class="settings-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
  <div class="settings-card"><div class="settings-head"><div><span class="eyebrow">FINLAB</span><h2 id="settings-title">Einstellungen</h2></div><button id="settings-close" class="toolbar-icon-button" type="button" aria-label="Schließen">×</button></div>
  <div class="settings-section"><strong>Darstellung</strong><label class="settings-toggle"><input id="settings-grid" type="checkbox" checked> Raster im 3D-Modell anzeigen</label></div>
  <div class="settings-section"><strong>Arbeitsbereich</strong><p>Die Konstruktionsparameter und Bézierpunkte bleiben projektbezogen gespeichert.</p><button id="settings-reset" class="secondary" type="button">Aktuelle Finne zurücksetzen</button></div>
