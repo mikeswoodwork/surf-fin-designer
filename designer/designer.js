@@ -152,7 +152,7 @@ function enforceSetupRules(){
 }
 function startFreshSetup(setup){state.setup=setup;state.finType=setup==="thruster"||setup==="single"?"center":"side";state.template=setup==="single"?"fin7":setup==="twin"?"fin25":"fin37";state.foilType=state.setup==="single"||state.finType==="center"?"symmetric":"flat";Object.assign(state,presets[state.finType]);outlinePoints=null;frontSpline=null;referenceImage=null;referenceCalibration=null;referenceOrientation=[1,0,0,1,0,0];referenceVisible=true;referenceOpacity=.45;syncReferenceImage();foilSpline=[[[0,0],[.10,.34],[.22,.86],[.38,1]],[[.38,1],[.58,1],[.84,.28],[1,0]]];importedOutline=null;importedAspect=1;selectedPoint=null;dragPoint=null;frontSelection=null;frontDrag=null;foilSelection=null;foilDrag=null;state.basePosition=35;state.baseLateral=0;state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;setFinTypeVisibility();$("finType").value=state.finType;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=35;$("base-position-value").value=fmtNum(35);$("base-lateral").value=0;$("base-lateral-value").value=fmtNum(0);$("base-position-out").textContent="35%";$("base-lateral-out").textContent="0 mm";$("base-position-controls").hidden=true;$("base-position-toggle").textContent="Position anpassen";$("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";templateValues();try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");delete all[designKey(setup,state.finType)];localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: Setup-Entwurf konnte nicht zurückgesetzt werden",err);}saveDesign();}
 function restoreControlsFromState(){if(state.setup==="quad"&&quadFin==="front")quadBoxBase=Number(state.base)||null;$("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??35);if($("base-position-value"))$("base-position-value").value=fmtNum(state.basePosition??35);$("base-lateral").value=fmtNum(state.baseLateral??0);if($("base-lateral-value"))$("base-lateral-value").value=fmtNum(state.baseLateral??0);$("base-position-out").textContent=fmtNum(state.basePosition??35)+"%";$("base-lateral-out").textContent=fmtNum(state.baseLateral??0)+" mm";setFinTypeVisibility();syncInputs();}
-const definitions=[["height","Height",60,300,1],["base","Root chord",55,240,1],["tip","Tip chord",0,110,1],["sweep","Sweep / Rake",-100,100,1],["thickness","Max. thickness",3,18,.5],["cant","Cant angle",-5,15,.5]];
+const definitions=[["height","Height",1,600,1],["base","Root chord",55,240,1],["tip","Tip chord",0,110,1],["sweep","Sweep / Rake",-100,100,1],["thickness","Max. thickness",3,18,.5],["cant","Cant angle",-5,15,.5]];
 const foilDefs=[["concavity","Innenkonkavität",0,3,.1]];
 function buildControls(){ $("shape-controls").innerHTML=definitions.slice(0,4).map(field).join("");$("foil-controls").innerHTML=definitions.slice(4).map(field).join("")+foilDefs.map(field).join("");bindRanges();bindQuadControls();}
 function bindQuadControls(){if(!$("quad-fin-controls"))return;$("quad-fin-role").addEventListener("change",e=>switchQuadFin(e.target.value));const applyRatio=(v,final=false)=>{quadRatio=Math.max(.4,Math.min(1,(Number(v)||75)/100));$("quad-ratio").value=fmtNum(quadRatio*100);$("quad-ratio-value").value=fmtNum(quadRatio*100);$("quad-ratio-out").textContent=fmtNum(quadRatio*100)+" %";if(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional"){if(quadRatioFrame)cancelAnimationFrame(quadRatioFrame);quadRatioFrame=requestAnimationFrame(()=>{quadRatioFrame=0;deriveQuadRear();update({interactive:!final});if(final)saveDesign();});}else if(final)saveDesign();syncQuadControls();};$("quad-ratio").addEventListener("input",e=>applyRatio(e.target.value,false));$("quad-ratio").addEventListener("change",e=>applyRatio(e.target.value,true));$("quad-ratio-value").addEventListener("change",e=>applyRatio(e.target.value,true));$("quad-reset-rear").addEventListener("click",()=>{quadMode="proportional";if(quadFin!=="rear")switchQuadFin("rear");else{deriveQuadRear();restoreControlsFromState();update();}saveDesign();syncQuadControls();});}
@@ -1085,12 +1085,21 @@ function bindProfileEditors(){
  });
 }
 
-function syncOutlineParametersAfterEdit(){
- // Outline handles are local geometry edits. Do not infer and rewrite global
- // dimensions (height/base/tip/sweep) from the edited spline: doing so changes
- // the view/model transforms and makes unrelated anchors appear to move.
- // Keep the parametric controls independent; only Fin 25's explicit bevel
- // controls are derived from its editable cutting geometry.
+function syncOutlineParametersAfterEdit(finalizeHeight=false){
+ // The editable outline defines the actual span. Keep the 2D spline and 3D
+ // mesh in the same coordinate system after the tip anchor is moved.
+ if(finalizeHeight){
+  const shape=getOutlinePoints(),segs=shape.segments||[];
+  const endpointYs=segs.flatMap(seg=>[seg[0][1],seg[3][1]]).filter(Number.isFinite);
+  const nextHeight=Math.max(1,...endpointYs),oldHeight=Math.max(1,Number(state.height)||1);
+  if(Math.abs(nextHeight-oldHeight)>.001){
+   const scale=nextHeight/oldHeight;
+   if(frontSpline)frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=scale));
+   state.height=nextHeight;shape.height=nextHeight;
+   if($("height"))$("height").max=Math.max(600,Math.ceil(nextHeight));
+   if($("height-value"))$("height-value").max=Math.max(600,Math.ceil(nextHeight));
+  }else shape.height=nextHeight;
+ }
  syncKeelBevelParametersFromOutline();
  syncInputs();
 }
@@ -1098,8 +1107,8 @@ function nudgeOutlinePoint(segIndex,cp,dx,dy){
  markQuadRearEdited();
  const segs=getOutlinePoints().segments,seg=segs[segIndex];if(!seg)return;
  const p=[seg[cp][0]+dx,seg[cp][1]+dy];
- if(cp===0||cp===3){p[1]=Math.max(0,Math.min(state.height,p[1]));syncBezierJoin(segIndex,cp,p);}else seg[cp]=p;
- selectEditorPoint("outline",segIndex,cp);syncOutlineParametersAfterEdit();update({interactive:true});saveDesign();requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg=\""+segIndex+"\" ][data-cp=\""+cp+"\"]");h?.focus({preventScroll:true});});
+ if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(segIndex,cp,p);}else seg[cp]=p;
+ selectEditorPoint("outline",segIndex,cp);syncOutlineParametersAfterEdit(true);update({interactive:true});saveDesign();requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg=\""+segIndex+"\" ][data-cp=\""+cp+"\"]");h?.focus({preventScroll:true});});
 }
 function bindPointKeyboard(){
  const focusRange=e=>{const range=e.target?.closest?.('input[type="range"]');if(range)requestAnimationFrame(()=>range.focus({preventScroll:true}));};
@@ -1247,8 +1256,8 @@ function bindOutlineEditor(){
   return bestDistance<=38?best:null;
  };
  svg.addEventListener("pointerdown",e=>{const handle=nearestOutlineHandle(e.clientX,e.clientY);if(!handle)return;e.preventDefault();e.stopPropagation();dragPoint={seg:Number(handle.dataset.seg),cp:Number(handle.dataset.cp),pointerId:e.pointerId};selectEditorPoint("outline",dragPoint.seg,dragPoint.cp);svg.setPointerCapture(e.pointerId);requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg='"+selectedPoint.seg+"'][data-cp='"+selectedPoint.cp+"']");h?.focus({preventScroll:true});});});
- svg.addEventListener("pointermove",e=>{if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;outlinePending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(outlineFrame)return;outlineFrame=requestAnimationFrame(()=>{outlineFrame=0;const job=outlinePending;if(!job||!dragPoint||dragPoint.pointerId!==job.pointerId)return;const pt=svg.createSVGPoint();pt.x=job.x;pt.y=job.y;const local=pt.matrixTransform(svg.getScreenCTM().inverse()),map=outlineViewMap(),p=map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp),seg=getOutlinePoints().segments[dragPoint.seg],cp=dragPoint.cp;markQuadRearEdited();if(cp===0||cp===3){p[1]=Math.max(0,Math.min(state.height*1.2,p[1]));syncBezierJoin(dragPoint.seg,cp,p);}else seg[cp]=p;syncOutlineParametersAfterEdit();$("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false);});});
- const finish=e=>{if(dragPoint&&dragPoint.pointerId===e.pointerId){dragPoint=null;update();}};svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);svg.addEventListener("lostpointercapture",()=>{dragPoint=null;});
+ svg.addEventListener("pointermove",e=>{if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;outlinePending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(outlineFrame)return;outlineFrame=requestAnimationFrame(()=>{outlineFrame=0;const job=outlinePending;if(!job||!dragPoint||dragPoint.pointerId!==job.pointerId)return;const pt=svg.createSVGPoint();pt.x=job.x;pt.y=job.y;const local=pt.matrixTransform(svg.getScreenCTM().inverse()),map=outlineViewMap(),p=map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp),seg=getOutlinePoints().segments[dragPoint.seg],cp=dragPoint.cp;markQuadRearEdited();if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(dragPoint.seg,cp,p);}else seg[cp]=p;syncOutlineParametersAfterEdit(false);$("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false);});});
+ const finish=e=>{if(dragPoint&&dragPoint.pointerId===e.pointerId){dragPoint=null;syncOutlineParametersAfterEdit(true);update();}};svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);svg.addEventListener("lostpointercapture",()=>{dragPoint=null;});
 
 }
 
