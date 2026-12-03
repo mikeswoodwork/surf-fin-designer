@@ -314,3 +314,61 @@ input[type=range]::-moz-range-thumb{background:#D97832!important}
  .controls .tabs .tab-icon{width:34px!important;height:29px!important}
  .workflow-hint{padding:12px 16px!important;font-size:12px!important;line-height:1.55!important}
 }
+
+
+/* V2.40 – readable light export controls */
+#panel-export,
+#panel-export .export-card,
+#panel-export .export-card *,
+#panel-export .export-fin-option,
+#panel-export .export-scope label{
+ color:#303438!important;
+}
+#panel-export .export-card{
+ background:#E6DDCF!important;
+ border-color:#C7BBAA!important;
+ border-radius:9px!important;
+ padding:15px!important;
+ margin:10px 0!important;
+}
+#panel-export .export-fin-option,
+#panel-export .export-scope label{
+ background:#FBF8F1!important;
+ border:1px solid #C7BBAA!important;
+ border-radius:7px!important;
+ color:#303438!important;
+}
+#panel-export .export-card select,
+#panel-export select,
+#panel-export input:not([type="checkbox"]):not([type="radio"]){
+ background:#FBF8F1!important;
+ color:#303438!important;
+ border:1px solid #C7BBAA!important;
+}
+#panel-export .export-card strong,
+#panel-export .export-card h2,
+#panel-export .export-card h3{
+ color:#D97832!important;
+}
+#panel-export .export-card p,
+#panel-export .export-format-label,
+#panel-export .export-status,
+#panel-export .export-card small{
+ color:#303438!important;
+}
+#panel-export .export-card button{
+ background:#D97832!important;
+ color:#242729!important;
+ border:1px solid #D97832!important;
+ border-radius:7px!important;
+}
+#panel-export .export-card button.secondary{
+ background:#EEE6D9!important;
+ color:#303438!important;
+ border:1px solid #C7BBAA!important;
+}
+#panel-export .export-card .note,
+#panel-export .export-card .note *{
+ background:#EEE6D9!important;
+ color:#303438!important;
+}
