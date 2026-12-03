@@ -143,445 +143,85 @@ body.side-view-fullscreen-open .topbar{visibility:hidden}
 #outline-handles .handle-hit,#tangent-handles .handle-hit{r:14;pointer-events:all}
 #outline-handles .outline-handle.selected,#tangent-handles .tangent-handle.selected{r:8}
 
-
-/* UX-223 · FINLAB workspace redesign */
-:root{--bg:#101215;--panel:#171a1e;--muted:#a2a7ad;--accent:#f28a22;--line:#34383e;--canvas:#0d1014}
-body{background:var(--bg);color:#f3f3f3}
-.topbar.finlab-toolbar{height:68px;padding:0 clamp(12px,2.2vw,34px);display:flex;justify-content:space-between;gap:16px;background:#111317;border-bottom:1px solid #34383e}
-.toolbar-left,.toolbar-actions{display:flex;align-items:center;gap:12px;min-width:0}
-.brand{font-size:clamp(22px,2vw,30px);letter-spacing:.13em;font-weight:500;font-style:italic;white-space:nowrap}
-.brand span{color:var(--accent)}
-.toolbar-divider{height:28px;width:1px;background:#3a3e43;flex:0 0 1px}
-.toolbar-select-label{font-size:10px;color:var(--muted);white-space:nowrap}
-#setup-select-slot select,#quad-selector-slot select{min-width:112px;max-width:155px;padding:9px 30px 9px 12px;border:1px solid #4a4e53;border-radius:7px;background:#1a1d21;color:#f4f4f4;font:inherit;font-size:12px}
-#quad-selector-slot[hidden]{display:none}
-#quad-selector-slot{display:flex;align-items:center}
-.toolbar-button,.toolbar-icon-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 12px;border:1px solid #45494f;border-radius:7px;background:#171a1e;color:#f3f3f3;font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
-.toolbar-button:hover,.toolbar-icon-button:hover{border-color:var(--accent);color:#ffc17e}
-.toolbar-icon{font-size:17px;color:var(--accent)}
-.toolbar-icon-button{width:38px;padding:0;font-size:19px}
-#toolbar-save.saved{color:#8ed6a3;border-color:#4b9d65}
-.view-switcher{height:56px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:8px clamp(12px,2.2vw,34px);background:#15181c;border-bottom:1px solid var(--line)}
-.view-switch{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #3c4147;border-radius:7px;background:#181b20;color:#d4d7da;font:inherit;font-size:12px;cursor:pointer}
-.view-switch.active{background:#713b12;border-color:var(--accent);color:#fff}
-.view-switch:hover{border-color:var(--accent)}
-.studio{max-width:none;margin:0;padding:16px clamp(10px,1.8vw,26px) 20px}
-.studio-head{display:none!important}
-.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,370px);gap:10px;align-items:stretch}
-.views-panel{min-width:0;padding:0;background:var(--canvas);border:1px solid #34383e;border-radius:8px;overflow:hidden}
-.views-heading{height:44px;padding:0 14px;border-bottom:1px solid #2c3035;background:#14171b}
-.views-heading .eyebrow{display:none}
-.views-heading strong{font-size:12px;font-weight:600}
-.view-hint{font-size:10px}
-.views-grid{display:block!important;min-height:590px;padding:0!important;background:var(--canvas)}
-.views-grid>.view-card{display:none!important;grid-column:auto!important;grid-row:auto!important;width:100%;height:590px;min-height:0;border:0;border-radius:0;background:var(--canvas);flex-direction:column}
-.views-grid>.view-card:not([hidden]){display:flex!important}
-.views-grid>.view-card[hidden]{display:none!important}
-.view-card-head{height:42px;flex:0 0 42px;padding:9px 14px;background:#14171b;border-bottom:1px solid #30343a}
-.view-card-head strong{font-size:11px}
-.view-card-head span{font-size:9px}
-.view-card>svg{width:100%;height:0;min-height:0;flex:1;background:var(--canvas)}
-.view-card:nth-child(3)>svg{height:0;flex:1}
-.view-3d-card #viewport{height:0;min-height:0;flex:1;position:relative}
-.view-3d-card canvas{width:100%;height:100%;display:block}
-.view-card .viewport-foot{flex:0 0 auto;background:#14171b;border-top:1px solid #30343a}
-.view-card .side-view-fullscreen{padding:5px 8px}
-.controls{min-width:0;max-height:calc(100dvh - 150px);overflow:auto;background:transparent;border:0;border-radius:0}
-.controls>.tabs,.controls>.workflow-hint{display:none!important}
-.sidebar-accordion{display:flex;flex-direction:column;gap:7px}
-.sidebar-group{background:#171a1e;border:1px solid #3b3f45;border-radius:8px;overflow:hidden}
-.sidebar-group[hidden]{display:none!important}
-.sidebar-group>summary{height:48px;display:flex;align-items:center;gap:12px;padding:0 14px;list-style:none;cursor:pointer;color:#f0f0f0;font-size:13px;font-weight:500}
-.sidebar-group>summary::-webkit-details-marker{display:none}
-.sidebar-group>summary .group-icon{width:22px;color:var(--accent);font-size:19px;text-align:center}
-.group-chevron{margin-left:auto;color:#b8bdc2;font-size:17px;transition:transform .15s}
-.sidebar-group[open] .group-chevron{transform:rotate(180deg)}
-.sidebar-group-body{padding:12px 14px 15px;border-top:1px solid #30343a}
-.sidebar-group-body .section-title{margin:0 0 12px}
-.sidebar-group-body .section-title h2{font-size:16px}
-.sidebar-group-body .section-title span{font-size:9px}
-.sidebar-group-body .field{margin:11px 0}
-.sidebar-group-body .range-field{margin:15px 0}
-.sidebar-group-body .outline-editor,.sidebar-group-body .keel-bevel-card,.sidebar-group-body .base-position-card{margin:8px 0;background:#111519;border-color:#343a40}
-.sidebar-group-body .note{font-size:9px}
-#panel-shape[hidden],#panel-foil[hidden],#panel-setup[hidden],#panel-export[hidden]{display:none!important}
-#fin-type-field[hidden],#template-field[hidden]{display:none!important}
-#reference-image-card[hidden],.outline-import[hidden]{display:none!important}
-#group-export .sidebar-group-body{padding:12px}
-#group-export .export-card:first-child{padding-top:0}
-#export-close{width:100%;margin-bottom:10px}
-.readout{display:none!important}
-.studio>footer{display:none}
-.settings-dialog[hidden]{display:none!important}
-.settings-dialog{position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:16px;background:#000b}
-.settings-card{width:min(440px,100%);padding:20px;background:#181b20;border:1px solid #454a50;border-radius:12px;box-shadow:0 18px 70px #000b}
-.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
-.settings-head h2{margin:4px 0 0;font-size:22px}
-.settings-section{padding:14px 0;border-top:1px solid #34383e}
-.settings-section>strong{display:block;font-size:12px;margin-bottom:12px}
-.settings-section p,.settings-foot{font-size:10px;line-height:1.5;color:var(--muted)}
-.settings-toggle{display:flex;align-items:center;gap:10px;font-size:12px}
-.settings-toggle input{accent-color:var(--accent)}
-.settings-section button{width:100%;cursor:pointer}
-.settings-foot{margin:18px 0 0}
-#toolbar-undo,#toolbar-redo{display:none}
-@media(max-width:900px){
- .topbar.finlab-toolbar{height:auto;min-height:62px;flex-wrap:wrap;padding:9px 12px}
- .toolbar-left{flex:1 1 100%;gap:8px}
- .toolbar-actions{flex:1 1 100%;justify-content:flex-end}
- .toolbar-select-label{display:none}
- .view-switcher{padding:7px 10px}
- .workspace{grid-template-columns:minmax(0,1fr) minmax(270px,330px)}
- .views-grid{min-height:470px}
- .views-grid>.view-card{height:470px}
-}
-@media(max-width:700px){
- .workspace{grid-template-columns:1fr}
- .controls{max-height:none;overflow:visible}
- .views-grid{min-height:420px}
- .views-grid>.view-card{height:420px}
- .view-switch{font-size:10px;gap:5px}
- .toolbar-actions{justify-content:space-between}
- .toolbar-button{flex:1;padding:7px 8px}
- .toolbar-icon-button{width:34px;height:34px}
-}
-@media(max-width:420px){
- .brand{font-size:20px}
- #setup-select-slot select,#quad-selector-slot select{min-width:95px;max-width:125px}
- .toolbar-left{gap:7px}
- .toolbar-actions{gap:5px}
- .toolbar-button{font-size:10px}
-}
-
-.quad-native-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important}
-.quad-segmented{display:flex;align-items:center;border:1px solid #45494f;border-radius:7px;overflow:hidden;background:#171a1e}
-.quad-segmented button{min-width:58px;padding:9px 12px;border:0;border-right:1px solid #45494f;background:transparent;color:#d4d7da;font:inherit;font-size:11px;cursor:pointer}
-.quad-segmented button:last-child{border-right:0}
-.quad-segmented button.active{background:#713b12;color:#fff;box-shadow:inset 0 0 0 1px var(--accent)}
-.reference-file-picker{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--accent);border-radius:6px;color:#ffc17e;font-size:10px;cursor:pointer}
-.reference-file-picker input{max-width:180px;color:var(--muted);font-size:10px}
-.settings-section .secondary{width:100%}
-@media(max-width:700px){.quad-segmented button{min-width:48px;padding:8px 9px}}
-
-/* Preserve the original FINLAB wordmark typography exactly. */
-.topbar.finlab-toolbar .brand{font-size:17px;font-weight:900;letter-spacing:.16em;font-style:normal}
-
-
-/* UX-224 · ruhigere, werkzeugorientierte Oberfläche nach Referenz */
-:root{--accent:#e98a2b}
-body{background:#111417}
-.finlab-toolbar{min-height:62px;padding:8px 18px;gap:14px;background:#15191d;border-bottom:1px solid #30363b}
-.toolbar-left,.toolbar-actions{gap:9px}
-.toolbar-divider{height:28px;background:#343a3f}
-.toolbar-icon-button{width:42px;height:40px;border:1px solid transparent;border-radius:8px;background:transparent;color:#d9dcde;font-size:23px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.toolbar-icon-button:hover,.toolbar-icon-button:focus-visible{background:#242a2f;border-color:#555d63;color:#fff}
-.toolbar-icon-button.reset-toolbar{color:#f0a04b}
-.toolbar-icon-button#toolbar-undo,.toolbar-icon-button#toolbar-redo{font-size:26px}
-.view-switcher{min-height:54px;padding:7px 12px;gap:5px;background:#171b1f;border-bottom:1px solid #30363b}
-.view-switch{min-width:105px;padding:7px 15px;border:1px solid transparent;border-radius:7px;background:transparent;color:#d6d9db;font-size:12px;display:flex;align-items:center;justify-content:center;gap:9px}
-.view-switch .view-glyph{font-size:19px;line-height:1;color:#c5cbd0}
-.view-switch.active{background:#38291d;border-color:#d97820;color:#fff}
-.view-switch.active .view-glyph{color:#f19a3e}
-.studio{max-width:none;padding:18px 18px 20px}
-.workspace{grid-template-columns:minmax(0,1.7fr) minmax(310px,.72fr);gap:12px}
-.views-panel,.controls{background:#171b1f;border:1px solid #30363b;border-radius:9px;box-shadow:none}
-.views-panel{padding:10px}
-.views-heading{padding:2px 3px 9px}
-.views-heading .eyebrow{display:none}
-.views-heading strong{font-size:12px;font-weight:600;color:#dfe2e4}
-.view-hint{font-size:10px}
-.views-grid{gap:7px}
-.view-card{background:#1b2024;border:1px solid #30363b;border-radius:6px}
-.view-card-head{height:34px;padding:8px 10px;border-bottom:1px solid #30363b}
-.view-card-head strong{font-size:10px;font-weight:600;letter-spacing:0}
-.view-card svg{background-color:#14181b;background-image:linear-gradient(#252b30 1px,transparent 1px),linear-gradient(90deg,#252b30 1px,transparent 1px);background-size:24px 24px}
-.view-shape{fill:#c4c7c9;fill-opacity:.16;stroke:#e98a2b;stroke-width:1.9}
-.controls{border-radius:8px}
-.tabs{padding:8px;gap:4px;background:#171b1f;border-bottom:1px solid #30363b}
-.tab{padding:9px 5px;font-size:10px;border-color:transparent;border-radius:5px;color:#aeb5ba}
-.tab.active{background:#30271f;border-color:#79512e;color:#f0a04b}
-.tab-panel{padding:15px}
-.workflow-hint{margin:0;padding:9px 15px 11px;color:#9da6ac;font-size:10px;line-height:1.45;border-bottom:1px solid #2d3338}
-.section-title{margin-bottom:13px}
-.section-title h2{font-size:17px}
-.field{margin:12px 0;color:#d6dbde}
-.field select,.tangent-fields input{background:#14191d;border-color:#353d43}
-.range-field{margin:14px 0}
-.note,.outline-editor,.outline-import,.foil-preview,.export-card,.keel-bevel-card,.base-position-card{background:#1b2024;border-color:#333b41}
-.readout{margin-top:10px;border-radius:7px}
-.readout>div{background:#171b1f;padding:10px 12px}
-.readout strong{font-size:12px}
-@media(max-width:950px){.workspace{grid-template-columns:1fr}.studio{padding:12px}.views-panel{padding:8px}}
-@media(max-width:600px){.finlab-toolbar{padding:6px 8px;gap:5px}.toolbar-icon-button{width:34px;height:36px;font-size:20px}.toolbar-left,.toolbar-actions{gap:4px}.view-switcher{justify-content:space-around;padding:5px 3px}.view-switch{min-width:0;flex:1;padding:7px 4px;font-size:10px;gap:5px}.view-switch .view-glyph{font-size:16px}.studio{padding:8px 6px}.tab-panel{padding:12px}}
-
-/* Singlefin template cards: actual side-outline thumbnails */
-.single-choice .single-grid{align-items:stretch}
-.single-choice .setup-card{overflow:hidden}
-.single-choice .fin-outline-preview{min-height:220px;display:flex;align-items:center;justify-content:center;padding:18px 22px;background:radial-gradient(ellipse at center,#252a2e 0%,#1b2024 72%)}
-.single-choice .fin-outline-preview svg{display:block;width:100%;height:210px;max-width:290px;overflow:visible}
-.single-choice .fin-outline-preview path:first-child{stroke-linejoin:round;stroke-linecap:round}
-.single-choice .setup-card:hover .fin-outline-preview svg{transform:translateY(-2px);transition:transform .18s ease}
-@media(max-width:650px){.single-choice .fin-outline-preview{min-height:165px;padding:12px}.single-choice .fin-outline-preview svg{height:155px}}
-/* Keep undo / redo as visible first-class toolbar actions */
-.finlab-toolbar #toolbar-undo,.finlab-toolbar #toolbar-redo{display:inline-flex!important;opacity:1;visibility:visible}
-.finlab-toolbar #toolbar-undo:disabled,.finlab-toolbar #toolbar-redo:disabled{opacity:.42}
-
-/* Persistent product version in the top-right toolbar */
-.finlab-toolbar{position:relative}
-.finlab-toolbar .version-tag{display:inline-flex!important;position:static;align-items:center;justify-content:center;flex:0 0 auto;margin-left:8px;padding:5px 9px;border:1px solid #4a5157;border-radius:6px;background:#20262b;color:#c5cbd0;font-size:10px;font-weight:600;letter-spacing:.08em;line-height:1;white-space:nowrap}
-@media(max-width:600px){.finlab-toolbar .version-tag{margin-left:2px;padding:5px 6px;font-size:9px}.finlab-toolbar{gap:4px}}
-
-/* V2.25 – consistent reference-style line icon system */
-.finlab-toolbar .toolbar-icon-button{width:42px;height:40px;padding:8px;color:#d9dcde}
-.finlab-toolbar .toolbar-icon-button svg{width:25px;height:25px;display:block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.finlab-toolbar .toolbar-icon-button#toolbar-undo svg,.finlab-toolbar .toolbar-icon-button#toolbar-redo svg{width:27px;height:27px;stroke-width:1.55}
-.finlab-toolbar .toolbar-icon-button#reset svg{width:23px;height:23px}
-.view-switch{gap:9px}
-.view-switch>svg{width:31px;height:24px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.view-switch.active>svg{stroke:#f0a04b}
-.sidebar-group summary .group-icon{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px}
-.sidebar-group summary .group-icon.svg-group-icon svg{width:29px;height:29px;display:block;fill:none;stroke:#e98a2b;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.sidebar-group summary .group-icon.svg-group-icon{font-size:0}
-@media(max-width:600px){.finlab-toolbar .toolbar-icon-button{width:34px;height:36px;padding:6px}.finlab-toolbar .toolbar-icon-button svg{width:22px;height:22px}.view-switch>svg{width:25px;height:21px}}
-
-/* V2.26 – match reference icon proportions, weight and alignment */
-.finlab-toolbar .toolbar-icon-button svg{width:26px;height:26px;stroke-width:1.55}
-.finlab-toolbar .toolbar-icon-button#toolbar-undo svg,.finlab-toolbar .toolbar-icon-button#toolbar-redo svg{width:27px;height:27px;stroke-width:1.55}
-.view-switch>svg{width:34px;height:26px;stroke-width:1.55}
-.sidebar-group summary .group-icon.svg-group-icon svg{width:31px;height:31px;stroke-width:1.6}
-
-/* V2.28 – mobile toolbar: keep reset prominent and use photo icon for reference import */
-.finlab-toolbar #reset{display:inline-flex!important;visibility:visible!important;opacity:1!important;border:1px solid rgba(233,138,43,.48);border-radius:8px;color:#f0a04b;background:rgba(233,138,43,.07)}
-.finlab-toolbar #reset svg{stroke:currentColor}
-.finlab-toolbar #toolbar-reference svg{stroke-width:1.65}
-@media(max-width:900px){
- .topbar.finlab-toolbar{height:auto;min-height:0;flex-wrap:wrap;row-gap:8px;padding:10px 12px}
- .topbar.finlab-toolbar .toolbar-left{flex:1 1 100%;min-width:0}
- .topbar.finlab-toolbar .toolbar-actions{flex:1 1 100%;width:100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:clamp(4px,2vw,12px);flex-wrap:nowrap}
- .topbar.finlab-toolbar .toolbar-actions .toolbar-icon-button{flex:0 0 36px;width:36px;height:38px}
- .topbar.finlab-toolbar .toolbar-actions .toolbar-divider{margin:0 2px}
- .topbar.finlab-toolbar .version-tag{margin:0;justify-self:start}
-}
-@media(max-width:420px){
- .topbar.finlab-toolbar{padding:9px 10px;row-gap:7px}
- .topbar.finlab-toolbar .toolbar-left{gap:7px}
- .topbar.finlab-toolbar .toolbar-actions{gap:2px}
- .topbar.finlab-toolbar .toolbar-actions .toolbar-icon-button{flex-basis:32px;width:32px;height:34px;padding:5px}
- .topbar.finlab-toolbar .toolbar-actions .toolbar-icon-button svg{width:22px;height:22px}
- .topbar.finlab-toolbar .toolbar-actions .toolbar-divider{height:24px}
-}
-
-/* V2.29 – natural warm-white workspace experiment */
-:root{--bg:#f4f1e9;--panel:#fffdf8;--muted:#77766f;--accent:#df8128;--line:#d8d3c8;--canvas:#ece8df;color-scheme:light}
-body{background:#f4f1e9!important;color:#292b2d!important}
-.topbar.finlab-toolbar{background:#fffdf8!important;border-bottom:1px solid #d8d3c8!important;color:#292b2d!important}
-.brand{color:#252729}
-.toolbar-icon-button{color:#41464a!important}
-.toolbar-icon-button:hover{background:#f1eee7!important;border-color:#d8d3c8!important}
-.toolbar-divider{background:#d6d1c7!important}
-#setup-select-slot select,#quad-selector-slot select{background:#f7f4ed!important;color:#303235!important;border-color:#d0cbc0!important}
-.finlab-toolbar .version-tag{background:#f0ede6!important;color:#65645f!important;border-color:#d5d0c6!important}
-.view-switcher{background:#f0ede6!important;border-bottom:1px solid #d8d3c8!important}
-.view-switch{color:#45484a!important}
-.view-switch.active{background:#f8e9d8!important;border-color:#df8128!important;color:#292b2d!important}
-.view-switch>svg{stroke:currentColor!important}
-.view-switch.active>svg{stroke:#d87922!important}
-.studio{color:#292b2d}
-.views-panel,.controls,.viewport-panel{background:#fffdf8!important;border-color:#d8d3c8!important;box-shadow:0 2px 8px rgba(65,55,35,.045)}
-.view-card{background:#f7f5ef!important;border-color:#d8d3c8!important}
-.view-card-head,.views-heading{color:#333638!important;border-color:#e1ddd4!important}
-.view-card svg{background-color:#f1eee7!important;background-image:linear-gradient(#e5e1d8 1px,transparent 1px),linear-gradient(90deg,#e5e1d8 1px,transparent 1px)!important}
-.view-shape{fill:#b8b5ae!important;fill-opacity:.27!important;stroke:#df8128!important}
-.view-axis{stroke:#c3beb4!important}
-.tabs{background:#fffdf8!important;border-color:#e0dcd3!important}
-.tab{color:#686963!important}
-.tab.active{background:#f8e9d8!important;border-color:#df8128!important;color:#9a5317!important}
-.tab-panel,.sidebar-group,.sidebar-accordion{color:#303235!important}
-.field,.range-field label,.tangent-fields label,.outline-import label{color:#414447!important}
-.field select,.tangent-fields input{background:#f7f5ef!important;color:#303235!important;border-color:#d5d0c6!important}
-.note,.outline-editor,.outline-import,.foil-preview,.export-card,.keel-bevel-card,.base-position-card,.outline-preview{background:#f5f2eb!important;border-color:#ddd8ce!important;color:#555650!important}
-.note,.outline-editor small,.foil-preview small,.export-card p,.outline-dimensions{color:#686963!important}
-#outline-svg,.view-card svg{background-color:#f1eee7!important}
-#outline-path{fill:#d7d2c8!important;fill-opacity:.35!important;stroke:#df8128!important}
-#outline-axis,.foil-axis{stroke:#c3beb4!important}
-.outline-handle{stroke:#fffdf8!important}
-.readout{background:#ded9cf!important;border-color:#ded9cf!important}
-.readout>div{background:#fffdf8!important}
-.readout span,.unit,footer{color:#77766f!important}
-.secondary,.view-btn{color:#555954!important;border-color:#d4cfc5!important}
-.secondary:hover,.view-btn:hover{background:#f3f0e9!important}
-.primary{background:#df8128!important;color:#fff!important}
-.settings-dialog{background:rgba(35,34,30,.35)!important}
-.settings-card{background:#fffdf8!important;color:#303235!important;border-color:#d8d3c8!important}
-.settings-section{border-color:#e1ddd4!important}
-.sidebar-group summary{color:#303235!important}
-.sidebar-group summary .group-icon.svg-group-icon svg{stroke:#d87922!important}
-@media(max-width:900px){.topbar.finlab-toolbar .toolbar-left{color:#292b2d!important}}
-
-/* V2.30 – Graphite & Sand: strong readable contrast on light surfaces */
-:root{--bg:#D8CBB8;--panel:#EEE6D9;--muted:#625D55;--accent:#D97832;--line:#C7BBAA;--canvas:#D8CBB8;color-scheme:light}
+/* V2.37 – Graphite & Sand applied to the original UX-222 workspace */
+:root{--bg:#D8CBB8;--panel:#EEE6D9;--muted:#625D55;--accent:#D97832;--line:#C7BBAA;--canvas:#202426;color-scheme:light}
 body{background:#D8CBB8!important;color:#303438!important}
-.studio,.studio *{color:inherit}
-.topbar.finlab-toolbar{background:#242729!important;color:#F1EEE7!important;border-color:#343638!important}
-.topbar.finlab-toolbar .brand,.topbar.finlab-toolbar .toolbar-select-label{color:#F1EEE7!important}
-.topbar.finlab-toolbar .toolbar-icon-button{color:#F1EEE7!important}
-.topbar.finlab-toolbar .version-tag{background:#343638!important;color:#EEE6D9!important;border-color:#555!important}
-#setup-select-slot select,#quad-selector-slot select{background:#343638!important;color:#F1EEE7!important;border-color:#555!important}
-.view-switcher{background:#343638!important;border-color:#242729!important}
-.view-switch{color:#E8E1D6!important}
-.view-switch.active{background:#D97832!important;border-color:#D97832!important;color:#242729!important}
-.view-switch.active>svg{stroke:#242729!important}
-.views-panel,.controls,.viewport-panel{background:#EEE6D9!important;border-color:#C7BBAA!important;color:#303438!important}
-.views-heading,.views-heading strong,.view-card-head,.view-card-head strong,.view-card-head span{color:#303438!important}
-.view-card{background:#D8CBB8!important;border-color:#C7BBAA!important}
-.view-card svg{background-color:#D8CBB8!important;background-image:linear-gradient(#C9BDAE 1px,transparent 1px),linear-gradient(90deg,#C9BDAE 1px,transparent 1px)!important}
-.view-shape{fill:#343638!important;fill-opacity:.88!important;stroke:#D97832!important}
-.view-axis{stroke:#A99D8E!important}
-.tabs{background:#EEE6D9!important;border-color:#C7BBAA!important}
-.tab{color:#4C4943!important}
-.tab.active{background:#D8CBB8!important;border-color:#D97832!important;color:#303438!important}
-.tab-panel,.field,.range-field label,.tangent-fields label,.sidebar-group summary{color:#303438!important}
-.field select,.tangent-fields input{background:#FBF8F1!important;color:#303438!important;border-color:#C7BBAA!important}
-.note,.outline-editor,.outline-import,.foil-preview,.export-card,.keel-bevel-card,.base-position-card,.outline-preview{background:#E6DDCF!important;border-color:#C7BBAA!important;color:#45423D!important}
-.note,.outline-editor small,.foil-preview small,.export-card p,.outline-dimensions,.unit{color:#625D55!important}
-#outline-svg{background:#D8CBB8!important}
-#outline-path{fill:#343638!important;fill-opacity:.18!important;stroke:#D97832!important}
-#outline-axis,.foil-axis{stroke:#A99D8E!important}
-.outline-handle{stroke:#EEE6D9!important}
-.readout{background:#C7BBAA!important;border-color:#C7BBAA!important}
-.readout>div{background:#EEE6D9!important}
-.readout span,footer{color:#625D55!important}
-.secondary,.view-btn{color:#303438!important;border-color:#BEB2A2!important}
-.secondary:hover,.view-btn:hover{background:#E6DDCF!important}
-.primary{background:#D97832!important;color:#242729!important}
-.toolbar-icon-button#reset{color:#E88432!important}
-.sidebar-group summary .group-icon.svg-group-icon svg{stroke:#D97832!important}
-
-
-/* V2.32 – consistent light control panels and semantic text colors */
-.controls{background:#EEE6D9!important;border-color:#C7BBAA!important;color:#303438!important}
-.sidebar-accordion{background:transparent!important;color:#303438!important}
-.sidebar-group{background:#EEE6D9!important;border:1px solid #C7BBAA!important;color:#303438!important}
-.sidebar-group>summary{background:#EEE6D9!important;color:#D97832!important;border:0!important}
-.sidebar-group>summary .group-chevron{color:#625D55!important}
-.sidebar-group-body{background:#EEE6D9!important;border-top:1px solid #C7BBAA!important;color:#303438!important}
-.sidebar-group-body .section-title h2,
-.sidebar-group-body .section-title>div>span,
-.sidebar-group-body .keel-bevel-heading strong,
-.sidebar-group-body .outline-editor>strong,
-.sidebar-group-body .base-position-card>strong,
-.sidebar-group-body .preview-heading strong{color:#D97832!important}
-.sidebar-group-body .section-title .unit,
-.sidebar-group-body .field,
-.sidebar-group-body .field label,
-.sidebar-group-body .range-field label,
-.sidebar-group-body .keel-bevel-field label,
-.sidebar-group-body .keel-bevel-angle,
-.sidebar-group-body .note,
-.sidebar-group-body .outline-editor small,
-.sidebar-group-body .base-position-card p,
-.sidebar-group-body .base-position-ends,
-.sidebar-group-body .outline-import label,
-.sidebar-group-body .outline-dimensions,
-.sidebar-group-body .readout span{color:#303438!important}
-.sidebar-group-body .range-field output,
-.sidebar-group-body .keel-bevel-field output,
-.sidebar-group-body .keel-bevel-angle strong,
-.sidebar-group-body .base-position-card output{color:#D97832!important}
-.sidebar-group-body .field select,
-.sidebar-group-body .tangent-fields input,
-.sidebar-group-body .value-input,
-.sidebar-group-body .export-card select,
-.sidebar-group-body .export-fin-option,
-.sidebar-group-body .export-scope label,
-.sidebar-group-body .template-fixed,
-.sidebar-group-body input[type=number]{background:#FBF8F1!important;color:#303438!important;border-color:#C7BBAA!important}
-.sidebar-group-body .keel-bevel-card,
-.sidebar-group-body .outline-editor,
-.sidebar-group-body .base-position-card,
-.sidebar-group-body .outline-import,
-.sidebar-group-body .note,
-.sidebar-group-body .export-card,
-.sidebar-group-body .foil-preview{background:#E6DDCF!important;border-color:#C7BBAA!important;color:#303438!important}
-.sidebar-group-body .keel-bevel-heading span{background:#EEE6D9!important;color:#625D55!important;border-color:#C7BBAA!important}
-.sidebar-group-body .secondary,
-.sidebar-group-body .keel-bevel-card button{background:#EEE6D9!important;color:#303438!important;border-color:#C7BBAA!important}
-.sidebar-group-body .primary{background:#D97832!important;color:#242729!important}
-.sidebar-group-body input[type=range]{accent-color:#D97832!important}
-.sidebar-group-body input[type=range]::-webkit-slider-thumb{background:#D97832}
-.sidebar-group-body input[type=range]::-moz-range-thumb{background:#D97832}
-
-
-/* V2.33 – one consistent Graphite & Sand interface everywhere
-   The FINLAB masthead and view switcher intentionally retain their own styling. */
-:root{--bg:#D8CBB8;--panel:#EEE6D9;--muted:#625D55;--accent:#D97832;--line:#C7BBAA;--canvas:#D8CBB8;color-scheme:light}
-body{background:#D8CBB8!important;color:#303438!important}
-.studio,.workspace,.controls,.views-panel,.viewport-panel,
-.sidebar-accordion,.sidebar-group,.sidebar-group-body,
-.tab-panel,.export-card,.readout,.settings-card,
-.reference-import-dialog{background:#EEE6D9!important;color:#303438!important;border-color:#C7BBAA!important}
-.controls{border:1px solid #C7BBAA!important}
-.sidebar-accordion{display:grid;gap:10px;padding:10px;background:transparent!important}
-.sidebar-group{border:1px solid #C7BBAA!important;border-radius:12px!important;overflow:hidden}
-.sidebar-group>summary{background:#EEE6D9!important;color:#D97832!important;border-bottom:1px solid #C7BBAA!important}
-.sidebar-group>summary .group-chevron{color:#625D55!important}
-.sidebar-group-body{background:#EEE6D9!important;color:#303438!important;border-top:1px solid #C7BBAA!important}
+.topbar.finlab-toolbar{height:64px;padding:0 clamp(10px,2.2vw,30px);display:flex;align-items:center;justify-content:space-between;gap:12px;background:#242729!important;border-bottom:1px solid #343638!important;color:#F1EEE7!important}
+.finlab-toolbar .brand{font-size:17px;font-weight:900;letter-spacing:.16em;color:#F1EEE7!important;text-decoration:none;white-space:nowrap}
+.finlab-toolbar .brand span{color:#D97832!important}
+.toolbar-left,.toolbar-actions{display:flex;align-items:center;gap:9px;min-width:0}
+.toolbar-divider{display:block;width:1px;height:28px;background:#555!important;flex:0 0 1px}
+.toolbar-select-label{font-size:10px;color:#F1EEE7!important;white-space:nowrap}
+#setup-select-slot{min-width:0}
+.toolbar-setup-select{max-width:150px;min-width:92px;padding:7px 9px;border:1px solid #555!important;border-radius:7px;background:#343638!important;color:#F1EEE7!important;font:inherit;font-size:11px}
+.toolbar-icon-button{width:38px;height:38px;flex:0 0 38px;padding:7px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:8px;background:transparent;color:#F1EEE7!important;cursor:pointer}
+.toolbar-icon-button svg{width:25px;height:25px;display:block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.toolbar-icon-button:hover,.toolbar-icon-button:focus-visible{background:#343638;border-color:#555;color:#fff}
+.toolbar-icon-button#reset{border:1px solid rgba(217,120,50,.55);color:#E88432!important;background:rgba(217,120,50,.08)}
+.toolbar-icon-button.saved{color:#9fc6a8!important;border-color:#9fc6a8}
+.finlab-toolbar .version-tag{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:6px 9px;border:1px solid #555;border-radius:6px;background:#343638;color:#EEE6D9;font-size:10px;font-weight:700;letter-spacing:.1em;white-space:nowrap}
+.studio{color:#303438!important}
+.studio-head h1{color:#303438!important}
+.studio-head h1 em{color:#D97832!important}
+.studio-head .sub,.status{color:#625D55!important}
+.status i{background:#D97832!important}
+.workspace{color:#303438!important}
+.views-panel,.viewport-panel,.controls{background:#EEE6D9!important;border:1px solid #C7BBAA!important;color:#303438!important;box-shadow:0 2px 8px rgba(65,55,35,.045)}
+.viewport-top,.views-heading,.view-card-head{background:#EEE6D9!important;border-color:#C7BBAA!important;color:#D97832!important}
+.viewport-top strong,.views-heading strong,.view-card-head strong{color:#D97832!important}
+.view-hint,.view-card-head span,.viewport-foot{color:#303438!important}
+.view-card{background:#202426!important;border:1px solid #3D4142!important;color:#EEE6D9!important}
+.view-card svg{background:#202426!important;background-image:linear-gradient(#303638 1px,transparent 1px),linear-gradient(90deg,#303638 1px,transparent 1px)!important}
+.view-card .view-shape{fill:#77736D!important;fill-opacity:.28!important;stroke:#D97832!important}
+.view-card .view-axis{stroke:#8B857B!important}
+#viewport{background:#202426!important}
+.viewport-foot{background:#EEE6D9!important;border-color:#C7BBAA!important}
 .tabs{background:#E6DDCF!important;border-color:#C7BBAA!important}
 .tab{background:#EEE6D9!important;color:#303438!important;border-color:#C7BBAA!important}
 .tab.active{background:#D97832!important;color:#242729!important;border-color:#D97832!important}
-.section-title h2,.section-title>div>span,
-.keel-bevel-heading strong,.outline-editor>strong,
-.base-position-card>strong,.preview-heading strong,
-.export-card>strong,.reference-import-head h2,
-.settings-card h2,.settings-section h3{color:#D97832!important}
-.field,.field label,.range-field label,.keel-bevel-field label,
-.keel-bevel-angle,.note,.outline-editor small,.foil-preview small,
-.export-card p,.export-status,.base-position-card p,
-.base-position-ends,.outline-import label,.outline-dimensions,
-.project-load,.reference-instruction,.reference-calibration-instruction,
-.reference-modal-status,.settings-card p,.settings-card label,
-.unit,.section-title .unit{color:#303438!important}
-.range-field output,.keel-bevel-field output,
-.keel-bevel-angle strong,.base-position-card output,
-.readout strong{color:#D97832!important}
-.field select,.tangent-fields input,.value-input,
-.export-card select,.export-fin-option,.export-scope label,
-.template-fixed,.project-load input,.reference-measure input,
-.settings-card input,.settings-card select,.settings-card textarea{
- background:#FBF8F1!important;color:#303438!important;border:1px solid #C7BBAA!important
-}
-.keel-bevel-card,.outline-editor,.base-position-card,.outline-import,
-.note,.export-card,.foil-preview,.outline-preview,
-.reference-image-card,.reference-import-tools,
-.reference-preview-wrap,.reference-calibration-instruction{
- background:#E6DDCF!important;color:#303438!important;border-color:#C7BBAA!important
-}
-.keel-bevel-heading span{background:#EEE6D9!important;color:#625D55!important;border-color:#C7BBAA!important}
-.secondary,.view-btn,.keel-bevel-card button,.editor-actions button,
-.reference-import-dialog button,.settings-card button{
- background:#EEE6D9!important;color:#303438!important;border:1px solid #C7BBAA!important
-}
-.secondary:hover,.view-btn:hover,.keel-bevel-card button:hover{background:#DCD1C1!important}
-.primary,.export-download,.reference-import-dialog .primary{
- background:#D97832!important;color:#242729!important;border-color:#D97832!important
-}
+.tab-panel{background:#EEE6D9!important;color:#303438!important}
+.section-title h2,.section-title>div>span,.keel-bevel-heading strong,.outline-editor>strong,.base-position-card>strong,.preview-heading strong,.export-card strong{color:#D97832!important}
+.field,.field label,.range-field label,.keel-bevel-field label,.keel-bevel-angle,.note,.outline-editor small,.foil-preview small,.export-card p,.base-position-card p,.base-position-ends,.outline-import label,.outline-dimensions,.unit{color:#303438!important}
+.range-field output,.keel-bevel-field output,.keel-bevel-angle strong,.base-position-card output,.readout strong{color:#D97832!important}
+.field select,.tangent-fields input,.value-input,.export-card select,.template-fixed,input[type=number]{background:#FBF8F1!important;color:#303438!important;border:1px solid #C7BBAA!important}
+.note,.outline-editor,.base-position-card,.outline-import,.export-card,.foil-preview,.outline-preview,.keel-bevel-card,.reference-image-card{background:#E6DDCF!important;border-color:#C7BBAA!important;color:#303438!important}
+#outline-svg{background:#202426!important}
+#outline-path{fill:#77736D!important;fill-opacity:.28!important;stroke:#D97832!important}
+#outline-axis,.foil-axis{stroke:#8B857B!important}
+.secondary,.view-btn,.keel-bevel-card button{background:#EEE6D9!important;color:#303438!important;border:1px solid #C7BBAA!important}
+.primary{background:#D97832!important;color:#242729!important;border-color:#D97832!important}
 input[type=range]{accent-color:#D97832!important}
 input[type=range]::-webkit-slider-thumb{background:#D97832!important}
 input[type=range]::-moz-range-thumb{background:#D97832!important}
-.views-panel,.viewport-panel{box-shadow:0 2px 8px rgba(65,55,35,.045)!important}
-.view-card{background:#E6DDCF!important;color:#303438!important;border-color:#C7BBAA!important}
-.view-card-head,.views-heading{background:#EEE6D9!important;color:#D97832!important;border-color:#C7BBAA!important}
-.view-card svg,#outline-svg{background-color:#D8CBB8!important;background-image:linear-gradient(#CFC3B3 1px,transparent 1px),linear-gradient(90deg,#CFC3B3 1px,transparent 1px)!important}
-.view-shape,#outline-path{fill:#77736D!important;fill-opacity:.24!important;stroke:#D97832!important}
-.view-axis,#outline-axis,.foil-axis{stroke:#A99D8E!important}
-.view-card .view-card-head span{color:#303438!important}
 .readout{background:#C7BBAA!important;border-color:#C7BBAA!important}
 .readout>div{background:#EEE6D9!important}
 .readout span,footer{color:#625D55!important}
-.settings-dialog{background:rgba(48,52,56,.35)!important}
-.settings-card{background:#EEE6D9!important;color:#303438!important;border-color:#C7BBAA!important}
+.reference-import-modal,.settings-dialog{background:rgba(35,38,40,.72)!important}
+.reference-import-dialog,.settings-card{background:#EEE6D9!important;color:#303438!important;border:1px solid #C7BBAA!important}
+.reference-instruction,.reference-calibration-instruction,.reference-preview-wrap,.reference-preview-wrap svg{background:#E6DDCF!important;color:#303438!important}
+.reference-instruction,.reference-calibration-instruction p,.reference-measure{color:#303438!important}
+.reference-modal-status{color:#B95F22!important}
 .settings-section{border-color:#C7BBAA!important}
-.reference-import-modal{background:rgba(48,52,56,.35)!important}
-.reference-import-dialog{background:#EEE6D9!important;color:#303438!important;border:1px solid #C7BBAA!important}
-.reference-import-head,.reference-modal-actions{border-color:#C7BBAA!important}
-.sidebar-group[hidden]{display:none!important}
+.settings-card p,.settings-card label{color:#303438!important}
+.settings-head h2{color:#D97832!important}
+.settings-foot{color:#625D55!important}
+@media(max-width:700px){
+ .topbar.finlab-toolbar{height:54px;padding:0 6px;gap:4px;flex-wrap:nowrap}
+ .toolbar-left,.toolbar-actions{gap:3px}
+ .finlab-toolbar .brand{font-size:13px;letter-spacing:.12em}
+ .toolbar-divider{height:22px}
+ .toolbar-select-label{display:none}
+ .toolbar-setup-select{width:76px;min-width:0;max-width:76px;padding:6px 3px;font-size:9px}
+ .toolbar-icon-button{width:29px;height:32px;flex-basis:29px;padding:4px}
+ .toolbar-icon-button svg{width:21px;height:21px}
+ .finlab-toolbar .version-tag{font-size:8px;padding:5px 5px}
+ .studio{padding:18px 10px 24px}
+ .studio-head{gap:12px}
+ .views-panel,.controls,.viewport-panel{border-radius:11px}
+}
+@media(max-width:380px){
+ .finlab-toolbar .brand{font-size:11px}
+ .toolbar-setup-select{width:68px;max-width:68px}
+ .toolbar-icon-button{width:26px;height:30px;flex-basis:26px}
+ .finlab-toolbar .version-tag{font-size:7px;padding:4px 3px}
+}
