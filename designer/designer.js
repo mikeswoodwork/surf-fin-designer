@@ -181,7 +181,13 @@ function applyControlValue(id,value){
  const def=[...definitions,...foilDefs].find(d=>d[0]===id);if(!def)return;
  const [,label,min,max]=def;let next=Number(value);if(!Number.isFinite(next))return;next=Math.max(min,Math.min(max,next));
  const old=Number(state[id]??0);if(next===old)return;
- if(id==="height"){const scale=next/old;if(outlinePoints){if(outlinePoints.segments)outlinePoints.segments.forEach(seg=>seg.forEach(p=>p[1]*=scale));for(const edge of ["lead","trail"])outlinePoints[edge]?.forEach(p=>{p[1]*=scale;if(Number.isFinite(p.m))p.m/=scale;});outlinePoints.height=next;}if(frontSpline)frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=scale));}
+  if(id==="height"){
+   const scale=next/old;
+   // Keep the editable outline in its own reference coordinate system.
+   // outlineAt()/outlineDisplayPoint() map it to the live height; mutating
+   // these Bézier coordinates caused cumulative scaling and contour drift.
+   if(frontSpline)frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=scale));
+  }
  if(id==="thickness"){const front=getFrontSpline(),scale=next/old;front.forEach(seg=>seg.forEach(p=>p[0]*=scale));}
  state[id]=next;if($(id))$(id).value=fmtNum(next);if($(id+"-value")&&document.activeElement!==$(id+"-value"))$(id+"-value").value=fmtNum(next);
  if($(id+"-out"))$(id+"-out").textContent=fmtNum(next)+(id==="cant"?"°":" mm");
