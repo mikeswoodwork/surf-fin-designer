@@ -1110,20 +1110,9 @@ function bindProfileEditors(){
 }
 
 function syncOutlineParametersAfterEdit(finalizeHeight=false){
- // The editable outline defines the actual span. Keep the 2D spline and 3D
- // mesh in the same coordinate system after the tip anchor is moved.
- if(finalizeHeight){
-  const shape=getOutlinePoints(),segs=shape.segments||[];
-  const endpointYs=segs.flatMap(seg=>Array.from({length:81},(_,i)=>bezierPoint(seg,i/80)[1])).filter(Number.isFinite);
-  const nextHeight=Math.max(1,...endpointYs),oldHeight=Math.max(1,Number(state.height)||1);
-  if(Math.abs(nextHeight-oldHeight)>.001){
-   const scale=nextHeight/oldHeight;
-   if(frontSpline)frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=scale));
-   state.height=nextHeight;shape.height=nextHeight;
-   if($("height"))$("height").max=Math.max(600,Math.ceil(nextHeight));
-   if($("height-value"))$("height-value").max=Math.max(600,Math.ceil(nextHeight));
-  }else shape.height=nextHeight;
- }
+ // Editing the side-view outline must never rewrite the independent Height
+ // parameter. The outline stays in its reference coordinate system and is
+ // mapped to state.height by outlineDisplayPoint().
  syncKeelBevelParametersFromOutline();
  syncInputs();
 }
