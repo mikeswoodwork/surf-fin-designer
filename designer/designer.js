@@ -19,12 +19,12 @@ const keelBevelDefaults={cut:52.1659,height:12};
 let importedOutline=null,importedAspect=1,outlinePoints=null,selectedPoint=null,dragPoint=null,sourceTipWidth=0;
 let referenceImage=null,referenceCalibration=null,referenceOrientation=[1,0,0,1,0,0],referenceVisible=true,referenceOpacity=.45,referencePickMode=false,referencePickPoints=[];
 let quadFin="front",quadRatio=.75,quadMode="proportional",quadBoxBase=null,quadRatioFrame=0;
-const params=new URLSearchParams(location.search);const initialFin=params.get("fin")==="center"?"center":"side";const allowedSetups=["thruster","single","twin","quad"];const initialSetup=allowedSetups.includes(params.get("setup"))?params.get("setup"):"thruster";const systemParam=params.get("system");const initialBox=systemParam==="us-box"||systemParam==="usbox"?"usbox":systemParam==="fcs1"?"fcs1":"futures";const templateAliases={keel:"fin25",hpsb:"fin37",upright:"fin37"};const requestedTemplate=params.get("template");const initialTemplate=templateAliases[requestedTemplate]||(["fin37","fin25","fin7","fin15","custom"].includes(requestedTemplate)?requestedTemplate:(initialSetup==="single"?"fin7":initialSetup==="twin"?"fin25":"fin37"));
+const params=new URLSearchParams(location.search);const initialFin=params.get("fin")==="center"?"center":"side";const allowedSetups=["thruster","single","twin","quad","sidebites"];const initialSetup=allowedSetups.includes(params.get("setup"))?params.get("setup"):"thruster";const systemParam=params.get("system");const initialBox=systemParam==="us-box"||systemParam==="usbox"?"usbox":systemParam==="fcs1"?"fcs1":"futures";const templateAliases={keel:"fin25",hpsb:"fin37",upright:"fin37"};const requestedTemplate=params.get("template");const initialTemplate=templateAliases[requestedTemplate]||(["fin37","fin25","fin7","fin15","custom"].includes(requestedTemplate)?requestedTemplate:(initialSetup==="single"?"fin7":initialSetup==="twin"?"fin25":"fin37"));
 let state={finType:initialFin,template:initialTemplate,foilType:initialFin==="center"?"symmetric":"flat",setup:initialSetup,box:initialBox,...presets[initialFin],keelBevelCut:keelBevelDefaults.cut,keelBevelHeight:keelBevelDefaults.height};
 const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
-function designKey(setup=state.setup,finType=state.finType){return setup==="quad"?"quad:"+quadFin:setup+":"+finType;}
-function historyKey(setup=state.setup,finType=state.finType){return setup==="single"?"single:"+finType+":"+state.template:designKey(setup,finType);}
+function designKey(setup=state.setup,finType=state.finType){return setup==="quad"?"quad:"+quadFin:setup==="sidebites"?"sidebites:"+state.template:setup+":"+finType;}
+function historyKey(setup=state.setup,finType=state.finType){return setup==="single"?"single:"+finType+":"+state.template:setup==="sidebites"?"sidebites:"+state.template:designKey(setup,finType);}
 function quadScaleSnapshot(s,scale){const q=cloneData(s);for(const k of ["height","base","tip","sweep","thickness","concavity"])if(Number.isFinite(q.state[k]))q.state[k]*=scale;if(q.outlinePoints){const p=q.outlinePoints;if(p.segments)p.segments.forEach(seg=>seg.forEach(v=>{v[0]*=scale;v[1]*=scale;}));for(const edge of ["lead","trail"])p[edge]?.forEach(v=>{v[0]*=scale;v[1]*=scale;if(Number.isFinite(v.m))v.m/=scale;});for(const k of ["height","base","tip","sweep"])if(Number.isFinite(p[k]))p[k]*=scale;}if(q.frontSpline)q.frontSpline.forEach(seg=>seg.forEach(v=>{v[0]*=scale;v[1]*=scale;}));return q;}
 function applyQuadSnapshot(q){state={...state,...cloneData(q.state),setup:"quad",finType:"side",template:"fin37",foilType:"flat"};outlinePoints=cloneData(q.outlinePoints);foilSpline=cloneData(q.foilSpline)||foilSpline;frontSpline=cloneData(q.frontSpline)??null;importedOutline=cloneData(q.importedOutline)||null;importedAspect=Number(q.importedAspect)||1;}
 function markQuadRearEdited(){if(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional"){quadMode="individual";syncQuadControls();}}
@@ -160,12 +160,16 @@ function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getI
 function prepareSetupEntry(setup){/* Designs bleiben setupübergreifend gespeichert. */}
 function setFinTypeVisibility(){syncQuadControls();
  const finWrap=$("fin-type-field"),templateSelect=$("template"),templateFixed=$("template-fixed");
- const isSingle=state.setup==="single";
+ const hasTemplateChoice=state.setup==="single"||state.setup==="sidebites";
  const bevelCard=$("keel-bevel-controls");if(bevelCard)bevelCard.hidden=!(state.setup==="twin"&&state.template==="fin25");
  if(finWrap)finWrap.hidden=state.setup!=="thruster";
- if(templateSelect)templateSelect.hidden=!isSingle;
+ if(templateSelect){
+  templateSelect.hidden=!hasTemplateChoice;
+  templateSelect.innerHTML=state.setup==="sidebites"?'<option value="fin37">Sidebite · Fin 37</option><option value="custom">Custom Sidebite</option>':'<option value="fin7">Fin 7 · Longboard</option><option value="fin15">Fin 15 · Longboard</option>';
+  templateSelect.value=state.template;
+ }
  if(templateFixed){
-  templateFixed.hidden=isSingle;
+  templateFixed.hidden=hasTemplateChoice;
   templateFixed.textContent=state.setup==="thruster"?"Fin 37 · Thruster":state.setup==="quad"?"Fin 37 · Quad":"Fin 25 · Keel";
  }
 }
@@ -173,10 +177,11 @@ function enforceSetupRules(){
  if(state.setup==="thruster"){if(!["side","center"].includes(state.finType))state.finType="side";state.template="fin37";state.foilType=state.finType==="center"?"symmetric":"flat";}
  else if(state.setup==="quad"){state.finType="side";state.template="fin37";state.foilType="flat";}
  else if(state.setup==="twin"){state.finType="side";state.template="fin25";state.foilType="flat";}
+ else if(state.setup==="sidebites"){state.finType="side";if(!["fin37","custom"].includes(state.template))state.template="fin37";state.foilType="flat";}
  else {state.finType="center";if(!["fin7","fin15"].includes(state.template))state.template="fin7";state.foilType="symmetric";}
  setFinTypeVisibility();
 }
-function startFreshSetup(setup){state.setup=setup;state.finType=setup==="thruster"||setup==="single"?"center":"side";state.template=setup==="single"?"fin7":setup==="twin"?"fin25":"fin37";state.foilType=state.setup==="single"||state.finType==="center"?"symmetric":"flat";Object.assign(state,presets[state.finType]);outlinePoints=null;frontSpline=null;referenceImage=null;referenceCalibration=null;referenceOrientation=[1,0,0,1,0,0];referenceVisible=true;referenceOpacity=.45;syncReferenceImage();foilSpline=[[[0,0],[.10,.34],[.22,.86],[.38,1]],[[.38,1],[.58,1],[.84,.28],[1,0]]];importedOutline=null;importedAspect=1;selectedPoint=null;dragPoint=null;frontSelection=null;frontDrag=null;foilSelection=null;foilDrag=null;state.basePosition=35;state.baseLateral=0;state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;setFinTypeVisibility();$("finType").value=state.finType;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=35;$("base-position-value").value=fmtNum(35);$("base-lateral").value=0;$("base-lateral-value").value=fmtNum(0);$("base-position-out").textContent="35%";$("base-lateral-out").textContent="0 mm";$("base-position-controls").hidden=true;$("base-position-toggle").textContent="Position anpassen";$("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";templateValues();try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");delete all[designKey(setup,state.finType)];localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: Setup-Entwurf konnte nicht zurückgesetzt werden",err);}saveDesign();}
+function startFreshSetup(setup){state.setup=setup;state.finType=setup==="thruster"||setup==="single"?"center":"side";state.template=setup==="single"?"fin7":setup==="twin"?"fin25":setup==="sidebites"?((state.template==="custom")?"custom":"fin37"):"fin37";state.foilType=state.setup==="single"||state.finType==="center"?"symmetric":"flat";Object.assign(state,presets[state.finType]);outlinePoints=null;frontSpline=null;referenceImage=null;referenceCalibration=null;referenceOrientation=[1,0,0,1,0,0];referenceVisible=true;referenceOpacity=.45;syncReferenceImage();foilSpline=[[[0,0],[.10,.34],[.22,.86],[.38,1]],[[.38,1],[.58,1],[.84,.28],[1,0]]];importedOutline=null;importedAspect=1;selectedPoint=null;dragPoint=null;frontSelection=null;frontDrag=null;foilSelection=null;foilDrag=null;state.basePosition=35;state.baseLateral=0;state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;setFinTypeVisibility();$("finType").value=state.finType;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=35;$("base-position-value").value=fmtNum(35);$("base-lateral").value=0;$("base-lateral-value").value=fmtNum(0);$("base-position-out").textContent="35%";$("base-lateral-out").textContent="0 mm";$("base-position-controls").hidden=true;$("base-position-toggle").textContent="Position anpassen";$("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";templateValues();try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");delete all[designKey(setup,state.finType)];localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: Setup-Entwurf konnte nicht zurückgesetzt werden",err);}saveDesign();}
 function restoreControlsFromState(){if(state.setup==="quad"&&quadFin==="front")quadBoxBase=Number(state.base)||null;$("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??35);if($("base-position-value"))$("base-position-value").value=fmtNum(state.basePosition??35);$("base-lateral").value=fmtNum(state.baseLateral??0);if($("base-lateral-value"))$("base-lateral-value").value=fmtNum(state.baseLateral??0);$("base-position-out").textContent=fmtNum(state.basePosition??35)+"%";$("base-lateral-out").textContent=fmtLength(state.baseLateral??0)+" "+unitLabel();setFinTypeVisibility();syncInputs();}
 const definitions=[["height","Height",1,600,1],["base","Root chord",55,240,1],["tip","Tip chord",0,110,1],["sweep","Sweep / Rake",-100,100,1],["thickness","Max. thickness",3,18,.5],["cant","Cant angle",-5,15,.5]];
 const foilDefs=[["concavity","Innenkonkavität",0,3,.1]];
@@ -203,7 +208,7 @@ function applyControlValue(id,value){
  if(!controlFrame)controlFrame=requestAnimationFrame(()=>{controlFrame=0;update({interactive:true});});
 }
 function bindRanges(){[...definitions,...foilDefs].forEach(([id])=>{const range=$(id),number=$(id+"-value");if(!range)return;range.addEventListener("input",()=>applyControlValue(id,range.value));range.addEventListener("change",()=>update());if(number){number.addEventListener("input",()=>{if(number.value!=="")applyControlValue(id,parseLength(number.value));});number.addEventListener("change",()=>{const v=parseLength(number.value);if(Number.isFinite(v))applyControlValue(id,v);number.value=fmtLength(state[id]);update();});}});}
-function templateValues(){frontSpline=null;const values={fin37:{height:114.3,base:110.8251,tip:0,sweep:0},fin25:{height:126.9996,base:194.1022,tip:0,sweep:0},fin7:{height:254,base:183.8071,tip:0,sweep:0},fin15:{height:254,base:180.8438,tip:0,sweep:0}};const v=values[state.template];if(v)Object.assign(state,v);if(state.setup==="twin"&&state.template==="fin25"){const keel=keelBevelGeometry(sourceSplines.fin25.segments,state.keelBevelCut,state.keelBevelHeight);if(Number.isFinite(keel.rootChord))state.base=keel.rootChord;}syncInputs();}
+function templateValues(){frontSpline=null;const values={fin37:{height:114.3,base:110.8251,tip:0,sweep:0},fin25:{height:126.9996,base:194.1022,tip:0,sweep:0},fin7:{height:254,base:183.8071,tip:0,sweep:0},fin15:{height:254,base:180.8438,tip:0,sweep:0}};if(state.setup==="sidebites"&&["fin37","custom"].includes(state.template))Object.assign(state,{height:98,base:95,tip:0,sweep:0});else{const v=values[state.template];if(v)Object.assign(state,v);}if(state.setup==="twin"&&state.template==="fin25"){const keel=keelBevelGeometry(sourceSplines.fin25.segments,state.keelBevelCut,state.keelBevelHeight);if(Number.isFinite(keel.rootChord))state.base=keel.rootChord;}syncInputs();}
 function syncInputs(){[...definitions,...foilDefs].forEach(([id])=>{if($(id))$(id).value=fmtNum(state[id]??0);if($(id+"-value"))$(id+"-value").value=fmtLength(state[id]??0);});syncKeelBevelControls();}
 $("finType").addEventListener("change",e=>{
  if(state.setup!=="thruster")return;
@@ -214,7 +219,16 @@ $("finType").addEventListener("change",e=>{
  if(!restored){state.template="fin37";outlinePoints=defaultOutline();frontSpline=null;importedOutline=null;importedAspect=1;}
  restoreControlsFromState();enforceSetupRules();update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
 });
-$("template").addEventListener("change",e=>{if(state.setup!=="single"||!["fin7","fin15"].includes(e.target.value)){enforceSetupRules();restoreControlsFromState();return;}state.template=e.target.value;importedOutline=null;importedAspect=1;outlinePoints=null;$("outline-status").textContent="Blending-Curves-inspirierte Startkontur";templateValues();update();});
+$("template").addEventListener("change",e=>{
+ if(state.setup==="sidebites"&&["fin37","custom"].includes(e.target.value)){
+  const next=e.target.value;if(next===state.template)return;saveDesign();state.template=next;
+  const restored=restoreDesign("side");
+  if(!restored){state.setup="sidebites";state.finType="side";state.template=next;outlinePoints=null;frontSpline=null;importedOutline=null;importedAspect=1;templateValues();}
+  enforceSetupRules();restoreControlsFromState();renderExportFinList();update();return;
+ }
+ if(state.setup!=="single"||!["fin7","fin15"].includes(e.target.value)){enforceSetupRules();restoreControlsFromState();return;}
+ state.template=e.target.value;importedOutline=null;importedAspect=1;outlinePoints=null;$("outline-status").textContent="Blending-Curves-inspirierte Startkontur";templateValues();update();
+});
 $("foilType").addEventListener("change",e=>{state.foilType=e.target.value;update();});
 $("setup").addEventListener("change",e=>{if(e.target.value===state.setup)return;saveDesign();if(e.target.value==="quad"){quadFin="front";quadRatio=.75;quadMode="proportional";quadBoxBase=null;}startFreshSetup(e.target.value);enforceSetupRules();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));});
 $("box").addEventListener("change",e=>{state.box=e.target.value;updateFinBase();saveDesign();});
@@ -912,10 +926,13 @@ function syncKeelBevelControls(){
 function applyKeelBevelValue(key,value){if(state.setup!=="twin"||state.template!=="fin25")return;const cut=key==="keelBevelCut",min=0,max=cut?Math.max(0,Math.min(200,(Number(state.base)||sourceSplines.fin25.base)-1)):50;let n=Number(value);if(!Number.isFinite(n))return;n=Math.max(min,Math.min(max,n));state[key]=n;const id=cut?"keel-bevel-cut":"keel-bevel-height";$(id).value=fmtNum(n);$(id+"-value").value=fmtLength(n);$(id+"-out").textContent=fmtLength(n)+" "+unitLabel();syncKeelBevelControls();update({interactive:true});}
 function defaultOutline(){
  const s=sourceSplines[state.template]||sourceSplines.fin37;
- const keel=state.template==="fin25"?keelBevelGeometry(s.segments):null;const segments=keel?keel.segments:s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
- const tipHits=bezierHitsAt(segments,s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
- const rootChord=keel?.rootChord||s.base;
- return {segments,height:s.height,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-cutplane-v22":"leading-edge-origin-positive-x-v7"};
+ const keel=state.template==="fin25"?keelBevelGeometry(s.segments):null;
+ let segments=keel?keel.segments:s.segments.map(seg=>seg.map(([x,y])=>[x,y]));
+ const sidebiteTemplate=state.setup==="sidebites"&&["fin37","custom"].includes(state.template);
+ if(sidebiteTemplate){const scale=95/sourceSplines.fin37.base;segments=segments.map(seg=>seg.map(([x,y])=>[x*scale,y*scale]));}
+ const tipHits=bezierHitsAt(segments,sidebiteTemplate?98:s.height-1e-5),tip=tipHits.length>1?tipHits[tipHits.length-1]-tipHits[0]:0;
+ const rootChord=sidebiteTemplate?95:(keel?.rootChord||s.base);
+ return {segments,height:sidebiteTemplate?98:s.height,base:rootChord,rootChordAnchor:state.template==="fin25"?{x:rootChord,y:0}:null,tip,sweep:0,lead:[],trail:[],coordinateConvention:state.template==="fin37"?"fin37-native-pdf-leading-edge-origin-v13":state.template==="fin25"?"fin25-rootchord-cutplane-v22":"leading-edge-origin-positive-x-v7"};
 }
 function ensureFin37NativeOrientation(){
  if(state.template!=="fin37")return false;
@@ -1614,7 +1631,7 @@ function positionCombinedFinGeometries(geometries,setup,centerThickness){
  // Side fins are exported as mirrored copies around world Z=0. Move them
  // outwards far enough to leave room for a center fin plus 0.5 mm clearance
  // on each side. Individual STL files remain in their original positions.
- if(setup!=="twin"&&setup!=="thruster")return geometries.map(x=>({name:x.name,geometry:x.geometry.clone()}));
+ if(setup!=="twin"&&setup!=="thruster"&&setup!=="sidebites")return geometries.map(x=>({name:x.name,geometry:x.geometry.clone()}));
  const halfCenter=Math.max(0,Number(centerThickness)||0)/2;
  const offset=halfCenter+COMBINED_FIN_CLEARANCE;
  return geometries.map(item=>{
@@ -1640,6 +1657,7 @@ function exportVariantDefinitions(){
  if(state.setup==="thruster")return [{id:"side-left",label:"Sidefin links",setup:"thruster",finType:"side",mirror:true},{id:"side-right",label:"Sidefin rechts",setup:"thruster",finType:"side"},{id:"center",label:"Centerfin",setup:"thruster",finType:"center"}];
  if(state.setup==="twin")return [{id:"keel-left",label:"Keel links",setup:"twin",finType:"side",mirror:true},{id:"keel-right",label:"Keel rechts",setup:"twin",finType:"side"}];
  if(state.setup==="quad")return [{id:"front-left",label:"Frontfin links",setup:"quad",quadFin:"front",finType:"side",mirror:true},{id:"front-right",label:"Frontfin rechts",setup:"quad",quadFin:"front",finType:"side"},{id:"rear-left",label:"Rearfin links",setup:"quad",quadFin:"rear",finType:"side",mirror:true},{id:"rear-right",label:"Rearfin rechts",setup:"quad",quadFin:"rear",finType:"side"}];
+ if(state.setup==="sidebites")return [{id:"sidebite-left",label:"Sidebite links",setup:"sidebites",finType:"side",template:state.template,mirror:true},{id:"sidebite-right",label:"Sidebite rechts",setup:"sidebites",finType:"side",template:state.template}];
  return [{id:"single",label:"Singlefin · "+(state.template==="fin15"?"Fin 15":"Fin 7"),setup:"single",finType:"center",template:state.template}];
 }
 function renderExportFinList(){
@@ -1674,6 +1692,12 @@ function loadExportVariant(def){
   ok=restoreDesign("twin","side");
   if(!ok)startFreshSetup("twin");
   state.setup="twin";state.finType="side";state.template="fin25";state.foilType="flat";
+  if(!ok||!outlinePoints){outlinePoints=defaultOutline();frontSpline=null;importedOutline=null;importedAspect=1;templateValues();}
+ }else if(def.setup==="sidebites"){
+  state.template=def.template||state.template||"fin37";
+  ok=restoreDesign("sidebites","side");
+  if(!ok)startFreshSetup("sidebites");
+  state.setup="sidebites";state.finType="side";state.template=def.template||state.template||"fin37";state.foilType="flat";
   if(!ok||!outlinePoints){outlinePoints=defaultOutline();frontSpline=null;importedOutline=null;importedAspect=1;templateValues();}
  }else{
   ok=restoreDesign("single","center");
@@ -1729,7 +1753,7 @@ async function runManufacturingExport(){
     try{
      const combined=mergeExportGeometries(positioned.map(x=>x.geometry));
      const combinedStats=meshTopologyStats(combined);
-     const expectedComponents=saved.state.setup==="thruster"?3:saved.state.setup==="twin"?2:geometries.length;
+     const expectedComponents=saved.state.setup==="thruster"?3:(saved.state.setup==="twin"||saved.state.setup==="sidebites")?2:geometries.length;
      if(!combinedStats.closed||combinedStats.components!==expectedComponents){
       combined.dispose();
       throw new Error("Kombinierter STL-Export: erwartet "+expectedComponents+" geschlossene Körper, gefunden "+combinedStats.components+"; offene Kanten: "+combinedStats.boundaryEdges+", nicht-manifold Kanten: "+combinedStats.nonManifoldEdges+".");
@@ -1755,7 +1779,7 @@ function exportSVG(){const p=outline(),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),minX=
 function exportDXF(){const p=outline();const rows=["0","SECTION","2","ENTITIES","0","LWPOLYLINE","8","FIN_OUTLINE","90",String(p.length),"70","1"];p.forEach(([x,y])=>rows.push("10",x.toFixed(3),"20",y.toFixed(3)));rows.push("0","ENDSEC","0","EOF");download("finlab-outline.dxf",new Blob([rows.join("\n")],{type:"application/dxf"}));}
 async function loadProject(file){
  const data=JSON.parse(await file.text());const saved=data.state||data;
- const allowed={finType:["center","side"],setup:["thruster","single","twin","quad"],box:["futures","fcs1","usbox","none"],template:["fin37","fin25","fin7","fin15","custom"],foilType:["symmetric","flat","concave"]};
+ const allowed={finType:["center","side"],setup:["thruster","single","twin","quad","sidebites"],box:["futures","fcs1","usbox","none"],template:["fin37","fin25","fin7","fin15","custom"],foilType:["symmetric","flat","concave"]};
  for(const [key,values] of Object.entries(allowed)){if(saved[key]!==undefined){if(!values.includes(saved[key]))throw new Error("Ungültiger Projektwert: "+key);state[key]=saved[key];}}
  for(const [key,,min,max] of definitions.concat(foilDefs)){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Zahlenwert: "+key);state[key]=Math.max(min,Math.min(max,n));}}
  for(const key of ["basePosition","baseLateral"]){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Basiswert: "+key);state[key]=key==="basePosition"?Math.max(0,Math.min(100,n)):Math.max(-5,Math.min(5,n));}}
@@ -1773,7 +1797,7 @@ $("outline-file").addEventListener("change",async e=>{const file=e.target.files[
 $("clear-outline").addEventListener("click",()=>{importedOutline=null;importedAspect=1;outlinePoints=null;frontSpline=null;$("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";update();});
 renderExportFinList();
 $("setup").addEventListener("change",renderExportFinList);
-$("template").addEventListener("change",()=>{if(state.setup==="single")renderExportFinList();});
+$("template").addEventListener("change",()=>{if(state.setup==="single"||state.setup==="sidebites")renderExportFinList();});
 $("export-format").addEventListener("change",()=>{
  const restricted=$("export-format").value!=="stl";
  document.querySelectorAll('input[name="export-scope"]').forEach(r=>{r.disabled=restricted;if(restricted&&r.value!=="individual"&&r.checked)r.checked=false;});
@@ -1791,7 +1815,7 @@ $("reset").addEventListener("click",()=>{
  $("base-position-controls").hidden=true;$("base-position-toggle").textContent="Position anpassen";
  $("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";
  frontSelection=null;frontDrag=null;foilSelection=null;foilDrag=null;selectedPoint=null;dragPoint=null;
- const resetTemplate=state.setup==="single"?(state.template==="fin15"?"fin15":"fin7"):state.setup==="twin"?"fin25":"fin37";
+ const resetTemplate=state.setup==="single"?(state.template==="fin15"?"fin15":"fin7"):state.setup==="twin"?"fin25":state.setup==="sidebites"?(state.template==="custom"?"custom":"fin37"):"fin37";
  Object.assign(state,{...presets[state.finType],template:resetTemplate,foilType:state.setup==="single"||state.finType==="center"?"symmetric":"flat"});
  enforceSetupRules();
  $("template").value=state.template;$("foilType").value=state.foilType;
@@ -1811,4 +1835,4 @@ $("reset").addEventListener("click",()=>{
  }
  restoreControlsFromState();syncInputs();syncQuadControls();update();saveDesign();
 });
-bindOutlineEditor();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if(state.template!=="custom"&&!outlinePoints)templateValues();buildControls();init3d();update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
+bindOutlineEditor();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();init3d();update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
