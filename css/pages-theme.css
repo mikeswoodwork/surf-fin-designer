@@ -31,3 +31,12 @@ body.single-choice-page footer a{color:#B95F22!important}
  body.landing-page .setup-grid,body.single-choice-page .setup-grid{gap:13px}
  body.landing-page .setup-card,body.single-choice-page .setup-card{border-radius:12px!important}
 }
+
+
+/* V2.35 – dark artwork wells on the main setup chooser, matching the Singlefin cards */
+body.landing-page .setup-image{
+ background:#202426!important;
+}
+body.landing-page .setup-image img{
+ background:transparent!important;
+}
