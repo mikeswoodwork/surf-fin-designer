@@ -1179,7 +1179,7 @@ function applyProfileTangentFields(interactive=false){
  markQuadRearEdited();
  if(active.kind==="front")syncProfileParameters("front");else{enforceFoilMonotonicity();syncProfileParameters("foil");}
  update({interactive});
- if(!interactive)saveDesign();
+ if(!interactive)finishFinlabHistoryAction();
 }
 let activeEditorPoint=null;
 function selectEditorPoint(kind,seg,cp,svgId=null){
