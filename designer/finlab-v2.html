@@ -122,11 +122,11 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  const contour=makeGroup("group-contour","Kontur & Tangenten","⌁");
  const foil=makeGroup("group-foil","Foil & Dicke","◒");
  const base=makeGroup("group-base","Finnenbasis","⌑");
- const exportBody=makeGroup("group-export","Export","⇧");
+ const exportBody=makeGroup("group-export","Export","⇧"); const exportClose=document.createElement("button");exportClose.id="export-close";exportClose.type="button";exportClose.className="secondary";exportClose.textContent="Zurück zur Konstruktion";exportBody.appendChild(exportClose);
  if(panelShape){
   ["#fin-type-field","#template-field","#quad-fin-controls","#shape-controls","#keel-bevel-controls"].forEach(sel=>{const el=panelShape.querySelector(sel);if(el)geom.appendChild(el);});
   const editor=panelShape.querySelector(".outline-editor");if(editor)contour.appendChild(editor);
-  const ref=panelShape.querySelector("#reference-image-card");if(ref)ref.hidden=true;
+  const ref=panelShape.querySelector("#reference-image-card");if(ref){const file=ref.querySelector("#reference-image-file");const label=ref.querySelector("label[for=reference-image-file]");const modalTools=$("reference-import-modal")?.querySelector(".reference-import-tools");if(file&&modalTools){const wrap=document.createElement("label");wrap.className="reference-file-picker";wrap.textContent="Bild auswählen";wrap.appendChild(file);modalTools.prepend(wrap);if(label)label.remove();}ref.hidden=true;}
   const outline=panelShape.querySelector(".outline-import");if(outline)outline.hidden=true;
   panelShape.hidden=true;
  }
@@ -156,12 +156,12 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  }
  document.querySelectorAll(".view-switch").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
  setView("side");
- $("toolbar-reference")?.addEventListener("click",()=>{const file=$("reference-image-file");if(file)file.click();});
- $("toolbar-export")?.addEventListener("click",()=>{const g=$("group-export");g.hidden=false;sidebar.querySelectorAll(".sidebar-group").forEach(x=>{if(x!==g)x.hidden=true;});g.open=true;g.scrollIntoView({behavior:"smooth",block:"nearest"});});
+ $("toolbar-reference")?.addEventListener("click",()=>{$("reference-import-modal").hidden=false;document.body.classList.add("reference-modal-open");});
+ $("toolbar-export")?.addEventListener("click",()=>{const g=$("group-export");if(g.open&&!g.hidden){setView(document.body.dataset.view||"side");return;}g.hidden=false;sidebar.querySelectorAll(".sidebar-group").forEach(x=>{if(x!==g)x.hidden=true;});g.open=true;g.scrollIntoView({behavior:"smooth",block:"nearest"});});
  $("toolbar-save")?.addEventListener("click",()=>{if(window.finlabSaveDesign)window.finlabSaveDesign();const b=$("toolbar-save");b.classList.add("saved");b.title="Projekt lokal gespeichert";b.setAttribute("aria-label","Projekt lokal gespeichert");setTimeout(()=>{b.classList.remove("saved");b.title="Projekt speichern";},1600);});
  $("toolbar-undo")?.addEventListener("click",()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true})));
  $("toolbar-redo")?.addEventListener("click",()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"y",ctrlKey:true,bubbles:true})));
- $("toolbar-settings")?.addEventListener("click",()=>{$("settings-dialog").hidden=false;});
+ $("toolbar-settings")?.addEventListener("click",()=>{$("settings-grid").checked=window.finlabGetGridVisible?window.finlabGetGridVisible():true;$("settings-dialog").hidden=false;});
  $("settings-close")?.addEventListener("click",()=>{$("settings-dialog").hidden=true;});
  $("settings-dialog")?.addEventListener("click",e=>{if(e.target===$("settings-dialog"))$("settings-dialog").hidden=true;});
  $("settings-grid")?.addEventListener("change",e=>{if(window.finlabSetGridVisible)window.finlabSetGridVisible(e.target.checked);});
