@@ -126,7 +126,7 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  if(panelShape){
   ["#fin-type-field","#template-field","#quad-fin-controls","#shape-controls","#keel-bevel-controls"].forEach(sel=>{const el=panelShape.querySelector(sel);if(el)geom.appendChild(el);});
   const editor=panelShape.querySelector(".outline-editor");if(editor)contour.appendChild(editor);
-  const ref=panelShape.querySelector("#reference-image-card");if(ref){const file=ref.querySelector("#reference-image-file");const label=ref.querySelector("label[for=reference-image-file]");const modalTools=$("reference-import-modal")?.querySelector(".reference-import-tools");if(file&&modalTools){const wrap=document.createElement("label");wrap.className="reference-file-picker";wrap.textContent="Bild auswählen";wrap.appendChild(file);modalTools.prepend(wrap);if(label)label.remove();}ref.hidden=true;}
+  const ref=panelShape.querySelector("#reference-image-card");if(ref){const file=ref.querySelector("#reference-image-file");const label=ref.querySelector("label[for=reference-image-file]");const modalTools=$("reference-import-modal")?.querySelector(".reference-import-tools");if(file&&modalTools){const wrap=document.createElement("label");wrap.className="reference-file-picker";wrap.textContent="Bild auswählen";wrap.appendChild(file);modalTools.prepend(wrap);if(label)label.remove();const visibility=ref.querySelector("#reference-visibility");if(visibility)modalTools.appendChild(visibility);const opacity=ref.querySelector(".reference-opacity");if(opacity)modalTools.after(opacity);}ref.hidden=true;}
   const outline=panelShape.querySelector(".outline-import");if(outline)outline.hidden=true;
   panelShape.hidden=true;
  }
