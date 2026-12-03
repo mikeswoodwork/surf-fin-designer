@@ -114,7 +114,7 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  const setupSelect=$("setup");
  if(setupSelect){ $("setup-select-slot").appendChild(setupSelect); setupSelect.setAttribute("aria-label","Finnensystem auswählen"); }
  const quadSelect=$("quad-fin-role");
- if(quadSelect){const label=quadSelect.closest("label");$("quad-selector-slot").appendChild(quadSelect);quadSelect.setAttribute("aria-label","Quad-Finne auswählen");if(label)label.remove();}
+ if(quadSelect){const label=quadSelect.closest("label");$("quad-selector-slot").appendChild(quadSelect);quadSelect.setAttribute("aria-label","Quad-Finne auswählen");quadSelect.classList.add("quad-native-select");if(label)label.remove();const switcher=document.createElement("div");switcher.className="quad-segmented";switcher.innerHTML='<button type="button" data-role="front">Front</button><button type="button" data-role="rear">Rear</button>';quadSelect.after(switcher);const sync=()=>switcher.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.role===quadSelect.value));switcher.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{quadSelect.value=b.dataset.role;quadSelect.dispatchEvent(new Event("change",{bubbles:true}));sync();}));quadSelect.addEventListener("change",sync);sync();}
  const panelShape=$("panel-shape"),panelFoil=$("panel-foil"),panelSetup=$("panel-setup"),panelExport=$("panel-export");
  const sidebar=document.createElement("div");sidebar.className="sidebar-accordion";controls.prepend(sidebar);
  const makeGroup=(id,title,icon,open=false)=>{const d=document.createElement("details");d.className="sidebar-group";d.id=id;d.open=open;const s=document.createElement("summary");s.innerHTML='<span class="group-icon">'+icon+'</span><span>'+title+'</span><span class="group-chevron">⌄</span>';const body=document.createElement("div");body.className="sidebar-group-body";d.append(s,body);sidebar.append(d);return body;};
@@ -146,7 +146,7 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  function setView(view){
   const cards=[...document.querySelectorAll(".views-grid > .view-card")];
   const index={top:0,front:1,side:2,"3d":3}[view];
-  cards.forEach((card,i)=>{card.hidden=i!==index;card.style.display=i===index?"flex":"none";});
+  cards.forEach((card,i)=>{card.hidden=i!==index;card.style.setProperty("display",i===index?"flex":"none","important");});
   document.querySelectorAll(".view-switch").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
   document.body.dataset.view=view;
   const groups={side:["group-geometry","group-contour"],top:["group-geometry"],front:["group-foil"],"3d":["group-geometry","group-base"]};
