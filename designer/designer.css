@@ -519,3 +519,12 @@ body.settings-open{overflow:hidden!important}
 .guide-tangent{fill:#e8a45e;stroke:#fff;stroke-width:1}
 .guide-anchor{fill:#f0d4b1;stroke:#14232c;stroke-width:1.5}
 .editor-guide-card .primary{width:100%;margin-top:16px;cursor:pointer}
+
+/* V2.59: inline Bézier point visibility controls */
+.outline-editor-title{align-items:center}
+.outline-editor-actions{display:flex;align-items:center;gap:7px}
+.editor-toggle-button{border:1px solid #8a7967;border-radius:6px;background:#e8dfd2;color:#303438;padding:5px 9px;font-size:10px;font-weight:650;cursor:pointer;white-space:nowrap}
+.editor-toggle-button[aria-pressed="true"]{background:#d97832;border-color:#d97832;color:#202426}
+.editor-toggle-button:focus-visible,.editor-info-button:focus-visible{outline:2px solid #e5a56e;outline-offset:2px}
+.representative-point,.representative-base,.representative-height,.representative-sweep,.representative-tip{fill:#ff9b43}
+@media(max-width:420px){.editor-toggle-button{padding:5px 6px;font-size:9px}}
