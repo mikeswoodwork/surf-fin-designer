@@ -58,7 +58,7 @@ function moveFinlabHistory(direction){
  const from=direction==="undo"?entry.undo:entry.redo,to=direction==="undo"?entry.redo:entry.undo;
  if(!from.length)return false;
  if(current)to.push(cloneData(current));
- const target=from.pop();all[key]=cloneData(target);
+ const target=from.pop();all[key]=cloneData(target);if(target.state?.setup==="quad"){all._quad={ratio:Number.isFinite(target.quadRatio)?target.quadRatio:quadRatio,mode:target.quadMode||quadMode};}
  try{localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));localStorage.setItem(FINLAB_HISTORY_KEY,JSON.stringify(h));}
  catch(err){console.warn("FINLAB Verlauf konnte nicht wiederhergestellt werden",err);return false;}
  if(state.setup==="quad"){if(target.quadFin)quadFin=target.quadFin;if(Number.isFinite(target.quadRatio))quadRatio=target.quadRatio;if(target.quadMode)quadMode=target.quadMode;quadBoxBase=Number.isFinite(target.quadBoxBase)?target.quadBoxBase:null;}
