@@ -422,3 +422,12 @@ input[type=range]::-moz-range-thumb{background:#D97832!important}
 
 /* V2.48 profile tab: dashed fin side silhouette with foil section at the root */
 .controls .tabs .tab-icon .tab-foil{fill:currentColor!important;fill-opacity:.2!important;stroke:currentColor!important;stroke-width:2.1!important;}
+
+/* FINLAB V2.54 settings controls */
+.settings-card{max-height:min(88vh,900px);overflow:auto}
+.settings-field{display:flex;flex-direction:column;gap:7px;margin:12px 0;color:#303438!important;font-size:13px}
+.settings-field select{width:100%;padding:10px 12px;border:1px solid #C7BBAA;border-radius:8px;background:#F8F4EC;color:#303438;font:inherit}
+.settings-field input[type=range]{width:100%;accent-color:#D97832}
+.settings-field output{color:#B95F22;font-weight:700}
+.settings-section small{display:block;color:#625D55;margin-top:7px;line-height:1.45}
+#quad-reset-rear{margin-top:10px}
