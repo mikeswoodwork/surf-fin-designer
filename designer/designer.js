@@ -1171,6 +1171,7 @@ function syncReferenceImage(){
  const image=$("reference-image"),file=$("reference-image-file"),cal=$("reference-calibrate"),vis=$("reference-visibility"),clear=$("reference-clear"),opacity=$("reference-opacity"),chord=$("reference-chord");
  if(!image)return;
  const orientButtons=["reference-rotate-left","reference-rotate-right","reference-flip-horizontal","reference-flip-vertical"].map($);
+ const settingsCalibrate=$("settings-image-calibrate");if(settingsCalibrate)settingsCalibrate.disabled=!referenceImage;
  if(referenceImage){image.setAttribute("href",referenceImage);image.setAttributeNS("http://www.w3.org/1999/xlink","href",referenceImage);image.setAttribute("visibility",referenceVisible?"visible":"hidden");image.style.opacity=String(referenceOpacity);if(cal)cal.disabled=false;if(vis){vis.disabled=false;vis.textContent=referenceVisible?"Ausblenden":"Einblenden";}if(clear)clear.disabled=false;orientButtons.forEach(button=>{if(button)button.disabled=false;});}
  else{image.removeAttribute("href");image.setAttribute("visibility","hidden");if(cal)cal.disabled=true;if(vis)vis.disabled=true;if(clear)clear.disabled=true;orientButtons.forEach(button=>{if(button)button.disabled=true;});}
  if(opacity){opacity.value=String(Math.round(referenceOpacity*100));$("reference-opacity-out").textContent=Math.round(referenceOpacity*100)+" %";}if($("settings-image-opacity"))$("settings-image-opacity").value=String(Math.round(referenceOpacity*100));if($("settings-image-opacity-out"))$("settings-image-opacity-out").textContent=Math.round(referenceOpacity*100)+" %";if($("settings-image-visible"))$("settings-image-visible").checked=referenceVisible;
@@ -1244,6 +1245,7 @@ function finishReferenceCalibration(){
 }
 function bindReferenceImage(){
  const file=$("reference-image-file"),preview=$("reference-import-preview");
+ window.finlabOpenReferenceCalibration=()=>openReferenceImportModal(true);
  file?.addEventListener("change",async e=>{try{await loadReferenceImage(e.target.files?.[0]);}catch(err){$("reference-status").textContent="Bildimport fehlgeschlagen: "+err.message;}});
  $("reference-calibrate")?.addEventListener("click",()=>openReferenceImportModal(true));
  $("reference-rotate-left")?.addEventListener("click",()=>orientReferenceImage("rotateLeft"));
