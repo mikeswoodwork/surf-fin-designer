@@ -372,3 +372,50 @@ input[type=range]::-moz-range-thumb{background:#D97832!important}
  background:#EEE6D9!important;
  color:#303438!important;
 }
+
+
+/* V2.42 – constrain construction-view cards to a stable viewport */
+.views-grid.view-mode-shape{
+ height:480px!important;
+ min-height:0!important;
+ max-height:480px!important;
+ grid-template-rows:minmax(0,1fr)!important;
+ align-items:stretch!important;
+ overflow:hidden!important;
+}
+.views-grid.view-mode-shape>.view-card,
+.views-grid.view-mode-shape>.view-3d-card{
+ height:100%!important;
+ min-height:0!important;
+ max-height:100%!important;
+ box-sizing:border-box!important;
+ display:flex!important;
+ flex-direction:column!important;
+ overflow:hidden!important;
+}
+.views-grid.view-mode-shape>.view-card:nth-child(3)>svg{
+ display:block!important;
+ width:100%!important;
+ height:0!important;
+ min-height:0!important;
+ max-height:none!important;
+ flex:1 1 0!important;
+}
+.views-grid.view-mode-shape>.view-3d-card #viewport{
+ display:block!important;
+ width:100%!important;
+ height:0!important;
+ min-height:0!important;
+ max-height:none!important;
+ flex:1 1 0!important;
+ overflow:hidden!important;
+}
+.views-grid.view-mode-shape>.view-3d-card .viewport-foot{flex:0 0 auto!important}
+@media(max-width:600px){
+ .views-grid.view-mode-shape{
+  height:360px!important;
+  min-height:0!important;
+  max-height:360px!important;
+  grid-template-rows:minmax(0,1fr)!important;
+ }
+}
