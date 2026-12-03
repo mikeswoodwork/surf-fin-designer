@@ -431,3 +431,68 @@ input[type=range]::-moz-range-thumb{background:#D97832!important}
 .settings-field output{color:#B95F22;font-weight:700}
 .settings-section small{display:block;color:#625D55;margin-top:7px;line-height:1.45}
 #quad-reset-rear{margin-top:10px}
+
+
+/* FINLAB V2.56 – centered settings modal with reliable close behavior */
+.settings-dialog{
+ position:fixed!important;
+ inset:0!important;
+ z-index:5000!important;
+ display:grid!important;
+ place-items:center!important;
+ padding:clamp(12px,3vw,28px)!important;
+ box-sizing:border-box!important;
+ background:rgba(24,28,30,.72)!important;
+ backdrop-filter:blur(3px);
+ -webkit-backdrop-filter:blur(3px);
+}
+.settings-dialog[hidden]{display:none!important}
+.settings-card{
+ width:min(560px,100%)!important;
+ max-height:min(88dvh,900px)!important;
+ overflow-y:auto!important;
+ overscroll-behavior:contain;
+ box-sizing:border-box!important;
+ padding:22px!important;
+ border-radius:14px!important;
+ box-shadow:0 24px 70px rgba(0,0,0,.38)!important;
+}
+.settings-head{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:space-between!important;
+ gap:16px!important;
+ position:sticky!important;
+ top:-22px!important;
+ z-index:2!important;
+ margin:-22px -22px 14px!important;
+ padding:18px 22px 14px!important;
+ background:#EEE6D9!important;
+ border-bottom:1px solid #C7BBAA!important;
+}
+.settings-head h2{margin:2px 0 0!important}
+#settings-close{
+ flex:0 0 38px!important;
+ width:38px!important;
+ height:38px!important;
+ border-radius:9px!important;
+ background:#D8CBB8!important;
+ color:#303438!important;
+ font-size:25px!important;
+ line-height:1!important;
+}
+#settings-close:hover,#settings-close:focus-visible{
+ background:#D97832!important;
+ color:#202426!important;
+}
+.settings-section{
+ padding:12px 0!important;
+ border-bottom:1px solid #C7BBAA!important;
+}
+.settings-section:last-of-type{border-bottom:0!important}
+body.settings-open{overflow:hidden!important}
+@media(max-width:600px){
+ .settings-dialog{padding:10px!important;align-items:center!important}
+ .settings-card{width:100%!important;max-height:90dvh!important;padding:17px!important;border-radius:12px!important}
+ .settings-head{top:-17px!important;margin:-17px -17px 12px!important;padding:14px 17px 12px!important}
+}
