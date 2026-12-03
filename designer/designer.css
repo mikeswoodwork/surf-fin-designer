@@ -417,3 +417,42 @@ body{background:#f4f1e9!important;color:#292b2d!important}
 .sidebar-group summary{color:#303235!important}
 .sidebar-group summary .group-icon.svg-group-icon svg{stroke:#d87922!important}
 @media(max-width:900px){.topbar.finlab-toolbar .toolbar-left{color:#292b2d!important}}
+
+/* V2.30 – Graphite & Sand: strong readable contrast on light surfaces */
+:root{--bg:#D8CBB8;--panel:#EEE6D9;--muted:#625D55;--accent:#D97832;--line:#C7BBAA;--canvas:#D8CBB8;color-scheme:light}
+body{background:#D8CBB8!important;color:#303438!important}
+.studio,.studio *{color:inherit}
+.topbar.finlab-toolbar{background:#242729!important;color:#F1EEE7!important;border-color:#343638!important}
+.topbar.finlab-toolbar .brand,.topbar.finlab-toolbar .toolbar-select-label{color:#F1EEE7!important}
+.topbar.finlab-toolbar .toolbar-icon-button{color:#F1EEE7!important}
+.topbar.finlab-toolbar .version-tag{background:#343638!important;color:#EEE6D9!important;border-color:#555!important}
+#setup-select-slot select,#quad-selector-slot select{background:#343638!important;color:#F1EEE7!important;border-color:#555!important}
+.view-switcher{background:#343638!important;border-color:#242729!important}
+.view-switch{color:#E8E1D6!important}
+.view-switch.active{background:#D97832!important;border-color:#D97832!important;color:#242729!important}
+.view-switch.active>svg{stroke:#242729!important}
+.views-panel,.controls,.viewport-panel{background:#EEE6D9!important;border-color:#C7BBAA!important;color:#303438!important}
+.views-heading,.views-heading strong,.view-card-head,.view-card-head strong,.view-card-head span{color:#303438!important}
+.view-card{background:#D8CBB8!important;border-color:#C7BBAA!important}
+.view-card svg{background-color:#D8CBB8!important;background-image:linear-gradient(#C9BDAE 1px,transparent 1px),linear-gradient(90deg,#C9BDAE 1px,transparent 1px)!important}
+.view-shape{fill:#343638!important;fill-opacity:.88!important;stroke:#D97832!important}
+.view-axis{stroke:#A99D8E!important}
+.tabs{background:#EEE6D9!important;border-color:#C7BBAA!important}
+.tab{color:#4C4943!important}
+.tab.active{background:#D8CBB8!important;border-color:#D97832!important;color:#303438!important}
+.tab-panel,.field,.range-field label,.tangent-fields label,.sidebar-group summary{color:#303438!important}
+.field select,.tangent-fields input{background:#FBF8F1!important;color:#303438!important;border-color:#C7BBAA!important}
+.note,.outline-editor,.outline-import,.foil-preview,.export-card,.keel-bevel-card,.base-position-card,.outline-preview{background:#E6DDCF!important;border-color:#C7BBAA!important;color:#45423D!important}
+.note,.outline-editor small,.foil-preview small,.export-card p,.outline-dimensions,.unit{color:#625D55!important}
+#outline-svg{background:#D8CBB8!important}
+#outline-path{fill:#343638!important;fill-opacity:.18!important;stroke:#D97832!important}
+#outline-axis,.foil-axis{stroke:#A99D8E!important}
+.outline-handle{stroke:#EEE6D9!important}
+.readout{background:#C7BBAA!important;border-color:#C7BBAA!important}
+.readout>div{background:#EEE6D9!important}
+.readout span,footer{color:#625D55!important}
+.secondary,.view-btn{color:#303438!important;border-color:#BEB2A2!important}
+.secondary:hover,.view-btn:hover{background:#E6DDCF!important}
+.primary{background:#D97832!important;color:#242729!important}
+.toolbar-icon-button#reset{color:#E88432!important}
+.sidebar-group summary .group-icon.svg-group-icon svg{stroke:#D97832!important}
