@@ -496,3 +496,26 @@ body.settings-open{overflow:hidden!important}
  .settings-card{width:100%!important;max-height:90dvh!important;padding:17px!important;border-radius:12px!important}
  .settings-head{top:-17px!important;margin:-17px -17px 12px!important;padding:14px 17px 12px!important}
 }
+
+/* V2.58: low-clutter representative-point editor */
+.outline-editor-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.outline-editor-title>strong{margin:0}
+.editor-info-button{width:22px;height:22px;border:1px solid #71818a;border-radius:50%;background:transparent;color:#e8c49f;font-weight:700;font-size:12px;cursor:pointer}
+.representative-hit{fill:transparent;stroke:transparent;stroke-width:1;cursor:grab;pointer-events:all;touch-action:none}
+.representative-point{fill:#ff9b43;stroke:#fff4e8;stroke-width:2.2;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 2px #081017);pointer-events:none}
+.representative-base{fill:#e9a65e}.representative-height{fill:#f4c27e}.representative-sweep{fill:#ff8a3d}.representative-tip{fill:#d7a6ff}
+.editor-guide{position:fixed;inset:0;z-index:10000;background:#071018b8;display:grid;place-items:center;padding:18px}
+.editor-guide[hidden]{display:none}
+.editor-guide-card{position:relative;width:min(390px,100%);background:#172832;border:1px solid #53656c;border-radius:13px;padding:24px;color:#f2eee7;box-shadow:0 20px 70px #0009}
+.editor-guide-card h2{font-size:20px;margin:6px 0 18px}
+.editor-guide-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#f2eee7;font-size:25px;cursor:pointer}
+.editor-guide-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #34464e}
+.editor-guide-row svg{width:42px;height:32px;flex:none;overflow:visible}
+.editor-guide-row p{margin:0;display:grid;gap:3px}
+.editor-guide-row strong{font-size:11px}
+.editor-guide-row span{font-size:10px;color:#b8c2c2;line-height:1.45}
+.guide-representative{fill:#ff9b43;stroke:#fff4e8;stroke-width:2}
+.guide-tangent-line{stroke:#e8a45e;stroke-width:1.5;stroke-dasharray:3 2}
+.guide-tangent{fill:#e8a45e;stroke:#fff;stroke-width:1}
+.guide-anchor{fill:#f0d4b1;stroke:#14232c;stroke-width:1.5}
+.editor-guide-card .primary{width:100%;margin-top:16px;cursor:pointer}
