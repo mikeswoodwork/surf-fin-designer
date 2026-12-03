@@ -61,6 +61,7 @@ function saveDesign(){
   localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));
  }catch(err){console.warn("FINLAB: automatische Speicherung nicht möglich",err);}
 }
+window.finlabSaveDesign=()=>saveDesign();
 function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(setup==="quad"&&all._quad){quadRatio=Math.max(.4,Math.min(1,Number(all._quad.ratio)||.75));quadMode=all._quad.mode==="individual"?"individual":"proportional";}const key=designKey(setup,finType),saved=all[key];if(!saved)return false;state={...state,...saved.state,setup,finType};const migratedBasePosition=Number(state.basePosition)===25;if(migratedBasePosition)state.basePosition=35;
  const migratedKeelBevelDefault=state.template==="fin25"&&Number(state.keelBevelCut)===0&&Number(state.keelBevelHeight)===12;if(migratedKeelBevelDefault)state.keelBevelCut=keelBevelDefaults.cut;
  const isBuiltIn=["fin37","fin25","fin7","fin15"].includes(state.template);
