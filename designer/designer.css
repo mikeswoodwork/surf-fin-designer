@@ -343,3 +343,9 @@ body{background:#111417}
 .sidebar-group summary .group-icon.svg-group-icon svg{width:29px;height:29px;display:block;fill:none;stroke:#e98a2b;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .sidebar-group summary .group-icon.svg-group-icon{font-size:0}
 @media(max-width:600px){.finlab-toolbar .toolbar-icon-button{width:34px;height:36px;padding:6px}.finlab-toolbar .toolbar-icon-button svg{width:22px;height:22px}.view-switch>svg{width:25px;height:21px}}
+
+/* V2.26 – match reference icon proportions, weight and alignment */
+.finlab-toolbar .toolbar-icon-button svg{width:26px;height:26px;stroke-width:1.55}
+.finlab-toolbar .toolbar-icon-button#toolbar-undo svg,.finlab-toolbar .toolbar-icon-button#toolbar-redo svg{width:27px;height:27px;stroke-width:1.55}
+.view-switch>svg{width:34px;height:26px;stroke-width:1.55}
+.sidebar-group summary .group-icon.svg-group-icon svg{width:31px;height:31px;stroke-width:1.6}
