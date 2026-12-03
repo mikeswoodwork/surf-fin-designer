@@ -130,6 +130,7 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  settingsTrigger?.setAttribute("aria-haspopup","dialog");settingsTrigger?.setAttribute("aria-expanded","false");
  settingsTrigger?.addEventListener("click",openSettings);
  settingsClose?.addEventListener("click",closeSettings);
+ $("settings-image-calibrate")?.addEventListener("click",()=>{closeSettings();window.finlabOpenReferenceCalibration?.();});
  settingsDialog?.addEventListener("click",e=>{if(e.target===settingsDialog)closeSettings();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&settingsDialog&&!settingsDialog.hidden){e.preventDefault();closeSettings();}});
  $("settings-reset")?.addEventListener("click",()=>{$("reset")?.click();closeSettings();});
