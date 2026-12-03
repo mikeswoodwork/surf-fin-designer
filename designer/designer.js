@@ -1345,7 +1345,7 @@ function applyUserPreferences(){
  syncInputs();syncReferenceImage();update({interactive:true,skipSave:true});
 }
 function bindSettings(){
- const bindValue=(id,key,convert=v=>v)=>{const el=$(id);if(!el)return;el.value=String(userPrefs[key]);el.addEventListener("change",()=>{userPrefs[key]=convert(el.value);savePrefs();if(key==="autosave"||key==="saveInterval")configureAutosaveInterval();applyUserPreferences();});};
+ const bindValue=(id,key,convert=v=>v)=>{const el=$(id);if(!el)return;if(el.type==="checkbox")el.checked=!!userPrefs[key];else el.value=String(userPrefs[key]);el.addEventListener("change",()=>{userPrefs[key]=convert(el.type==="checkbox"?el.checked:el.value);savePrefs();if(key==="autosave"||key==="saveInterval")configureAutosaveInterval();applyUserPreferences();});};
  bindValue("settings-unit","unit");bindValue("settings-decimals","decimals",v=>Math.max(0,Math.min(3,Number(v)||0)));
  bindValue("settings-axes","axes",v=>v==="true");
  bindValue("settings-snap","snap",v=>v==="true");
