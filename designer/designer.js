@@ -329,6 +329,22 @@ function makeFin(interactive=false){if(finMesh){scene.remove(finMesh);disposeMes
    // Spanwise foil-flow lines: follow the surface from root to tip.
    for(let j=0;j<=chordSteps;j+=gridEveryChord){for(let i=0;i<segments;i++){const a=offset+i*row+j,b=a+row;gridPositions.push(verts[a*3],verts[a*3+1]+sideSign*gridOffset,verts[a*3+2],verts[b*3],verts[b*3+1]+sideSign*gridOffset,verts[b*3+2]);}}
   }
+  // Clip inspection-grid segments to the exact Fin 25 C-D bevel half-space.
+  if(state.setup==="twin"&&state.template==="fin25"){
+   const bevel=keelBevelGeometry(sourceSplines.fin25.segments,state.keelBevelCut,state.keelBevelHeight);
+   const sx=state.base/(getOutlinePoints().base||sourceSplines.fin25.base),sz=state.height/(getOutlinePoints().height||sourceSplines.fin25.height);
+   const Cx=bevel.C[0]*sx,Cz=0,Dx=bevel.D[0]*sx,Dz=bevel.D[1]*sz;
+   const A=getOutlinePoints().segments[0][0],ax=A[0]*sx,az=A[1]*sz;
+   const cross=(x,z)=>(Dx-Cx)*(z-Cz)-(Dz-Cz)*(x-Cx),keepSign=Math.sign(cross(ax,az))||-1,clipped=[];
+   for(let k=0;k+5<gridPositions.length;k+=6){
+    const x1=gridPositions[k],y1=gridPositions[k+1],z1=gridPositions[k+2],x2=gridPositions[k+3],y2=gridPositions[k+4],z2=gridPositions[k+5];
+    const d1=cross(x1,z1)*keepSign,d2=cross(x2,z2)*keepSign,in1=d1>=-1e-7,in2=d2>=-1e-7;
+    if(in1&&in2){clipped.push(x1,y1,z1,x2,y2,z2);continue;}if(!in1&&!in2)continue;
+    const t=Math.max(0,Math.min(1,d1/(d1-d2))),xi=x1+(x2-x1)*t,yi=y1+(y2-y1)*t,zi=z1+(z2-z1)*t;
+    if(in1)clipped.push(x1,y1,z1,xi,yi,zi);else clipped.push(xi,yi,zi,x2,y2,z2);
+   }
+   gridPositions.length=0;gridPositions.push(...clipped);
+  }
   const foilGridGeo=new THREE.BufferGeometry();foilGridGeo.setAttribute("position",new THREE.Float32BufferAttribute(gridPositions,3));
   let geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();if(state.setup==="twin"&&state.template==="fin25"&&!interactive){let cutGeo=null,cutResult=null;try{cutGeo=createFin25BevelCutter();const evaluator=new Evaluator();evaluator.useGroups=false;evaluator.useCDTClipping=true;const sourcePrepared=prepareCSGGeometry(geo);const sourceStats=meshTopologyStats(sourcePrepared);if(!sourceStats.closed||sourceStats.components!==1){sourcePrepared.dispose();throw new Error("Eingangsmesh nicht geschlossen: "+sourceStats.boundaryEdges+" offene und "+sourceStats.nonManifoldEdges+" nicht-manifold Kanten.");}const sourceBrush=new Brush(sourcePrepared),cutBrush=new Brush(cutGeo);sourceBrush.updateMatrixWorld(true);cutBrush.updateMatrixWorld(true);cutResult=evaluator.evaluate(sourceBrush,cutBrush,SUBTRACTION);sourcePrepared.dispose();const clipped=prepareCSGGeometry(cutResult.geometry);const cutStats=meshTopologyStats(clipped);if(!cutStats.closed||cutStats.components!==1){clipped.dispose();throw new Error("Schnittergebnis ungültig: "+cutStats.boundaryEdges+" offene und "+cutStats.nonManifoldEdges+" nicht-manifold Kanten.");}geo.dispose();geo=clipped;setGeometryStatus("Fin 25: C–D-Schnitt angewendet · geschlossener Körper","success");}catch(error){console.error("FINLAB Fin-25 Schnittebene fehlgeschlagen:",error);setGeometryStatus("Finne sichtbar – C–D-Schnitt fehlgeschlagen: "+(error?.message||error),"error");}finally{if(cutGeo)cutGeo.dispose();if(cutResult?.geometry)cutResult.geometry.dispose();}}const mat=new THREE.MeshStandardMaterial({color:0x55595b,roughness:.48,metalness:.04,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;
   const foilGridMat=new THREE.LineBasicMaterial({color:0xf4eadb,transparent:true,opacity:.96,depthTest:true,depthWrite:false});
