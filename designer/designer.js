@@ -42,7 +42,7 @@ function commitPendingHistory(key){
  const previous=historyPending[key];delete historyPending[key];
  if(!previous)return;
  const h=readFinlabHistory(),entry=h[key]||{undo:[],redo:[]};
- entry.undo.push(previous);if(entry.undo.length>40)entry.undo.shift();entry.redo=[];
+ entry.undo.push(previous);if(entry.undo.length>20)entry.undo.shift();entry.redo=[];
  h[key]=entry;try{localStorage.setItem(FINLAB_HISTORY_KEY,JSON.stringify(h));}catch(err){console.warn("FINLAB Verlauf konnte nicht gespeichert werden",err);}
 }
 function queueFinlabHistory(key,previous,next){
