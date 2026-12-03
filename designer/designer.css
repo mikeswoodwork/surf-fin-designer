@@ -138,3 +138,7 @@ body.side-view-fullscreen-open .topbar{visibility:hidden}
 #reference-image-card #reference-rotate-right,
 #reference-image-card #reference-flip-horizontal,
 #reference-image-card #reference-flip-vertical{display:none!important}
+
+/* UX-221: touch-friendly Bézier handle selection */
+#outline-handles .handle-hit,#tangent-handles .handle-hit{r:14;pointer-events:all}
+#outline-handles .outline-handle.selected,#tangent-handles .tangent-handle.selected{r:8}
