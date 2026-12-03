@@ -144,7 +144,7 @@ function saveDesign(){
 window.finlabSaveDesign=()=>saveDesign();
 function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(setup==="quad"&&all._quad){quadRatio=Math.max(.4,Math.min(1,Number(all._quad.ratio)||.75));quadMode=all._quad.mode==="individual"?"individual":"proportional";}const key=designKey(setup,finType),saved=all[key];if(!saved)return false;state={...state,...saved.state,setup,finType};const migratedBasePosition=Number(state.basePosition)===25;if(migratedBasePosition)state.basePosition=35;
  const migratedKeelBevelDefault=state.template==="fin25"&&Number(state.keelBevelCut)===0&&Number(state.keelBevelHeight)===12;if(migratedKeelBevelDefault)state.keelBevelCut=keelBevelDefaults.cut;
- const isBuiltIn=["fin37","fin25","fin7","fin15"].includes(state.template);
+ const isBuiltIn=["fin37","fin25","fin7","fin15","fin21","fin20"].includes(state.template);
  if(state.template==="fin25"&&setup==="twin"&&(saved.geometrySchemaVersion||0)<12){
   const src=sourceSplines.fin25.segments[2],targetY=Math.min(src[0][1],src[3][1]+Math.max(0,Math.min(50,Number(state.keelBevelHeight)||0)));
   const startX=trimBezierAtY(src,targetY)[3][0],oldEnd=sourceSplines.fin25.base-Math.max(0,Math.min(100,Number(state.keelBevelCut)||0));
@@ -231,7 +231,7 @@ $("finType").addEventListener("change",e=>{
 $("template").addEventListener("change",e=>{
  if(state.setup==="sidebites"&&["fin37","fin21","fin20"].includes(e.target.value)){
   const next=e.target.value;if(next===state.template)return;saveDesign();state.template=next;
-  const restored=restoreDesign("side");
+  const restored=restoreDesign("sidebites","side");
   if(!restored){state.setup="sidebites";state.finType="side";state.template=next;outlinePoints=null;frontSpline=null;importedOutline=null;importedAspect=1;templateValues();}
   enforceSetupRules();restoreControlsFromState();renderExportFinList();update();return;
  }
