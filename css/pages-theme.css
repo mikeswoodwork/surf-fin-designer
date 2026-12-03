@@ -47,6 +47,7 @@ body.landing-page .card-copy h2,
 body.single-choice-page .card-copy h2{color:#303438!important}
 
 /* V2.37 – dark illustration wells on both selection steps */
+/* V2.42 – synchronized selection-page version and cache refresh */
 body.landing-page .setup-image,
 body.single-choice-page .fin-outline-preview{background:#202426!important}
 body.single-choice-page .fin-outline-preview svg path:first-child{fill:#77736D!important;fill-opacity:.28!important;stroke:#D97832!important}
