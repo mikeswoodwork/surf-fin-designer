@@ -419,3 +419,6 @@ input[type=range]::-moz-range-thumb{background:#D97832!important}
   grid-template-rows:minmax(0,1fr)!important;
  }
 }
+
+/* V2.48 profile tab: dashed fin side silhouette with foil section at the root */
+.controls .tabs .tab-icon .tab-foil{fill:currentColor!important;fill-opacity:.2!important;stroke:currentColor!important;stroke-width:2.1!important;}
