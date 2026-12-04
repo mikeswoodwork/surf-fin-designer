@@ -4,6 +4,9 @@ import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 import { Brush, Evaluator, ADDITION, SUBTRACTION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.18/+esm";
 import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js";
+import { createFuturesHalfBaseData } from "./futures-half-inch-data.js";
+let futuresHalfBaseData=null;
+try{futuresHalfBaseData=await createFuturesHalfBaseData();}catch(error){console.error("FINLAB: Futures-1/2-STL konnte nicht geladen werden.",error);}
 const $=id=>document.getElementById(id);
 const fmtNum=value=>{const n=Number(value);return Number.isFinite(n)?String(Number(n.toFixed(2))):"—";};
 const FINLAB_PREFS_KEY="finlab-user-settings-v1";
@@ -19,7 +22,7 @@ const keelBevelDefaults={cut:52.1659,height:12};
 let importedOutline=null,importedAspect=1,outlinePoints=null,selectedPoint=null,dragPoint=null,sourceTipWidth=0;
 let referenceImage=null,referenceCalibration=null,referenceOrientation=[1,0,0,1,0,0],referenceVisible=true,referenceOpacity=.45,referencePickMode=false,referencePickPoints=[];
 let quadFin="front",quadRatio=.75,quadMode="proportional",quadBoxBase=null,quadRatioFrame=0;
-const params=new URLSearchParams(location.search);const initialFin=params.get("fin")==="center"?"center":"side";const allowedSetups=["thruster","single","twin","quad","sidebites"];const initialSetup=allowedSetups.includes(params.get("setup"))?params.get("setup"):"thruster";const systemParam=params.get("system");const initialBox=systemParam==="us-box"||systemParam==="usbox"?"usbox":systemParam==="fcs1"?"fcs1":"futures";const templateAliases={keel:"fin25",hpsb:"fin37",upright:"fin37"};const requestedTemplate=params.get("template");const initialTemplate=templateAliases[requestedTemplate]||(["fin37","fin25","fin7","fin15","fin21","fin20","custom"].includes(requestedTemplate)?requestedTemplate:(initialSetup==="single"?"fin7":initialSetup==="twin"?"fin25":"fin37"));
+const params=new URLSearchParams(location.search);const initialFin=params.get("fin")==="center"?"center":"side";const allowedSetups=["thruster","single","twin","quad","sidebites"];const initialSetup=allowedSetups.includes(params.get("setup"))?params.get("setup"):"thruster";const systemParam=params.get("system");const initialBox=systemParam==="futures-half"?"futures-half":systemParam==="us-box"||systemParam==="usbox"?"usbox":systemParam==="fcs1"?"fcs1":"futures";const templateAliases={keel:"fin25",hpsb:"fin37",upright:"fin37"};const requestedTemplate=params.get("template");const initialTemplate=templateAliases[requestedTemplate]||(["fin37","fin25","fin7","fin15","fin21","fin20","custom"].includes(requestedTemplate)?requestedTemplate:(initialSetup==="single"?"fin7":initialSetup==="twin"?"fin25":"fin37"));
 let state={finType:initialFin,template:initialTemplate,foilType:initialFin==="center"?"symmetric":"flat",setup:initialSetup,box:initialBox,...presets[initialFin],keelBevelCut:keelBevelDefaults.cut,keelBevelHeight:keelBevelDefaults.height};
 const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
@@ -495,6 +498,34 @@ function makeFuturesBase(xOffset){
  mesh.name="Futures-Base";
  return mesh;
 }
+function makeFuturesHalfBase(frontX,direction=1){
+ // Exact supplied Shapr3D STL geometry. No scaling, reshaping or remeshing.
+ // STL axes: X=front-to-rear length, Y=9.5 mm thickness, Z=12.7 mm insertion height.
+ // FINLAB axes: X=LE-to-TE, Y=fin thickness, Z=up; therefore map Z -> -Z.
+ if(!futuresHalfBaseData)throw new Error("Futures-1/2-STL-Geometrie ist nicht verfügbar.");
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(futuresHalfBaseData.positions),3));
+ geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(futuresHalfBaseData.indices),1));
+ const map=new THREE.Matrix4().set(
+  direction,0,0,0,
+  0,1,0,-4.75,
+  0,0,-1,0,
+  0,0,0,1
+ );
+ geometry.applyMatrix4(map);
+ // A negative X direction is a reflection; reverse each triangle to retain outward winding.
+ if(direction<0){
+  const index=geometry.index;
+  for(let i=0;i<index.count;i+=3){const b=index.getX(i+1),c=index.getX(i+2);index.setX(i+1,c);index.setX(i+2,b);}
+  index.needsUpdate=true;
+ }
+ geometry.computeVertexNormals();
+ const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1,side:THREE.DoubleSide}));
+ mesh.name="Futures-1/2in-STL-Base";
+ // STL X=0 is the front datum. Keep that datum at the fin's leading edge.
+ mesh.position.set(frontX,0,0);
+ return mesh;
+}
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE: 20.5 mm along the fin root chord and
  // 13.5 mm down into the plug. Extrude 7.7 mm across fin thickness.
@@ -591,10 +622,15 @@ function updateFinBase(){
  finBaseGroup.position.set(0,(rp.top+rp.bottom)/2+Number(state.baseLateral||0),0);
 
  if(state.box==="futures"){
-  // Centre the complete 113.5 mm male base on the root-chord midpoint.
+  // Preserve the existing legacy Futures base and its centred positioning.
   const baseLength=113.5;
   const rootMidX=(leadingX+trailingX)/2;
   finBaseGroup.add(makeFuturesBase(rootMidX-baseLength/2+xAdjustment));
+ }else if(state.box==="futures-half"){
+  // Exact STL base: its X=0 front datum starts at the semantic leading edge.
+  // No scaling: the supplied 98.300003 mm length, 9.5 mm width and 12.7 mm height remain unchanged.
+  const chordDirection=trailingX>=leadingX?1:-1;
+  finBaseGroup.add(makeFuturesHalfBase(leadingX+xAdjustment,chordDirection));
  }else if(state.box==="fcs1"){
   // Centre the complete two-tab assembly (20.5 mm tabs, 53 mm centre spacing).
   const tabLength=20.5,tabCenterSpacing=53;
@@ -1820,7 +1856,7 @@ function exportSVG(){const p=outline(),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),minX=
 function exportDXF(){const p=outline();const rows=["0","SECTION","2","ENTITIES","0","LWPOLYLINE","8","FIN_OUTLINE","90",String(p.length),"70","1"];p.forEach(([x,y])=>rows.push("10",x.toFixed(3),"20",y.toFixed(3)));rows.push("0","ENDSEC","0","EOF");download("finlab-outline.dxf",new Blob([rows.join("\n")],{type:"application/dxf"}));}
 async function loadProject(file){
  const data=JSON.parse(await file.text());const saved=data.state||data;
- const allowed={finType:["center","side"],setup:["thruster","single","twin","quad","sidebites"],box:["futures","fcs1","usbox","none"],template:["fin37","fin25","fin7","fin15","fin21","fin20","custom"],foilType:["symmetric","flat","concave"]};
+ const allowed={finType:["center","side"],setup:["thruster","single","twin","quad","sidebites"],box:["futures","futures-half","fcs1","usbox","none"],template:["fin37","fin25","fin7","fin15","fin21","fin20","custom"],foilType:["symmetric","flat","concave"]};
  for(const [key,values] of Object.entries(allowed)){if(saved[key]!==undefined){if(!values.includes(saved[key]))throw new Error("Ungültiger Projektwert: "+key);state[key]=saved[key];}}
  for(const [key,,min,max] of definitions.concat(foilDefs)){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Zahlenwert: "+key);state[key]=Math.max(min,Math.min(max,n));}}
  for(const key of ["basePosition","baseLateral"]){if(saved[key]!==undefined){const n=Number(saved[key]);if(!Number.isFinite(n))throw new Error("Ungültiger Basiswert: "+key);state[key]=key==="basePosition"?Math.max(0,Math.min(100,n)):Math.max(-5,Math.min(5,n));}}
