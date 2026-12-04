@@ -526,13 +526,19 @@ function makeFuturesHalfBase(frontX,direction=1){
  return m;
 }
 function makeFcsTab(xOffset,depthCenter){
- // FCS I male tab SIDE PROFILE: 20.5 mm along the fin root chord and
- // 13.5 mm down into the plug. Extrude 7.7 mm across fin thickness.
- // makeFootprintMesh maps profile (x,height) into fin-local (x,0,-height)
- // and the extrusion into fin-local Y, i.e. the intended side-view orientation.
- const profileLength=20.5,insertDepth=13.5,tabThickness=7.7;
- const sideProfile=roundedRectShape(profileLength,insertDepth,1.4);
- return makeFootprintMesh(sideProfile,tabThickness,xOffset,depthCenter-insertDepth/2,0,.12);
+ // FCS I male tab SIDE PROFILE from the user's Shapr3D reference.
+ // Each tab: 20.0 mm root-chord length x 13.5 mm insertion depth.
+ // Extrusion: 6.5 mm, centred on the fin thickness axis (-3.25..+3.25).
+ // The line between the two tabs in the source sketch is a construction/reference
+ // line only and is intentionally not modelled as connecting material.
+ const profileLength=20.0,insertDepth=13.5,tabThickness=6.5;
+ const sideProfile=new THREE.Shape();
+ sideProfile.moveTo(0,0);
+ sideProfile.lineTo(profileLength,0);
+ sideProfile.lineTo(profileLength,insertDepth);
+ sideProfile.lineTo(0,insertDepth);
+ sideProfile.closePath();
+ return makeFootprintMesh(sideProfile,tabThickness,xOffset,depthCenter-insertDepth/2,0,0);
 }
 function makeUsBoxBase(xOffset,targetLength,direction=1){
  // xOffset is the semantic LEADING EDGE. The profile grows from that edge
@@ -634,8 +640,8 @@ function updateFinBase(){
   const frontX=rootMidX-chordDirection*98.3/2+xAdjustment;
   finBaseGroup.add(makeFuturesHalfBase(frontX,chordDirection));
  }else if(state.box==="fcs1"){
-  // Centre the complete two-tab assembly (20.5 mm tabs, 53 mm centre spacing).
-  const tabLength=20.5,tabCenterSpacing=53;
+  // Centre the two independent 20 mm tabs using the 53 mm start-to-start spacing from the reference sketch.
+  const tabLength=20,tabCenterSpacing=53;
   const assemblyLength=tabCenterSpacing+tabLength;
   const rootMidX=(leadingX+trailingX)/2;
   const assemblyStart=rootMidX-assemblyLength/2+xAdjustment;
