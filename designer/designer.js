@@ -507,7 +507,7 @@ function makeFuturesHalfBase(frontX,direction=1){
  sh.lineTo(L,8.5);
  sh.lineTo(95,8.5);
  // Exact 2.2 mm radius semicircular recess, centre (95,6.3), from Z=8.5 to 4.1.
- sh.absarc(95,6.3,2.2,Math.PI/2,-Math.PI/2,true);
+ sh.absarc(95,6.3,2.2,Math.PI/2,3*Math.PI/2,false);
  sh.lineTo(L,4.1);
  sh.lineTo(L,0);
  sh.lineTo(.35,0);
