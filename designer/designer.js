@@ -498,9 +498,9 @@ function makeFuturesBase(xOffset){
 function makeFuturesHalfBase(frontX,direction=1){
  // Exact outer 2D side outline from the user's improved Shapr3D sketch.
  // Sketch coordinates in mm: X 0..113.5, profile height 0..12.5.
- // Extrusion depth: 9.5 mm, centred across fin thickness (-4.75..+4.75).
+ // Extrusion depth: 9.5 mm, centred across fin thickness (-3.5..+3.5).
  // Source X=0 identifies the front. Box is centred on root chord at attachment.
- const L=113.5,depth=9.5;
+ const L=113.5,depth=7;
  const sh=new THREE.Shape();
  sh.moveTo(0,12.5);
  sh.lineTo(L,12.5);
