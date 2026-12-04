@@ -454,38 +454,28 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Solid male Futures side profile. Coordinates are already in the
- // FINLAB profile orientation (the previous 180-degree mapping is applied
- // explicitly to every construction point here).
+ // Exact side outline traced from the user's Shapr3D 3/4-inch finbox sketch.
+ // Shapr3D sketch axes are swapped into FINLAB profile axes:
+ // FINLAB X = sketch Y (box length), FINLAB profile Y = sketch X (height).
+ // Dimensions: 113.5 mm length, 17.7 mm profile height.
+ // The existing 7 mm extrusion in makeFuturesBase is retained.
  const L=113.5,H=17.7;
- const cx=L-3.3,cy=6.4,r=2.2;
- // Build one simple, continuous perimeter. The screw seat is an open
- // semicircular notch through the rear edge, not a separate closed hole.
- const pts=[
-  [L,0], [0,0], [0,5.5],
-  [3.8,10.0],                 // P: 3.8 mm from right, 7.7 mm above bottom
-  [1.0540080055,12.3188376842], // E: perpendicular through P to PD; BE=101°
-  [2.1,H],                    // B: bottom edge shortened by 2.1 mm
-  [L,H], [L,8.6], [cx,8.6]
- ];
- // Inner half-circle of the Ø4.4 mm rear-open screw seat, bulging into
- // the body. Polygonal sampling keeps ShapeUtils triangulation deterministic.
- for(let k=1;k<=24;k++){
-  const t=Math.PI/2+(Math.PI*k/24);
-  pts.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);
- }
- pts.push([L,4.2]);
- // Normalize winding to counter-clockwise before handing the contour to
- // ExtrudeGeometry. The filled region is the entire enclosed base profile.
- let area=0;
- for(let i=0;i<pts.length;i++){
-  const a=pts[i],b=pts[(i+1)%pts.length];
-  area+=a[0]*b[1]-b[0]*a[1];
- }
- if(area<0)pts.reverse();
  const sh=new THREE.Shape();
- sh.moveTo(pts[0][0],pts[0][1]);
- for(let i=1;i<pts.length;i++)sh.lineTo(pts[i][0],pts[i][1]);
+ sh.moveTo(0,2.1);
+ sh.lineTo(0,L);
+ sh.lineTo(9.100477762734375,L);
+ sh.lineTo(9.100477762734375,110.24584678586332);
+ // Shapr3D arc: centre (11.3,110.2), radius 2.2 mm in sketch axes.
+ // After axis swap: centre (110.2,11.3), start angle from exact source endpoint,
+ // ending at (110.2,13.5) and bulging toward the rear edge (positive X).
+ const arcStart=Math.atan2(9.100477762734375-11.3,110.24584678586332-110.2);
+ sh.absarc(110.2,11.3,2.2,arcStart,Math.PI/2,false);
+ sh.lineTo(13.5,L);
+ sh.lineTo(H,L);
+ sh.lineTo(H,0);
+ sh.lineTo(12.2,0);
+ sh.lineTo(7.7,3.8);
+ sh.lineTo(4.491111111111116,0);
  sh.closePath();
  return sh;
 }
