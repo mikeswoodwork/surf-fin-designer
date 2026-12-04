@@ -496,24 +496,31 @@ function makeFuturesBase(xOffset){
  return mesh;
 }
 function makeFuturesHalfBase(frontX,direction=1){
- // Exact Shapr3D 2D sketch profile, reconstructed from the native .shapr curves.
- // Source dimensions in mm: X 0..98.3, profile height 0..12.7.
- // The 9.5 mm extrusion is centred across the fin: -4.75..+4.75 mm.
- // The front end is the source sketch origin (X=0); profile direction follows LE -> TE.
- const L=98.3,H=12.7,depth=9.5;
+ // Exact improved 2D outline read from the user's latest native Shapr3D sketch.
+ // Sketch coordinates in mm: X 0..113.5, profile height 0..12.5.
+ // Extrusion depth remains 9.5 mm and is centred across the fin (-4.75..+4.75).
+ // X=0 is the front datum; it is used for orientation, while the whole box is
+ // positioned by its midpoint on the fin root chord (see makeFin attachment).
+ const L=113.5,depth=9.5;
  const sh=new THREE.Shape();
- sh.moveTo(0,H);
- sh.lineTo(L,H);
- sh.lineTo(L,8.5);
- sh.lineTo(95,8.5);
- // Exact 2.2 mm radius semicircular recess, centre (95,6.3), from Z=8.5 to 4.1.
- sh.absarc(95,6.3,2.2,Math.PI/2,3*Math.PI/2,false);
- sh.lineTo(L,4.1);
+ sh.moveTo(0,12.5);
+ sh.lineTo(L,12.5);
+ sh.lineTo(110.2,12.5);
+ sh.lineTo(110.2,8.45);
+ sh.lineTo(L,8.45);
+ sh.lineTo(L,4.05);
+ sh.lineTo(110.2,4.05);
+ // Exact semicircle from (110.2,4.05) via x=108.0 to (110.2,8.45),
+ // centre (110.2,6.25), radius 2.2 mm.
+ sh.absarc(110.2,6.25,2.2,-Math.PI/2,-3*Math.PI/2,true);
+ sh.lineTo(110.2,8.45);
+ sh.lineTo(L,8.45);
  sh.lineTo(L,0);
- sh.lineTo(.35,0);
- sh.lineTo(0,3.277396919974616);
- sh.lineTo(2,6.3);
- sh.lineTo(0,8.2);
+ sh.lineTo(0.7,0);
+ sh.lineTo(0,2.19);
+ sh.lineTo(0.0022,6.25);
+ sh.lineTo(0,8.0);
+ sh.lineTo(0,12.5);
  sh.closePath();
  const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false,steps:1,curveSegments:48});
  const map=new THREE.Matrix4().set(
@@ -530,7 +537,7 @@ function makeFuturesHalfBase(frontX,direction=1){
  }
  g.computeVertexNormals();
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1,side:THREE.DoubleSide}));
- m.name="Futures-1/2in-Shapr3D-Profile";
+ m.name="Futures-1/2in-Shapr3D-Improved-Profile";
  m.position.set(frontX,0,0);
  return m;
 }
