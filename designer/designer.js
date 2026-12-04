@@ -496,31 +496,25 @@ function makeFuturesBase(xOffset){
  return mesh;
 }
 function makeFuturesHalfBase(frontX,direction=1){
- // Exact improved 2D outline read from the user's latest native Shapr3D sketch.
+ // Exact outer 2D side outline from the user's improved Shapr3D sketch.
  // Sketch coordinates in mm: X 0..113.5, profile height 0..12.5.
- // Extrusion depth remains 9.5 mm and is centred across the fin (-4.75..+4.75).
- // X=0 is the front datum; it is used for orientation, while the whole box is
- // positioned by its midpoint on the fin root chord (see makeFin attachment).
+ // Extrusion depth: 9.5 mm, centred across fin thickness (-4.75..+4.75).
+ // Source X=0 identifies the front. Box is centred on root chord at attachment.
  const L=113.5,depth=9.5;
  const sh=new THREE.Shape();
  sh.moveTo(0,12.5);
  sh.lineTo(L,12.5);
- sh.lineTo(110.2,12.5);
- sh.lineTo(110.2,8.45);
  sh.lineTo(L,8.45);
  sh.lineTo(L,4.05);
  sh.lineTo(110.2,4.05);
- // Exact semicircle from (110.2,4.05) via x=108.0 to (110.2,8.45),
- // centre (110.2,6.25), radius 2.2 mm.
+ // Semicircular rear recess: centre (110.2,6.25), radius 2.2 mm.
  sh.absarc(110.2,6.25,2.2,-Math.PI/2,-3*Math.PI/2,true);
- sh.lineTo(110.2,8.45);
  sh.lineTo(L,8.45);
  sh.lineTo(L,0);
  sh.lineTo(0.7,0);
  sh.lineTo(0,2.19);
  sh.lineTo(0.0022,6.25);
  sh.lineTo(0,8.0);
- sh.lineTo(0,12.5);
  sh.closePath();
  const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false,steps:1,curveSegments:48});
  const map=new THREE.Matrix4().set(
