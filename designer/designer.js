@@ -4,9 +4,6 @@ import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 import { Brush, Evaluator, ADDITION, SUBTRACTION } from "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.18/+esm";
 import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js";
-import { createFuturesHalfBaseData } from "./futures-half-inch-data.js";
-let futuresHalfBaseData=null;
-try{futuresHalfBaseData=await createFuturesHalfBaseData();}catch(error){console.error("FINLAB: Futures-1/2-STL konnte nicht geladen werden.",error);}
 const $=id=>document.getElementById(id);
 const fmtNum=value=>{const n=Number(value);return Number.isFinite(n)?String(Number(n.toFixed(2))):"—";};
 const FINLAB_PREFS_KEY="finlab-user-settings-v1";
@@ -499,33 +496,43 @@ function makeFuturesBase(xOffset){
  return mesh;
 }
 function makeFuturesHalfBase(frontX,direction=1){
- // Exact supplied Shapr3D STL geometry. No scaling, reshaping or remeshing.
- // STL axes: X=front-to-rear length, Y=9.5 mm thickness, Z=12.7 mm insertion height.
- // FINLAB axes: X=LE-to-TE, Y=fin thickness, Z=up; therefore map Z -> -Z.
- if(!futuresHalfBaseData)throw new Error("Futures-1/2-STL-Geometrie ist nicht verfügbar.");
- const geometry=new THREE.BufferGeometry();
- geometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(futuresHalfBaseData.positions),3));
- geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(futuresHalfBaseData.indices),1));
+ // Exact Shapr3D 2D sketch profile, reconstructed from the native .shapr curves.
+ // Source dimensions in mm: X 0..98.3, profile height 0..12.7.
+ // The 9.5 mm extrusion is centred across the fin: -4.75..+4.75 mm.
+ // The front end is the source sketch origin (X=0); profile direction follows LE -> TE.
+ const L=98.3,H=12.7,depth=9.5;
+ const sh=new THREE.Shape();
+ sh.moveTo(0,H);
+ sh.lineTo(L,H);
+ sh.lineTo(L,8.5);
+ sh.lineTo(95,8.5);
+ // Exact 2.2 mm radius semicircular recess, centre (95,6.3), from Z=8.5 to 4.1.
+ sh.absarc(95,6.3,2.2,Math.PI/2,-Math.PI/2,true);
+ sh.lineTo(L,4.1);
+ sh.lineTo(L,0);
+ sh.lineTo(.35,0);
+ sh.lineTo(0,3.277396919974616);
+ sh.lineTo(2,6.3);
+ sh.lineTo(0,8.2);
+ sh.closePath();
+ const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false,steps:1,curveSegments:48});
  const map=new THREE.Matrix4().set(
   direction,0,0,0,
-  0,1,0,-4.75,
-  0,0,-1,0,
+  0,0,1,-depth/2,
+  0,-1,0,0,
   0,0,0,1
  );
- geometry.applyMatrix4(map);
- // The Z-to-down mapping is a reflection. Combined determinant is -direction;
- // reverse winding only when direction is positive so outward normals stay consistent.
- if(direction>0){
-  const index=geometry.index;
+ g.applyMatrix4(map);
+ if(direction<0){
+  const index=g.index;
   for(let i=0;i<index.count;i+=3){const b=index.getX(i+1),c=index.getX(i+2);index.setX(i+1,c);index.setX(i+2,b);}
   index.needsUpdate=true;
  }
- geometry.computeVertexNormals();
- const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1,side:THREE.DoubleSide}));
- mesh.name="Futures-1/2in-STL-Base";
- // STL X=0 is the front datum. Keep that datum at the fin's leading edge.
- mesh.position.set(frontX,0,0);
- return mesh;
+ g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1,side:THREE.DoubleSide}));
+ m.name="Futures-1/2in-Shapr3D-Profile";
+ m.position.set(frontX,0,0);
+ return m;
 }
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE: 20.5 mm along the fin root chord and
@@ -628,10 +635,13 @@ function updateFinBase(){
   const rootMidX=(leadingX+trailingX)/2;
   finBaseGroup.add(makeFuturesBase(rootMidX-baseLength/2+xAdjustment));
  }else if(state.box==="futures-half"){
-  // Exact STL base: its X=0 front datum starts at the semantic leading edge.
-  // No scaling: the supplied 98.300003 mm length, 9.5 mm width and 12.7 mm height remain unchanged.
+  // Exact native Shapr3D side profile; centre the complete 98.3 mm base on the root chord,
+  // matching the positioning convention of the existing Futures base.
+  // The source origin identifies the front end; it is not an instruction to place that end at the LE.
   const chordDirection=trailingX>=leadingX?1:-1;
-  finBaseGroup.add(makeFuturesHalfBase(leadingX+xAdjustment,chordDirection));
+  const rootMidX=(leadingX+trailingX)/2;
+  const frontX=rootMidX-chordDirection*98.3/2+xAdjustment;
+  finBaseGroup.add(makeFuturesHalfBase(frontX,chordDirection));
  }else if(state.box==="fcs1"){
   // Centre the complete two-tab assembly (20.5 mm tabs, 53 mm centre spacing).
   const tabLength=20.5,tabCenterSpacing=53;
