@@ -513,8 +513,9 @@ function makeFuturesHalfBase(frontX,direction=1){
   0,0,0,1
  );
  geometry.applyMatrix4(map);
- // A negative X direction is a reflection; reverse each triangle to retain outward winding.
- if(direction<0){
+ // The Z-to-down mapping is a reflection. Combined determinant is -direction;
+ // reverse winding only when direction is positive so outward normals stay consistent.
+ if(direction>0){
   const index=geometry.index;
   for(let i=0;i<index.count;i+=3){const b=index.getX(i+1),c=index.getX(i+2);index.setX(i+1,c);index.setX(i+2,b);}
   index.needsUpdate=true;
