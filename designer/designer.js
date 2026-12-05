@@ -454,28 +454,25 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Exact side outline traced from the user's Shapr3D 3/4-inch finbox sketch.
- // Shapr3D sketch axes are swapped into FINLAB profile axes:
- // FINLAB X = sketch Y (box length), FINLAB profile Y = sketch X (height).
- // Dimensions: 113.5 mm length, 17.7 mm profile height.
- // The existing 7 mm extrusion in makeFuturesBase is retained.
+ // Futures 3/4-inch side profile reconstructed in FINLAB axes:
+ // X = box length (113.5 mm), profile Y = height (17.7 mm).
+ // The source sketch axes are swapped; keeping them unswapped produced the
+ // detached L/diagonal appearance seen in the 3D preview.
  const L=113.5,H=17.7;
  const sh=new THREE.Shape();
- sh.moveTo(0,2.1);
- sh.lineTo(0,L);
- sh.lineTo(9.100477762734375,L);
- sh.lineTo(9.100477762734375,110.24584678586332);
- // Shapr3D arc: centre (11.3,110.2), radius 2.2 mm in sketch axes.
- // After axis swap: centre (110.2,11.3), start angle from exact source endpoint,
- // ending at (110.2,13.5) and bulging toward the rear edge (positive X).
+ sh.moveTo(2.1,0);
+ sh.lineTo(L,0);
+ sh.lineTo(L,9.100477762734375);
+ sh.lineTo(110.24584678586332,9.100477762734375);
+ // Rear retaining recess: centre (110.2,11.3), radius 2.2 mm.
  const arcStart=Math.atan2(9.100477762734375-11.3,110.24584678586332-110.2);
  sh.absarc(110.2,11.3,2.2,arcStart,Math.PI/2,false);
- sh.lineTo(13.5,L);
- sh.lineTo(H,L);
- sh.lineTo(H,0);
- sh.lineTo(12.2,0);
- sh.lineTo(7.7,3.8);
- sh.lineTo(4.491111111111116,0);
+ sh.lineTo(L,13.5);
+ sh.lineTo(L,H);
+ sh.lineTo(0,H);
+ sh.lineTo(0,12.2);
+ sh.lineTo(3.8,7.7);
+ sh.lineTo(0,4.491111111111116);
  sh.closePath();
  return sh;
 }
