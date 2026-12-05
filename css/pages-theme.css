@@ -83,9 +83,6 @@ body.landing-page footer{margin-top:clamp(30px,4vw,55px);padding:0;color:#69635a
  body.landing-page .card-copy{min-height:205px}
 }
 @media(max-width:720px){
- body.landing-page .topbar{height:58px}
- body.landing-page .brand{font-size:21px}
- body.landing-page .version{font-size:11px}
  body.landing-page .layout{padding:32px 16px 22px}
  body.landing-page .intro{margin-bottom:26px}
  body.landing-page h1{font-size:clamp(47px,12vw,68px)}
