@@ -558,3 +558,5 @@ body.settings-open{overflow:hidden!important}
 .controls .tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .controls .tabs .tab-icon-export{fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 .controls.export-mode .tabs{display:grid!important}
+
+.controls .tabs .tab[data-tab="export"]{display:flex!important}
