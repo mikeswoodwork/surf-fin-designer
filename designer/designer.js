@@ -19,6 +19,7 @@ const keelBevelDefaults={cut:52.1659,height:12};
 let importedOutline=null,importedAspect=1,outlinePoints=null,selectedPoint=null,dragPoint=null,sourceTipWidth=0;
 let referenceImage=null,referenceCalibration=null,referenceOrientation=[1,0,0,1,0,0],referenceVisible=true,referenceOpacity=.45,referencePickMode=false,referencePickPoints=[];
 let quadFin="front",quadRatio=.75,quadMode="proportional",quadBoxBase=null,quadRatioFrame=0;
+let quadBoxes={front:"futures",rear:"futures-half"};
 const params=new URLSearchParams(location.search);const initialFin=params.get("fin")==="center"?"center":"side";const allowedSetups=["thruster","single","twin","quad","sidebites"];const initialSetup=allowedSetups.includes(params.get("setup"))?params.get("setup"):"thruster";const systemParam=params.get("system");const initialBox=systemParam==="futures-half"?"futures-half":systemParam==="us-box"||systemParam==="usbox"?"usbox":systemParam==="fcs1"?"fcs1":"futures";const templateAliases={keel:"fin25",hpsb:"fin37",upright:"fin37"};const requestedTemplate=params.get("template");const initialTemplate=templateAliases[requestedTemplate]||(["fin37","fin25","fin7","fin15","fin21","fin20","custom"].includes(requestedTemplate)?requestedTemplate:(initialSetup==="single"?"fin7":initialSetup==="twin"?"fin25":"fin37"));
 let state={finType:initialFin,template:initialTemplate,foilType:initialFin==="center"?"symmetric":"flat",setup:initialSetup,box:initialBox,...presets[initialFin],keelBevelCut:keelBevelDefaults.cut,keelBevelHeight:keelBevelDefaults.height};
 const DESIGN_STORAGE_KEY="finlab-design-v2";
@@ -67,7 +68,7 @@ function moveFinlabHistory(direction){
  const from=direction==="undo"?entry.undo:entry.redo,to=direction==="undo"?entry.redo:entry.undo;
  if(!from.length)return false;
  if(current)to.push(cloneData(current));
- const target=from.pop();all[storageKey]=cloneData(target);if(target.state?.setup==="quad"){all._quad={ratio:Number.isFinite(target.quadRatio)?target.quadRatio:quadRatio,mode:target.quadMode||quadMode};}
+ const target=from.pop();all[storageKey]=cloneData(target);if(target.state?.setup==="quad"){all._quad={ratio:Number.isFinite(target.quadRatio)?target.quadRatio:quadRatio,mode:target.quadMode||quadMode,boxes:cloneData(target.quadBoxes)||cloneData(quadBoxes)};}
  try{localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));localStorage.setItem(FINLAB_HISTORY_KEY,JSON.stringify(h));}
  catch(err){console.warn("FINLAB Verlauf konnte nicht wiederhergestellt werden",err);return false;}
  // Restore snapshots directly: restoreDesign() may run template migrations
@@ -85,6 +86,7 @@ function moveFinlabHistory(direction){
  referenceOpacity=Number.isFinite(target.referenceOpacity)?target.referenceOpacity:.45;
  if(target.state.setup==="quad"){
   quadFin=target.quadFin||"front";
+  if(target.quadBoxes)quadBoxes=cloneData(target.quadBoxes);
   if(Number.isFinite(target.quadRatio))quadRatio=target.quadRatio;
   if(target.quadMode)quadMode=target.quadMode;
   quadBoxBase=Number.isFinite(target.quadBoxBase)?target.quadBoxBase:null;
@@ -113,7 +115,7 @@ function saveDesign(){
  try{
   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
   if(true){
-   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?22:state.template==="fin37"?13:7,state:cloneData(state),referenceImage,referenceCalibration,referenceOrientation,referenceVisible,referenceOpacity,outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect,quadFin:state.setup==="quad"?quadFin:null,quadRatio:state.setup==="quad"?quadRatio:null,quadMode:state.setup==="quad"?quadMode:null,quadBoxBase:state.setup==="quad"?quadBoxBase:null};
+   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?22:state.template==="fin37"?13:7,state:cloneData(state),referenceImage,referenceCalibration,referenceOrientation,referenceVisible,referenceOpacity,outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect,quadFin:state.setup==="quad"?quadFin:null,quadRatio:state.setup==="quad"?quadRatio:null,quadMode:state.setup==="quad"?quadMode:null,quadBoxBase:state.setup==="quad"?quadBoxBase:null,quadBoxes:state.setup==="quad"?cloneData(quadBoxes):null};
    const activeKey=designKey(),previousSnapshot=all[activeKey];
    queueFinlabHistory(historyKey(),previousSnapshot,snapshot);
    all[activeKey]=snapshot;
@@ -135,7 +137,7 @@ function saveDesign(){
     };
    }
   }
-  if(state.setup==="quad")all._quad={ratio:quadRatio,mode:quadMode};
+  if(state.setup==="quad")all._quad={ratio:quadRatio,mode:quadMode,boxes:cloneData(quadBoxes)};
   if(state.setup==="sidebites")all._sidebitesTemplate=state.template;
   all._activeSetup=state.setup;
   localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));
@@ -143,7 +145,7 @@ function saveDesign(){
 }
 window.finlabSaveDesign=()=>saveDesign();
 function finishFinlabHistoryAction(){saveDesign();if(state.setup==="sidebites")commitPendingHistory(historyKey());}
-function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(setup==="quad"&&all._quad){quadRatio=Math.max(.4,Math.min(1,Number(all._quad.ratio)||.75));quadMode=all._quad.mode==="individual"?"individual":"proportional";}const key=designKey(setup,finType);let saved=all[key];if(!saved&&setup==="single"){const legacy=all[setup+":"+finType];if(legacy?.state?.template===state.template){saved=cloneData(legacy);all[key]=saved;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}}if(!saved)return false;state={...state,...saved.state,setup,finType};const migratedBasePosition=Number(state.basePosition)===25;if(migratedBasePosition)state.basePosition=35;
+function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(setup==="quad"&&all._quad){quadRatio=Math.max(.4,Math.min(1,Number(all._quad.ratio)||.75));quadMode=all._quad.mode==="individual"?"individual":"proportional";if(all._quad.boxes)quadBoxes={front:all._quad.boxes.front||"futures",rear:all._quad.boxes.rear||"futures-half"};}const key=designKey(setup,finType);let saved=all[key];if(!saved&&setup==="single"){const legacy=all[setup+":"+finType];if(legacy?.state?.template===state.template){saved=cloneData(legacy);all[key]=saved;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}}if(!saved)return false;state={...state,...saved.state,setup,finType};const migratedBasePosition=Number(state.basePosition)===25;if(migratedBasePosition)state.basePosition=35;
  const migratedKeelBevelDefault=state.template==="fin25"&&Number(state.keelBevelCut)===0&&Number(state.keelBevelHeight)===12;if(migratedKeelBevelDefault)state.keelBevelCut=keelBevelDefaults.cut;
  const isBuiltIn=["fin37","fin25","fin7","fin15","fin21","fin20"].includes(state.template);
  if(state.template==="fin25"&&setup==="twin"&&(saved.geometrySchemaVersion||0)<12){
@@ -197,7 +199,7 @@ const definitions=[["height","Height",1,600,1],["base","Root chord",55,240,1],["
 const foilDefs=[["concavity","Innenkonkavität",0,3,.1]];
 function buildControls(){ $("shape-controls").innerHTML=definitions.slice(0,4).map(field).join("");$("foil-controls").innerHTML=definitions.slice(4).map(field).join("")+foilDefs.map(field).join("");bindRanges();bindQuadControls();}
 function bindQuadControls(){if(!$("quad-fin-controls"))return;$("quad-fin-role").addEventListener("change",e=>switchQuadFin(e.target.value));const applyRatio=(v,final=false)=>{quadRatio=Math.max(.4,Math.min(1,(Number(v)||75)/100));$("quad-ratio").value=fmtNum(quadRatio*100);$("quad-ratio-value").value=fmtNum(quadRatio*100);$("quad-ratio-out").textContent=fmtNum(quadRatio*100)+" %";if(state.setup==="quad"&&quadFin==="rear"&&quadMode==="proportional"){if(quadRatioFrame)cancelAnimationFrame(quadRatioFrame);quadRatioFrame=requestAnimationFrame(()=>{quadRatioFrame=0;deriveQuadRear();update({interactive:!final});if(final)saveDesign();});}else if(final)saveDesign();syncQuadControls();};$("quad-ratio").addEventListener("input",e=>applyRatio(e.target.value,false));$("quad-ratio").addEventListener("change",e=>applyRatio(e.target.value,true));$("quad-ratio-value").addEventListener("change",e=>applyRatio(e.target.value,true));$("quad-reset-rear").addEventListener("click",()=>{quadMode="proportional";if(quadFin!=="rear")switchQuadFin("rear");else{deriveQuadRear();restoreControlsFromState();update();}saveDesign();syncQuadControls();});}
-function switchQuadFin(role){if(state.setup!=="quad"||!["front","rear"].includes(role)||role===quadFin)return;saveDesign();quadFin=role;if(role==="rear"){if(quadMode==="proportional"){if(!deriveQuadRear()){quadFin="front";return;}}else if(!restoreDesign("quad","side"))deriveQuadRear();}else if(!restoreDesign("quad","side")){quadFin="front";deriveQuadRear();}if(quadFin==="front")quadBoxBase=Number(state.base)||null;restoreControlsFromState();syncQuadControls();$("model-label").textContent="Quad · "+(quadFin==="front"?"Frontfin":"Rearfin");update();}
+function switchQuadFin(role){if(state.setup!=="quad"||!["front","rear"].includes(role)||role===quadFin)return;saveDesign();quadFin=role;if(role==="rear"){if(quadMode==="proportional"){if(!deriveQuadRear()){quadFin="front";return;}}else if(!restoreDesign("quad","side"))deriveQuadRear();}else if(!restoreDesign("quad","side")){quadFin="front";deriveQuadRear();}if(quadFin==="front")quadBoxBase=Number(state.base)||null;state.box=quadBoxes[quadFin]||"futures";restoreControlsFromState();syncQuadControls();$("model-label").textContent="Quad · "+(quadFin==="front"?"Frontfin":"Rearfin");update();}
 function field([id,label,min,max,step]){return `<div class="range-field"><div><label for="${id}">${label}</label><output id="${id}-out"></output></div><div class="range-input-row"><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${fmtNum(state[id]??0)}"><input class="value-input" type="number" id="${id}-value" min="${fmtLength(min)}" max="${fmtLength(max)}" step="any" value="${fmtLength(state[id]??0)}" aria-label="${label} als Zahlenwert in ${unitLabel()}"></div></div>`;}
 let controlFrame=0;
 function applyControlValue(id,value){
@@ -252,12 +254,14 @@ $("setup").addEventListener("change",e=>{
   requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
   return;
  }
- if(e.target.value==="quad"){quadFin="front";quadRatio=.75;quadMode="proportional";quadBoxBase=null;}
+ if(e.target.value==="quad"){quadFin="front";quadRatio=.75;quadMode="proportional";quadBoxBase=null;quadBoxes={front:"futures",rear:"futures-half"};}
  startFreshSetup(e.target.value);enforceSetupRules();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
 });
 function syncBoxChooser(){
- const system=$("box-system"),depthGroup=$("future-depth-group");
+ const system=$("box-system"),depthGroup=$("future-depth-group"),quadGroup=$("quad-box-controls");
  if(!system||!depthGroup)return;
+ const isQuad=state.setup==="quad";if(quadGroup)quadGroup.hidden=!isQuad;system.closest("label.field").hidden=isQuad;
+ if(isQuad){$("quad-box-front").value=quadBoxes.front;$("quad-box-rear").value=quadBoxes.rear;depthGroup.hidden=true;return;}
  system.value=state.box==="fcs1"?"fcs":state.box==="usbox"?"usbox":"futures";
  depthGroup.hidden=system.value!=="futures";
  const depth=state.box==="futures-half"?"half":"threequarter";
@@ -269,13 +273,15 @@ function applyBoxChoice(){
  else if(system==="usbox")state.box="usbox";
  else state.box=document.querySelector('input[name="future-depth"]:checked')?.value==="half"?"futures-half":"futures";
  $("box").value=state.box;
- syncBoxChooser();
- updateFinBase();
- saveDesign();
+ if(state.setup==="quad")quadBoxes[quadFin]=state.box;
+ syncBoxChooser();updateFinBase();saveDesign();
 }
 $("box-system").addEventListener("change",applyBoxChoice);
+$("quad-box-front").addEventListener("change",()=>applyQuadBoxChoice("front"));
+$("quad-box-rear").addEventListener("change",()=>applyQuadBoxChoice("rear"));
 document.querySelectorAll('input[name="future-depth"]').forEach(input=>input.addEventListener("change",applyBoxChoice));
 $("box").addEventListener("change",e=>{state.box=e.target.value;syncBoxChooser();updateFinBase();saveDesign();});
+function applyQuadBoxChoice(role){const value=$(role==="front"?"quad-box-front":"quad-box-rear").value;quadBoxes[role]=value;if(state.setup==="quad"&&quadFin===role){state.box=value;$("box").value=value;updateFinBase();update();}saveDesign();}
 function applyBasePosition(v){state.basePosition=Math.max(0,Math.min(100,Number(v)));$("base-position").value=fmtNum(state.basePosition);$("base-position-value").value=fmtNum(state.basePosition);$("base-position-out").textContent=fmtNum(state.basePosition)+"%";updateFinBase();}
 $("base-position").addEventListener("input",e=>applyBasePosition(e.target.value));$("base-position").addEventListener("change",()=>{update();finishFinlabHistoryAction();});$("base-position-value").addEventListener("input",e=>{if(e.target.value!=="")applyBasePosition(e.target.value);});$("base-position-value").addEventListener("change",()=>{update();finishFinlabHistoryAction();});
 function applyBaseLateral(v){state.baseLateral=Math.max(-5,Math.min(5,Number(v)));$("base-lateral").value=fmtNum(state.baseLateral);$("base-lateral-value").value=fmtNum(state.baseLateral);$("base-lateral-out").textContent=(state.baseLateral>0?"+":"")+fmtLength(state.baseLateral)+" "+unitLabel();updateFinBase();}
@@ -1809,10 +1815,10 @@ function renderExportFinList(){
  host.innerHTML=defs.map(d=>`<label class="export-fin-option"><input type="checkbox" name="export-fin" value="${d.id}" checked><span>${d.label}</span></label>`).join("");
 }
 function captureExportRuntime(){
- return {state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect,quadFin,quadRatio,quadMode,quadBoxBase,storage:localStorage.getItem(DESIGN_STORAGE_KEY)};
+ return {state:cloneData(state),outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect,quadFin,quadRatio,quadMode,quadBoxBase,quadBoxes:cloneData(quadBoxes),storage:localStorage.getItem(DESIGN_STORAGE_KEY)};
 }
 function restoreExportRuntime(snap){
- state=cloneData(snap.state);outlinePoints=cloneData(snap.outlinePoints);foilSpline=cloneData(snap.foilSpline);frontSpline=cloneData(snap.frontSpline);importedOutline=cloneData(snap.importedOutline);importedAspect=snap.importedAspect;quadFin=snap.quadFin;quadRatio=snap.quadRatio;quadMode=snap.quadMode;quadBoxBase=snap.quadBoxBase;
+ state=cloneData(snap.state);outlinePoints=cloneData(snap.outlinePoints);foilSpline=cloneData(snap.foilSpline);frontSpline=cloneData(snap.frontSpline);importedOutline=cloneData(snap.importedOutline);importedAspect=snap.importedAspect;quadFin=snap.quadFin;quadRatio=snap.quadRatio;quadMode=snap.quadMode;quadBoxBase=snap.quadBoxBase;quadBoxes=cloneData(snap.quadBoxes)||{front:"futures",rear:"futures-half"};
  if(snap.storage===null)localStorage.removeItem(DESIGN_STORAGE_KEY);else localStorage.setItem(DESIGN_STORAGE_KEY,snap.storage);
  restoreControlsFromState();update();
 }
@@ -1824,6 +1830,7 @@ function loadExportVariant(def){
   if(!ok&&def.quadFin==="rear"&&quadMode==="proportional")ok=deriveQuadRear();
   if(!ok&&def.quadFin==="front")startFreshSetup("quad");
   if(!ok&&def.quadFin==="rear")throw new Error("Quad-Reargeometrie fehlt. Bitte zuerst die Frontfinne im Quad-Setup speichern.");
+  state.box=quadBoxes[def.quadFin]||"futures";
  }else if(def.setup==="thruster"){
   // Both Thruster fins share the Sidefin's outline and dimensions.
   // The Centerfin is derived from that same geometry; only its foil becomes symmetric.
