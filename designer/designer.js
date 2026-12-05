@@ -453,73 +453,10 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1,side:materialSide}));
  m.position.set(xOffset,0,zOffset);return m;
 }
-function makeFuturesFootprint(){
- // 1:1 perimeter from "Finbox Future 3:4“.shapr".
- // Original sketch coordinates are in metres. Mapping to FINLAB profile:
- // FINLAB X = sketch Y * 1000; FINLAB profile height = sketch X * 1000.
- // Exact source values are retained below; construction/overlapping reference
- // segment from (2.1,0) to (3.8,0) is represented once as part of the perimeter.
- const sh=new THREE.Shape();
- sh.moveTo(0,17.7);
- sh.lineTo(113.5,17.7);
- sh.lineTo(113.5,13.5);
- sh.lineTo(110.2,13.5);
- const a0=Math.PI/2;
- const a1=Math.atan2(9.100477762734375-11.3,110.24584678586331-110.2);
- sh.absarc(110.2,11.3,2.2,a0,a1,true);
- sh.lineTo(113.5,9.100477762734375);
- sh.lineTo(113.5,0);
- sh.lineTo(2.1,0);
- sh.lineTo(4.491111111111116,0);
- sh.lineTo(3.8,7.7);
- sh.lineTo(0,12.2);
- sh.closePath();
- return sh;
-}
-function makeFuturesBase(xOffset){
- // Use exactly the same axis mapping and centred 7 mm extrusion as US Box/FCS.
- const mesh=makeFootprintMesh(makeFuturesFootprint(),7,xOffset,0,0,0,THREE.DoubleSide);
- mesh.name="Futures-Base";
- return mesh;
-}
-function makeFuturesHalfBase(frontX,direction=1){
- // 1:1 perimeter from "Finbox Future 1:2“.shapr".
- // Source sketch dimensions and coordinates are in metres; converted to mm
- // without rounding. Rear retaining arc is the right-hand R2.2 mm semicircle.
- // Extrusion: 7 mm, centred across fin thickness (-3.5..+3.5).
- const L=113.49999999999916,depth=7;
- const sh=new THREE.Shape();
- sh.moveTo(0,12.500000000007715);
- sh.lineTo(L,12.500000000007715);
- sh.lineTo(L,8.450000000005665);
- sh.lineTo(110.19999999999916,8.450000000005667);
- sh.absarc(110.19999999999917,6.250000000005673,2.2,Math.PI/2,-Math.PI/2,true);
- sh.lineTo(L,4.050000000005679);
- sh.lineTo(L,0);
- sh.lineTo(0.7,0);
- sh.lineTo(0,2.19);
- sh.lineTo(2.199999999999997,6.250000000005672);
- sh.lineTo(0,8.000000000011344);
- sh.closePath();
- const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false,steps:1,curveSegments:48});
- const map=new THREE.Matrix4().set(
-  direction,0,0,0,
-  0,0,1,-depth/2,
-  0,-1,0,0,
-  0,0,0,1
- );
- g.applyMatrix4(map);
- if(direction<0){
-  const index=g.index;
-  for(let i=0;i<index.count;i+=3){const b=index.getX(i+1),c=index.getX(i+2);index.setX(i+1,c);index.setX(i+2,b);}
-  index.needsUpdate=true;
- }
- g.computeVertexNormals();
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1,side:THREE.DoubleSide}));
- m.name="Futures-1/2in-Shapr3D-Exact-Outline";
- m.position.set(frontX,0,0);
- return m;
-}
+// Futures 3/4-inch and 1/2-inch geometry intentionally disabled.
+// Their selection entries remain available; the boxes will be rebuilt from
+// the user's original Shapr3D files before geometry is reintroduced.
+
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE from the user's Shapr3D reference.
  // Each tab: 20.0 mm root-chord length x 13.5 mm insertion depth.
@@ -621,19 +558,9 @@ function updateFinBase(){
  const rp=profile(.5,frontThicknessAt(0));
  finBaseGroup.position.set(0,(rp.top+rp.bottom)/2+Number(state.baseLateral||0),0);
 
- if(state.box==="futures"){
-  // Preserve the existing legacy Futures base and its centred positioning.
-  const baseLength=113.5;
-  const rootMidX=(leadingX+trailingX)/2;
-  finBaseGroup.add(makeFuturesBase(rootMidX-baseLength/2+xAdjustment));
- }else if(state.box==="futures-half"){
-  // Exact native Shapr3D side profile; centre the complete 98.3 mm base on the root chord,
-  // matching the positioning convention of the existing Futures base.
-  // The source origin identifies the front end; it is not an instruction to place that end at the LE.
-  const chordDirection=trailingX>=leadingX?1:-1;
-  const rootMidX=(leadingX+trailingX)/2;
-  const frontX=rootMidX-chordDirection*98.3/2+xAdjustment;
-  finBaseGroup.add(makeFuturesHalfBase(frontX,chordDirection));
+ if(state.box==="futures"||state.box==="futures-half"){
+  // Selection placeholder only: no Futures base is generated until its
+  // Shapr3D outline is re-imported and verified.
  }else if(state.box==="fcs1"){
   // Centre the two independent 20 mm tabs using the 53 mm start-to-start spacing from the reference sketch.
   const tabLength=20,tabCenterSpacing=53;
