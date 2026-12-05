@@ -458,39 +458,53 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
 // the user's original Shapr3D files before geometry is reintroduced.
 
 function makeFutures34OutlinePreview(){
- // Exact 2D perimeter reconstructed from "Finbox Future 3:4“(1).shapr".
- // Source sketch coordinates are metres: sketch Y -> FINLAB X (length),
- // sketch X -> FINLAB profile height. No extrusion or solid body is created.
- const pts=[];
- const add=(x,h)=>pts.push(new THREE.Vector3(x,0,-h));
- // Front end: the three measured facets and the small 2.1 mm toe.
- add(0,17.7);
- add(0,12.2);
- add(3.8,7.7);
- add(0,4.491111111111116);
- add(2.1,0);
- add(113.5,0);
- // Long outer edge and rear retention notch.
- add(113.5,17.7);
- add(113.5,13.5);
- add(110.2,13.5);
- // R2.2 arc, exact centre (110.2,11.3), exact sketch endpoints.
- const cx=110.2,cy=11.3,r=2.2;
- const start=Math.PI/2,end=Math.atan2(9.100477762734375-cy,110.24584678586331-cx);
- const steps=24;
- for(let i=1;i<=steps;i++){
-  const a=start+(end-start)*i/steps;
-  add(cx+r*Math.cos(a),cy+r*Math.sin(a));
- }
- add(113.5,9.100477762734375);
- // Close at the top-front datum. This is a line preview only.
- const geometry=new THREE.BufferGeometry().setFromPoints(pts);
+ // Direct 1:1 import of the sketch entities in "Finbox Future 3:4“(1).shapr".
+ // Shapr3D sketch plane: normal +Y, U direction +Z; sketch coordinates are metres.
+ // Mapping into FINLAB side-view coordinates: sketch Y -> X (length),
+ // sketch X -> -Z (profile depth). No inferred dimensions, scaling or offsets.
+ const group=new THREE.Group();
+ group.name="Futures-3/4in-Shapr3D-source-sketch";
  const material=new THREE.LineBasicMaterial({color:0xe17b32,depthTest:false});
- const line=new THREE.LineLoop(geometry,material);
- line.name="Futures-3/4in-Shapr3D-2D-outline-preview";
- line.renderOrder=20;
- return line;
+ const point=(sketchX,sketchY)=>new THREE.Vector3(sketchY*1000,0,-sketchX*1000);
+ const addSegment=(a,b)=>{
+  const geometry=new THREE.BufferGeometry().setFromPoints([point(a[0],a[1]),point(b[0],b[1])]);
+  const line=new THREE.Line(geometry,material);
+  line.renderOrder=20; group.add(line);
+ };
+ // Exact non-construction straight sketch curves from the source database.
+ const segments=[
+  [[0.0177,0],[0.0177,0.1135]],
+  [[0.0177,0.1135],[0.0177,0.1102]],
+  [[0.009100477762734375,0.11024584678586331],[0.009100477762734375,0.1135]],
+  [[0.013499999999999996,0.1102],[0.013499999999999996,0.1135]],
+  [[0.0177,0.1135],[0.013499999999999996,0.1135]],
+  [[0.009100477762734375,0.1135],[0,0.1135]],
+  [[0.0177,0],[0.0122,0]],
+  [[0.0122,0],[0.0077,0.003799999999999998]],
+  [[0.0077,0.003799999999999998],[0.004491111111111116,-4.336808689942018e-19]],
+  [[0,0.0021000000000000003],[0.004491111111111116,-4.336808689942018e-19]],
+  [[0,0.0021000000000000003],[0,0.1135]],
+  [[0.012200000000000003,0],[0.0177,0]],
+  [[0,0.0021000000000000003],[0,0.0037999999999999987]]
+ ];
+ segments.forEach(([a,b])=>addSegment(a,b));
+ // Exact source circular arc: centre (11.3,110.2) mm, radius 2.2 mm.
+ const cx=0.011300000000000001,cy=0.1102;
+ const ax=0.009100477762734375,ay=0.1102458467858633;
+ const bx=0.013499999999999996,by=0.1102;
+ const start=Math.atan2(ay-cy,ax-cx),end=Math.atan2(by-cy,bx-cx);
+ let delta=end-start;
+ while(delta<=0) delta+=Math.PI*2;
+ const arc=[];
+ for(let i=0;i<=48;i++){
+  const t=start+delta*i/48;
+  arc.push(point(cx+0.0022*Math.cos(t),cy+0.0022*Math.sin(t)));
+ }
+ const arcLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc),material);
+ arcLine.renderOrder=20;group.add(arcLine);
+ return group;
 }
+
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE from the user's Shapr3D reference.
  // Each tab: 20.0 mm root-chord length x 13.5 mm insertion depth.
