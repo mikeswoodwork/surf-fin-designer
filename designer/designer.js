@@ -454,25 +454,25 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Exact 2D perimeter reconstructed from Finbox Future 3:4“.shapr.
- // The Shapr3D sketch plane has its axes swapped relative to FINLAB:
- // sketch Y -> FINLAB X (113.5 mm length), sketch X -> FINLAB profile height (17.7 mm).
- // Construction axes are excluded. Rear retaining arc is retained as an arc,
- // not approximated by straight segments.
- const L=113.5,H=17.7;
+ // 1:1 perimeter from "Finbox Future 3:4“.shapr".
+ // Original sketch coordinates are in metres. Mapping to FINLAB profile:
+ // FINLAB X = sketch Y * 1000; FINLAB profile height = sketch X * 1000.
+ // Exact source values are retained below; construction/overlapping reference
+ // segment from (2.1,0) to (3.8,0) is represented once as part of the perimeter.
  const sh=new THREE.Shape();
- sh.moveTo(2.1,0);
- sh.lineTo(L,0);
- sh.lineTo(L,9.100477762734375);
- sh.lineTo(110.24584678586332,9.100477762734375);
- const arcStart=Math.atan2(9.100477762734375-11.3,110.24584678586332-110.2);
- sh.absarc(110.2,11.3,2.2,arcStart,Math.PI/2,false);
- sh.lineTo(L,13.5);
- sh.lineTo(L,H);
- sh.lineTo(0,H);
- sh.lineTo(0,12.2);
+ sh.moveTo(0,17.7);
+ sh.lineTo(113.5,17.7);
+ sh.lineTo(113.5,13.5);
+ sh.lineTo(110.2,13.5);
+ const a0=Math.PI/2;
+ const a1=Math.atan2(9.100477762734375-11.3,110.24584678586331-110.2);
+ sh.absarc(110.2,11.3,2.2,a0,a1,true);
+ sh.lineTo(113.5,9.100477762734375);
+ sh.lineTo(113.5,0);
+ sh.lineTo(2.1,0);
+ sh.lineTo(4.491111111111116,0);
  sh.lineTo(3.8,7.7);
- sh.lineTo(0,4.491111111111116);
+ sh.lineTo(0,12.2);
  sh.closePath();
  return sh;
 }
@@ -483,24 +483,23 @@ function makeFuturesBase(xOffset){
  return mesh;
 }
 function makeFuturesHalfBase(frontX,direction=1){
- // Exact 2D perimeter reconstructed from shapr3d_export_2026-12-04_15h51m.shapr.
- // Sketch dimensions: 113.5 x 12.5 mm. Sketch X maps to FINLAB longitudinal X;
- // sketch Y maps to profile height. Construction axes are excluded.
- // Rear retaining recess: R2.2 mm around (110.2,6.25).
+ // 1:1 perimeter from "Finbox Future 1:2“.shapr".
+ // Source sketch dimensions and coordinates are in metres; converted to mm
+ // without rounding. Rear retaining arc is the right-hand R2.2 mm semicircle.
  // Extrusion: 7 mm, centred across fin thickness (-3.5..+3.5).
- const L=113.5,depth=7;
+ const L=113.49999999999916,depth=7;
  const sh=new THREE.Shape();
- sh.moveTo(0,12.5);
- sh.lineTo(L,12.5);
- sh.lineTo(L,8.45);
- sh.lineTo(110.2,8.45);
- sh.absarc(110.2,6.25,2.2,Math.PI/2,3*Math.PI/2,false);
- sh.lineTo(L,4.05);
+ sh.moveTo(0,12.500000000007715);
+ sh.lineTo(L,12.500000000007715);
+ sh.lineTo(L,8.450000000005665);
+ sh.lineTo(110.19999999999916,8.450000000005667);
+ sh.absarc(110.19999999999917,6.250000000005673,2.2,Math.PI/2,-Math.PI/2,true);
+ sh.lineTo(L,4.050000000005679);
  sh.lineTo(L,0);
  sh.lineTo(0.7,0);
  sh.lineTo(0,2.19);
- sh.lineTo(2.2,6.25);
- sh.lineTo(0,8.0);
+ sh.lineTo(2.199999999999997,6.250000000005672);
+ sh.lineTo(0,8.000000000011344);
  sh.closePath();
  const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false,steps:1,curveSegments:48});
  const map=new THREE.Matrix4().set(
