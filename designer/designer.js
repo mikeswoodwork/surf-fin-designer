@@ -260,13 +260,23 @@ $("setup").addEventListener("change",e=>{
  if(e.target.value==="quad"){quadFin="front";quadRatio=.75;quadMode="proportional";quadBoxBase=null;quadBoxes={front:"futures",rear:"futures-half"};}
  startFreshSetup(e.target.value);enforceSetupRules();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
 });
+function quadBoxSystem(value){return value==="fcs1"?"fcs":value==="usbox"?"usbox":"futures";}
+function syncQuadBoxRole(role){
+ const value=quadBoxes[role]||"futures",system=quadBoxSystem(value),depth=value==="futures-half"?"half":"threequarter";
+ const select=$(role==="front"?"quad-box-front":"quad-box-rear"),group=$(role==="front"?"quad-front-depth-group":"quad-rear-depth-group");
+ if(select)select.value=system;
+ if(group){group.hidden=system!=="futures";group.style.display=system==="futures"?"block":"none";}
+ document.querySelectorAll('input[name="quad-'+role+'-depth"]').forEach(input=>{input.checked=input.value===depth;});
+}
 function syncBoxChooser(){
  const system=$("box-system"),depthGroup=$("future-depth-group"),quadGroup=$("quad-box-controls");
  if(!system||!depthGroup)return;
- const isQuad=state.setup==="quad";const systemField=$("box-system-field");if(systemField){systemField.hidden=isQuad;systemField.style.display=isQuad?"none":"";}if(quadGroup){quadGroup.hidden=!isQuad;quadGroup.style.display=isQuad?"block":"none";}
- if(isQuad){$("quad-box-front").value=quadBoxes.front;$("quad-box-rear").value=quadBoxes.rear;depthGroup.hidden=true;return;}
- system.value=state.box==="fcs1"?"fcs":state.box==="usbox"?"usbox":"futures";
- depthGroup.hidden=system.value!=="futures";
+ const isQuad=state.setup==="quad",systemField=$("box-system-field");
+ if(systemField){systemField.hidden=isQuad;systemField.style.display=isQuad?"none":"";}
+ if(quadGroup){quadGroup.hidden=!isQuad;quadGroup.style.display=isQuad?"block":"none";}
+ if(isQuad){syncQuadBoxRole("front");syncQuadBoxRole("rear");depthGroup.hidden=true;depthGroup.style.display="none";return;}
+ depthGroup.style.display="";system.value=state.box==="fcs1"?"fcs":state.box==="usbox"?"usbox":"futures";
+ depthGroup.hidden=system.value!=="futures";depthGroup.style.display=system.value==="futures"?"block":"none";
  const depth=state.box==="futures-half"?"half":"threequarter";
  document.querySelectorAll('input[name="future-depth"]').forEach(input=>{input.checked=input.value===depth;});
 }
@@ -275,16 +285,22 @@ function applyBoxChoice(){
  if(system==="fcs")state.box="fcs1";
  else if(system==="usbox")state.box="usbox";
  else state.box=document.querySelector('input[name="future-depth"]:checked')?.value==="half"?"futures-half":"futures";
- $("box").value=state.box;
- if(state.setup==="quad")quadBoxes[quadFin]=state.box;
- syncBoxChooser();updateFinBase();saveDesign();
+ $("box").value=state.box;syncBoxChooser();updateFinBase();saveDesign();
+}
+function applyQuadBoxChoice(role){
+ const system=$(role==="front"?"quad-box-front":"quad-box-rear").value;
+ const depth=document.querySelector('input[name="quad-'+role+'-depth"]:checked')?.value||"threequarter";
+ const value=system==="fcs"?"fcs1":system==="usbox"?"usbox":depth==="half"?"futures-half":"futures";
+ quadBoxes[role]=value;
+ if(state.setup==="quad"&&quadFin===role){state.box=value;$("box").value=value;updateFinBase();update();}
+ syncBoxChooser();saveDesign();
 }
 $("box-system").addEventListener("change",applyBoxChoice);
 $("quad-box-front").addEventListener("change",()=>applyQuadBoxChoice("front"));
 $("quad-box-rear").addEventListener("change",()=>applyQuadBoxChoice("rear"));
 document.querySelectorAll('input[name="future-depth"]').forEach(input=>input.addEventListener("change",applyBoxChoice));
+document.querySelectorAll('input[name="quad-front-depth"],input[name="quad-rear-depth"]').forEach(input=>input.addEventListener("change",e=>applyQuadBoxChoice(e.target.name.includes("front")?"front":"rear")));
 $("box").addEventListener("change",e=>{state.box=e.target.value;syncBoxChooser();updateFinBase();saveDesign();});
-function applyQuadBoxChoice(role){const value=$(role==="front"?"quad-box-front":"quad-box-rear").value;quadBoxes[role]=value;if(state.setup==="quad"&&quadFin===role){state.box=value;$("box").value=value;updateFinBase();update();}saveDesign();}
 function applyBasePosition(v){state.basePosition=Math.max(0,Math.min(100,Number(v)));rememberActiveQuadBoxPosition();$("base-position").value=fmtNum(state.basePosition);$("base-position-value").value=fmtNum(state.basePosition);$("base-position-out").textContent=fmtNum(state.basePosition)+"%";updateFinBase();}
 $("base-position").addEventListener("input",e=>applyBasePosition(e.target.value));$("base-position").addEventListener("change",()=>{update();finishFinlabHistoryAction();});$("base-position-value").addEventListener("input",e=>{if(e.target.value!=="")applyBasePosition(e.target.value);});$("base-position-value").addEventListener("change",()=>{update();finishFinlabHistoryAction();});
 function applyBaseLateral(v){state.baseLateral=Math.max(-5,Math.min(5,Number(v)));rememberActiveQuadBoxPosition();$("base-lateral").value=fmtNum(state.baseLateral);$("base-lateral-value").value=fmtNum(state.baseLateral);$("base-lateral-out").textContent=(state.baseLateral>0?"+":"")+fmtLength(state.baseLateral)+" "+unitLabel();updateFinBase();}
