@@ -208,22 +208,18 @@ input[type=range]::-moz-range-thumb{background:#D97832!important}
 @media(max-width:700px){
  .topbar.finlab-toolbar{height:62px;padding:0 clamp(20px,5vw,72px);gap:4px;flex-wrap:nowrap}
  .toolbar-left,.toolbar-actions{gap:3px}
- .finlab-toolbar .brand{font-size:13px;letter-spacing:.12em}
  .toolbar-divider{height:22px}
  .toolbar-select-label{display:none}
  .toolbar-setup-select{width:76px;min-width:0;max-width:76px;padding:6px 3px;font-size:9px}
  .toolbar-icon-button{width:29px;height:32px;flex-basis:29px;padding:4px}
  .toolbar-icon-button svg{width:21px;height:21px}
- .finlab-toolbar .version-tag{font-size:8px;padding:5px 5px}
  .studio{padding:18px 10px 24px}
  .studio-head{gap:12px}
  .views-panel,.controls,.viewport-panel{border-radius:11px}
 }
 @media(max-width:380px){
- .finlab-toolbar .brand{font-size:11px}
  .toolbar-setup-select{width:68px;max-width:68px}
  .toolbar-icon-button{width:26px;height:30px;flex-basis:26px}
- .finlab-toolbar .version-tag{font-size:7px;padding:4px 3px}
 }
 
 
