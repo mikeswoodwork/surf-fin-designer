@@ -535,6 +535,31 @@ function makeFutures34Solid(xOffset){
  return makeFootprintMesh(shape,7.0,xOffset,0,0,0,THREE.DoubleSide);
 }
 
+function makeFuturesHalfSolid(xOffset){
+ // Direct reconstruction of the closed boundary in "Finbox Future 1:2“.shapr".
+ // Source sketch coordinates are metres. The source top edge (Y=12.5 mm)
+ // is the fin-root datum; the profile extends downward to Y=0.
+ // FINLAB X = sketch X * 1000; profile depth = (12.5 - sketch Y) * 1000.
+ // The 7 mm extrusion is centred across the fin thickness by makeFootprintMesh.
+ // The 500 mm construction line (ManagedCurveType=3) is intentionally excluded.
+ const shape=new THREE.Shape();
+ shape.moveTo(0,0);
+ shape.lineTo(113.5,0);
+ shape.lineTo(110.2,0);
+ shape.lineTo(110.2,4.05);
+ // Exact source semicircle: centre (110.2,6.25), radius 2.2 mm.
+ // It forms the inward-facing notch on the trailing end.
+ shape.absarc(110.2,6.25,2.2,-Math.PI/2,Math.PI/2,true);
+ shape.lineTo(113.5,8.45);
+ shape.lineTo(113.5,12.5);
+ shape.lineTo(0,12.5);
+ shape.lineTo(0,8.0);
+ shape.lineTo(2.2,6.25);
+ shape.lineTo(0.7,0);
+ shape.closePath();
+ return makeFootprintMesh(shape,7.0,xOffset,0,0,0,THREE.DoubleSide);
+}
+
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE from the user's Shapr3D reference.
  // Each tab: 20.0 mm root-chord length x 13.5 mm insertion depth.
@@ -646,7 +671,12 @@ function updateFinBase(){
   const futuresBox=makeFutures34Solid(futuresStartX);
   finBaseGroup.add(futuresBox);
  }else if(state.box==="futures-half"){
-  // The 1/2-inch box remains an empty selector until its own sketch is processed.
+  // Same proven root-chord centring and axis mapping as Futures 3/4-inch.
+  // Only the source-derived 1/2-inch outline differs; its extrusion is exactly 7 mm.
+  const futuresOutlineLength=113.5;
+  const rootMidX=(leadingX+trailingX)/2;
+  const futuresStartX=rootMidX-futuresOutlineLength/2+xAdjustment;
+  finBaseGroup.add(makeFuturesHalfSolid(futuresStartX));
  }else if(state.box==="fcs1"){
   // Centre the two independent 20 mm tabs using the 53 mm start-to-start spacing from the reference sketch.
   const tabLength=20,tabCenterSpacing=53;
