@@ -11,7 +11,7 @@
     <button id="reset" class="toolbar-icon-button reset-toolbar" type="button" aria-label="Konstruktion zurücksetzen" title="Zurücksetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8A8 8 0 1 1 4 14"/><path d="M4.5 3.8V8h4.2"/></svg></button>
     <button id="toolbar-settings" class="toolbar-icon-button" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="M10 3.8h4l.55 2.1a7.5 7.5 0 0 1 1.55.9l2.05-.75 2 3.46-1.5 1.55a7.4 7.4 0 0 1 0 1.88l1.5 1.55-2 3.46-2.05-.75a7.5 7.5 0 0 1-1.55.9L14 20.2h-4l-.55-2.1a7.5 7.5 0 0 1-1.55-.9l-2.05.75-2-3.46 1.5-1.55a7.4 7.4 0 0 1 0-1.88L3.85 8.5l2-3.46 2.05.75a7.5 7.5 0 0 1 1.55-.9L10 2.8Z"/></svg></button>
   </div>
-  <span class="version version-tag" id="finlab-version">V2.87</span>
+  <span class="version version-tag" id="finlab-version">V2.88</span>
 </header>
 <main class="studio">
   <section class="studio-head"><div><p class="eyebrow">FINLAB / FIN DESIGNER</p><h1>Shape your <em>fin.</em></h1><p class="sub">Parametrische Finnenkonstruktion · Maße in mm · Live-3D-Modell</p></div><div class="head-actions"><span class="status"><i></i> Lokale Geometrie</span></div></section>
@@ -45,7 +45,19 @@
       </section>
       <section class="tab-panel" id="panel-setup"><div class="section-title"><div><span>FINBOX</span><h2>Boxtyp</h2></div></div>
         <label class="field">Finnen-Setup<select id="setup"><option value="thruster">Thruster</option><option value="single">Singlefin</option><option value="twin">Twin</option><option value="quad">Quad</option><option value="sidebites">Sidebites</option></select></label>
-        <label class="field">Finbox-System<select id="box"><option value="futures">Futures 3/4″</option><option value="futures-half">Futures 1/2″</option><option value="fcs1">FCS I</option><option value="usbox">Bahne / US Surf Box</option><option value="none">Ohne Box / freie Base</option></select></label>
+        <label class="field">Finbox-System
+          <select id="box-system">
+            <option value="futures">Future</option>
+            <option value="fcs">FCS</option>
+            <option value="usbox">US-Box</option>
+          </select>
+        </label>
+        <div class="field" id="future-depth-group">
+          <span class="field-label">Future-Boxtiefe</span>
+          <label class="box-depth-option"><input type="radio" name="future-depth" value="half"><span>1/2″</span><small>Sidebites und Quad Rear Fins</small></label>
+          <label class="box-depth-option"><input type="radio" name="future-depth" value="threequarter"><span>3/4″</span><small>Thruster, Twin und Quad Front Fins</small></label>
+        </div>
+        <label class="field" hidden>Interne Finbox-Geometrie<select id="box"><option value="futures">Future 3/4″</option><option value="futures-half">Future 1/2″</option><option value="fcs1">FCS I</option><option value="usbox">US-Box</option><option value="none">Ohne Box / freie Base</option></select></label>
         <div class="base-position-card"><strong>Finnenbasis positionieren</strong><p>Die orange Markierung zeigt die mittige Referenzposition der Root-Chord. Verschiebe die Basis entlang der Finnenbasis.</p><button id="base-position-toggle" class="secondary" type="button">Position anpassen</button><div id="base-position-controls" hidden><label for="base-position">Position entlang der Root-Chord <output id="base-position-out">50%</output></label><div class="range-input-row"><input id="base-position" type="range" min="0" max="100" step="1" value="50"><input id="base-position-value" class="value-input" type="number" min="0" max="100" step="1" value="50" aria-label="Position in Prozent"></div><div class="base-position-ends"><span>Leading Edge</span><span>Trailing Edge</span></div><label for="base-lateral">Seitlicher Versatz durch die Finne <output id="base-lateral-out">0.0 mm</output></label><div class="range-input-row"><input id="base-lateral" type="range" min="-5" max="5" step="0.1" value="0"><input id="base-lateral-value" class="value-input" type="number" min="-5" max="5" step="0.1" value="0" aria-label="Seitlicher Versatz in Millimetern"></div><div class="base-position-ends"><span>Links</span><span>Rechts</span></div></div></div><div class="note">Futures: generisches Single-Tab-Arbeitsmodell mit 113,5 mm Länge; Querschnitt und Verriegelungsprofil sind nicht herstellerseitig verifiziert. FCS I: zwei Tabs als Erstmodell, je 20,5 × 13,5 mm, Mittenabstand 53 mm; Extrusionsdicke 7,7 mm noch prüfen. Futures: Grundkontur an der bereitgestellten gelb markierten Zeichnung orientiert (113,5 × 17,7 mm) mit linker Haltenut und asymmetrischer rechter Endkontur; Detailradien und Verriegelung noch am Originalteil prüfen. US Box: männlicher Finnenfuß nach deiner V3-Seitenansicht, 120 % der aktuellen Root Chord (bei 197,44 mm ≈ 217 mm) × 24 mm Gesamthöhe, 9,2 mm Dicke; zwei Durchbrüche und Ø4,8-mm-Bohrung. Die Aussparungskonturen sind nach der Bildvorlage nachgezeichnet und mangels Einzelmaßen noch zu prüfen.</div>
       </section>
       <section class="tab-panel" id="panel-export">
@@ -87,7 +99,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.6/build/index.module.js"}}</script><script>
 window.addEventListener("error",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Datei konnte nicht geladen werden.</strong><span>'+String(event.message||"Unbekannter JavaScript- oder Netzwerkfehler")+'</span><small>Prüfe die Internetverbindung und lade die Seite erneut.</small></div>';});
 window.addEventListener("unhandledrejection",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Vorschau ist fehlgeschlagen.</strong><span>'+String(event.reason?.message||event.reason||"Unbekannter Fehler")+'</span></div>';});
-</script><script type="module" src="designer.js?v=v2.87"></script>
+</script><script type="module" src="designer.js?v=v2.88"></script>
 <script>
 (()=>{
  const views=[
