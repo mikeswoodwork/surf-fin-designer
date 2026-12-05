@@ -23,7 +23,7 @@ const params=new URLSearchParams(location.search);const initialFin=params.get("f
 let state={finType:initialFin,template:initialTemplate,foilType:initialFin==="center"?"symmetric":"flat",setup:initialSetup,box:initialBox,...presets[initialFin],keelBevelCut:keelBevelDefaults.cut,keelBevelHeight:keelBevelDefaults.height};
 const DESIGN_STORAGE_KEY="finlab-design-v2";
 function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(value));}
-function designKey(setup=state.setup,finType=state.finType){return setup==="quad"?"quad:"+quadFin:setup==="sidebites"?"sidebites:"+state.template:setup+":"+finType;}
+function designKey(setup=state.setup,finType=state.finType){return setup==="quad"?"quad:"+quadFin:setup==="sidebites"?"sidebites:"+state.template:setup==="single"?"single:"+finType+":"+state.template:setup+":"+finType;}
 function historyKey(setup=state.setup,finType=state.finType){return setup==="single"?"single:"+finType+":"+state.template:setup==="sidebites"?"sidebites:"+state.template:designKey(setup,finType);}
 function quadScaleSnapshot(s,scale){const q=cloneData(s);for(const k of ["height","base","tip","sweep","thickness","concavity"])if(Number.isFinite(q.state[k]))q.state[k]*=scale;if(q.outlinePoints){const p=q.outlinePoints;if(p.segments)p.segments.forEach(seg=>seg.forEach(v=>{v[0]*=scale;v[1]*=scale;}));for(const edge of ["lead","trail"])p[edge]?.forEach(v=>{v[0]*=scale;v[1]*=scale;if(Number.isFinite(v.m))v.m/=scale;});for(const k of ["height","base","tip","sweep"])if(Number.isFinite(p[k]))p[k]*=scale;}if(q.frontSpline)q.frontSpline.forEach(seg=>seg.forEach(v=>{v[0]*=scale;v[1]*=scale;}));return q;}
 function applyQuadSnapshot(q){state={...state,...cloneData(q.state),setup:"quad",finType:"side",template:"fin37",foilType:"flat"};outlinePoints=cloneData(q.outlinePoints);foilSpline=cloneData(q.foilSpline)||foilSpline;frontSpline=cloneData(q.frontSpline)??null;importedOutline=cloneData(q.importedOutline)||null;importedAspect=Number(q.importedAspect)||1;}
@@ -143,7 +143,7 @@ function saveDesign(){
 }
 window.finlabSaveDesign=()=>saveDesign();
 function finishFinlabHistoryAction(){saveDesign();if(state.setup==="sidebites")commitPendingHistory(historyKey());}
-function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(setup==="quad"&&all._quad){quadRatio=Math.max(.4,Math.min(1,Number(all._quad.ratio)||.75));quadMode=all._quad.mode==="individual"?"individual":"proportional";}const key=designKey(setup,finType),saved=all[key];if(!saved)return false;state={...state,...saved.state,setup,finType};const migratedBasePosition=Number(state.basePosition)===25;if(migratedBasePosition)state.basePosition=35;
+function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");if(setup==="quad"&&all._quad){quadRatio=Math.max(.4,Math.min(1,Number(all._quad.ratio)||.75));quadMode=all._quad.mode==="individual"?"individual":"proportional";}const key=designKey(setup,finType);let saved=all[key];if(!saved&&setup==="single"){const legacy=all[setup+":"+finType];if(legacy?.state?.template===state.template){saved=cloneData(legacy);all[key]=saved;localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}}if(!saved)return false;state={...state,...saved.state,setup,finType};const migratedBasePosition=Number(state.basePosition)===25;if(migratedBasePosition)state.basePosition=35;
  const migratedKeelBevelDefault=state.template==="fin25"&&Number(state.keelBevelCut)===0&&Number(state.keelBevelHeight)===12;if(migratedKeelBevelDefault)state.keelBevelCut=keelBevelDefaults.cut;
  const isBuiltIn=["fin37","fin25","fin7","fin15","fin21","fin20"].includes(state.template);
  if(state.template==="fin25"&&setup==="twin"&&(saved.geometrySchemaVersion||0)<12){
@@ -170,7 +170,7 @@ function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getI
 function prepareSetupEntry(setup){/* Designs bleiben setupübergreifend gespeichert. */}
 function setFinTypeVisibility(){syncQuadControls();
  const finWrap=$("fin-type-field"),templateSelect=$("template"),templateFixed=$("template-fixed");
- const hasTemplateChoice=state.setup==="single"||state.setup==="sidebites";
+ const hasTemplateChoice=state.setup==="sidebites";
  const bevelCard=$("keel-bevel-controls");if(bevelCard)bevelCard.hidden=!(state.setup==="twin"&&state.template==="fin25");
  if(finWrap)finWrap.hidden=state.setup!=="thruster";
  if(templateSelect){
@@ -180,7 +180,7 @@ function setFinTypeVisibility(){syncQuadControls();
  }
  if(templateFixed){
   templateFixed.hidden=hasTemplateChoice;
-  templateFixed.textContent=state.setup==="thruster"?"Fin 37 · Thruster":state.setup==="quad"?"Fin 37 · Quad":"Fin 25 · Keel";
+  templateFixed.textContent=state.setup==="single"?(state.template==="fin15"?"Fin 15 · Pivot":"Fin 7 · Raked"):state.setup==="thruster"?"Fin 37 · Thruster":state.setup==="quad"?"Fin 37 · Quad":"Fin 25 · Keel";
  }
 }
 function enforceSetupRules(){
@@ -1843,9 +1843,10 @@ function loadExportVariant(def){
   state.setup="sidebites";state.finType="side";state.template=def.template||state.template||"fin37";state.foilType="flat";
   if(!ok||!outlinePoints){outlinePoints=defaultOutline();frontSpline=null;importedOutline=null;importedAspect=1;templateValues();}
  }else{
+  state.template=def.template==="fin15"?"fin15":"fin7";
   ok=restoreDesign("single","center");
   if(!ok)startFreshSetup("single");
-  state.template=def.template||state.template||"fin7";
+  state.template=def.template==="fin15"?"fin15":"fin7";
   state.foilType="symmetric";
   if(!ok||!outlinePoints){outlinePoints=defaultOutline();frontSpline=null;importedOutline=null;importedAspect=1;}
   templateValues();
