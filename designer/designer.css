@@ -559,3 +559,10 @@ body.settings-open{overflow:hidden!important}
 
 /* V2.93: remove workflow explainer from every editor step; export is reached via its tab. */
 .workflow-hint{display:none!important}
+
+
+/* V3.00: keep Quad finbox visibility status aligned on the same row as its label. */
+.quad-role-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;min-height:26px}
+.quad-role-heading .field-label{margin:0;line-height:1.2}
+.quad-role-heading .quad-visibility-control{display:flex;align-items:center;justify-content:flex-end;min-height:24px}
+.quad-role-heading .quad-visible-badge,.quad-role-heading .quad-show-button{white-space:nowrap}
