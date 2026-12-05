@@ -509,8 +509,11 @@ function makeFutures34OutlinePreview(){
 }
 
 function makeFutures34Solid(xOffset){
- // Extrude the already-approved 1:1 Shapr3D 3/4-inch side outline.
- // No scaling, profile redraw, or bevel is applied.
+ // Build the solid from the exact boundary entities of the approved
+ // Shapr3D sketch "Finbox Future 3:4“(1).shapr".
+ // Sketch coordinates are metres; mapped 1:1 to millimetres:
+ // FINLAB X = sketch Y, FINLAB profile depth = 17.7 - sketch X.
+ // Construction/reference entities are deliberately excluded.
  const shape=new THREE.Shape();
  shape.moveTo(0,0);
  shape.lineTo(0,5.5);
@@ -520,10 +523,12 @@ function makeFutures34Solid(xOffset){
  shape.lineTo(113.5,17.7);
  shape.lineTo(113.5,8.599522237265625);
  shape.lineTo(110.24584678586331,8.599522237265625);
+ // Source arc: centre (110.2,6.4), radius 2.2 mm.
+ // Trace the inward (left-hand) half of the notch from upper to lower endpoint.
  const cx=110.2,cy=6.4,r=2.2;
- const arcStart=Math.atan2(4.2-cy,110.2-cx);
- const arcEnd=Math.atan2(8.599522237265625-cy,110.24584678586331-cx);
- shape.absarc(cx,cy,r,arcEnd,arcStart,true);
+ const upper=Math.atan2(8.599522237265625-cy,110.24584678586331-cx);
+ const lower=Math.atan2(4.2-cy,110.2-cx);
+ shape.absarc(cx,cy,r,upper,lower,false);
  shape.lineTo(113.5,4.2);
  shape.lineTo(113.5,0);
  shape.closePath();
