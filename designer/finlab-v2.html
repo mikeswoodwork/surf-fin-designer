@@ -130,10 +130,6 @@ window.addEventListener("unhandledrejection",event=>{const host=document.getElem
  if(setup&&slot){setup.classList.add("toolbar-setup-select");slot.appendChild(setup);const oldLabel=setup.closest("label.field");if(oldLabel)oldLabel.remove();}
  const $=id=>document.getElementById(id);
  const referenceTrigger=$("toolbar-reference"),referenceMenu=$("toolbar-reference-menu");const closeReferenceMenu=()=>{if(referenceMenu)referenceMenu.hidden=true;referenceTrigger?.setAttribute("aria-expanded","false");};referenceTrigger?.addEventListener("click",e=>{e.stopPropagation();if(!referenceMenu)return;referenceMenu.hidden=!referenceMenu.hidden;referenceTrigger.setAttribute("aria-expanded",String(!referenceMenu.hidden));});$("toolbar-reference-add")?.addEventListener("click",()=>{closeReferenceMenu();$("reference-image-file")?.click();});$("toolbar-reference-calibrate")?.addEventListener("click",()=>{closeReferenceMenu();window.finlabOpenReferenceCalibration?.();});$("toolbar-reference-remove")?.addEventListener("click",()=>{closeReferenceMenu();window.finlabRemoveReferenceImage?.();});document.addEventListener("click",e=>{if(!referenceMenu?.contains(e.target)&&!referenceTrigger?.contains(e.target))closeReferenceMenu();});
- $("toolbar-save")?.addEventListener("click",e=>{e.stopPropagation();$("toolbar-save-menu").hidden=!$("toolbar-save-menu").hidden;});
- $("toolbar-save-now")?.addEventListener("click",()=>{window.finlabSaveDesign?.();$("toolbar-save-menu").hidden=true;const b=$("toolbar-save");b.classList.add("saved");setTimeout(()=>b.classList.remove("saved"),1400);});
- $("toolbar-open-export")?.addEventListener("click",()=>{$("toolbar-save-menu").hidden=true;document.querySelector('.tab[data-tab="export"]')?.click();});
- document.addEventListener("click",e=>{if(!$("toolbar-save-menu")?.contains(e.target)&&!$("toolbar-save")?.contains(e.target))$("toolbar-save-menu").hidden=true;});
  $("toolbar-undo")?.addEventListener("click",()=>window.finlabUndo?.());
  $("toolbar-redo")?.addEventListener("click",()=>window.finlabRedo?.());
  const settingsDialog=$("settings-dialog"),settingsTrigger=$("toolbar-settings"),settingsClose=$("settings-close");
