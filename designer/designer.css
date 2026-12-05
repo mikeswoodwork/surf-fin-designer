@@ -552,3 +552,9 @@ body.settings-open{overflow:hidden!important}
 
 /* Export is a focused mode: hide construction navigation and offer an explicit return to the foil editor. */
 .controls.export-mode .tabs{display:none!important}.export-back-button{width:100%;margin:0 0 14px;padding:10px 12px;text-align:left;background:#E6DDCF;color:#303438;border-color:#C7BBAA;font-size:11px}.export-back-button:hover,.export-back-button:focus-visible{background:#D8CBB8;color:#B95F22}
+
+/* V2.92: Export is a fourth illustrated workflow tab; hide only the workflow explainer in export mode. */
+.controls.export-mode .workflow-hint{display:none!important}
+.controls .tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.controls .tabs .tab-icon-export{fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.controls.export-mode .tabs{display:grid!important}
