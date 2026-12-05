@@ -610,8 +610,15 @@ function updateFinBase(){
  finBaseGroup.position.set(0,(rp.top+rp.bottom)/2+Number(state.baseLateral||0),0);
 
  if(state.box==="futures"){
-  // Stage 1: display only the exact 2D Shapr3D outline. No extrusion yet.
-  finBaseGroup.add(makeFutures34OutlinePreview());
+  // Position the 113.5 mm Shapr3D outline by its longitudinal centre,
+  // aligned to the centre of the fin's physical root chord. The manual
+  // base-position slider remains an additional chord-direction adjustment.
+  const futuresOutlineLength=113.5;
+  const rootMidX=(leadingX+trailingX)/2;
+  const futuresStartX=rootMidX-futuresOutlineLength/2+xAdjustment;
+  const futuresOutline=makeFutures34OutlinePreview();
+  futuresOutline.position.x=futuresStartX;
+  finBaseGroup.add(futuresOutline);
  }else if(state.box==="futures-half"){
   // The 1/2-inch box remains an empty selector until its own sketch is processed.
  }else if(state.box==="fcs1"){
