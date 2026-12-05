@@ -11,7 +11,7 @@
     <button id="reset" class="toolbar-icon-button reset-toolbar" type="button" aria-label="Konstruktion zurücksetzen" title="Zurücksetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8A8 8 0 1 1 4 14"/><path d="M4.5 3.8V8h4.2"/></svg></button>
     <button id="toolbar-settings" class="toolbar-icon-button" type="button" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="M10 3.8h4l.55 2.1a7.5 7.5 0 0 1 1.55.9l2.05-.75 2 3.46-1.5 1.55a7.4 7.4 0 0 1 0 1.88l1.5 1.55-2 3.46-2.05-.75a7.5 7.5 0 0 1-1.55.9L14 20.2h-4l-.55-2.1a7.5 7.5 0 0 1-1.55-.9l-2.05.75-2-3.46 1.5-1.55a7.4 7.4 0 0 1 0-1.88L3.85 8.5l2-3.46 2.05.75a7.5 7.5 0 0 1 1.55-.9L10 2.8Z"/></svg></button>
   </div>
-  <span class="version version-tag" id="finlab-version">V2.84</span>
+  <span class="version version-tag" id="finlab-version">V2.85</span>
 </header>
 <main class="studio">
   <section class="studio-head"><div><p class="eyebrow">FINLAB / FIN DESIGNER</p><h1>Shape your <em>fin.</em></h1><p class="sub">Parametrische Finnenkonstruktion · Maße in mm · Live-3D-Modell</p></div><div class="head-actions"><span class="status"><i></i> Lokale Geometrie</span></div></section>
@@ -87,7 +87,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.6/build/index.module.js"}}</script><script>
 window.addEventListener("error",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Datei konnte nicht geladen werden.</strong><span>'+String(event.message||"Unbekannter JavaScript- oder Netzwerkfehler")+'</span><small>Prüfe die Internetverbindung und lade die Seite erneut.</small></div>';});
 window.addEventListener("unhandledrejection",event=>{const host=document.getElementById("viewport");if(host&&!host.querySelector("canvas"))host.innerHTML='<div class="preview-error"><strong>Die 3D-Vorschau ist fehlgeschlagen.</strong><span>'+String(event.reason?.message||event.reason||"Unbekannter Fehler")+'</span></div>';});
-</script><script type="module" src="designer.js?v=v2.84"></script>
+</script><script type="module" src="designer.js?v=v2.85"></script>
 <script>
 (()=>{
  const views=[
