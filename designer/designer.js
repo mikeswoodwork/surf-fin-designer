@@ -457,6 +457,40 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
 // Their selection entries remain available; the boxes will be rebuilt from
 // the user's original Shapr3D files before geometry is reintroduced.
 
+function makeFutures34OutlinePreview(){
+ // Exact 2D perimeter reconstructed from "Finbox Future 3:4“(1).shapr".
+ // Source sketch coordinates are metres: sketch Y -> FINLAB X (length),
+ // sketch X -> FINLAB profile height. No extrusion or solid body is created.
+ const pts=[];
+ const add=(x,h)=>pts.push(new THREE.Vector3(x,0,-h));
+ // Front end: the three measured facets and the small 2.1 mm toe.
+ add(0,17.7);
+ add(0,12.2);
+ add(3.8,7.7);
+ add(0,4.491111111111116);
+ add(2.1,0);
+ add(113.5,0);
+ // Long outer edge and rear retention notch.
+ add(113.5,17.7);
+ add(113.5,13.5);
+ add(110.2,13.5);
+ // R2.2 arc, exact centre (110.2,11.3), exact sketch endpoints.
+ const cx=110.2,cy=11.3,r=2.2;
+ const start=Math.PI/2,end=Math.atan2(9.100477762734375-cy,110.24584678586331-cx);
+ const steps=24;
+ for(let i=1;i<=steps;i++){
+  const a=start+(end-start)*i/steps;
+  add(cx+r*Math.cos(a),cy+r*Math.sin(a));
+ }
+ add(113.5,9.100477762734375);
+ // Close at the top-front datum. This is a line preview only.
+ const geometry=new THREE.BufferGeometry().setFromPoints(pts);
+ const material=new THREE.LineBasicMaterial({color:0xe17b32,depthTest:false});
+ const line=new THREE.LineLoop(geometry,material);
+ line.name="Futures-3/4in-Shapr3D-2D-outline-preview";
+ line.renderOrder=20;
+ return line;
+}
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE from the user's Shapr3D reference.
  // Each tab: 20.0 mm root-chord length x 13.5 mm insertion depth.
@@ -558,9 +592,11 @@ function updateFinBase(){
  const rp=profile(.5,frontThicknessAt(0));
  finBaseGroup.position.set(0,(rp.top+rp.bottom)/2+Number(state.baseLateral||0),0);
 
- if(state.box==="futures"||state.box==="futures-half"){
-  // Selection placeholder only: no Futures base is generated until its
-  // Shapr3D outline is re-imported and verified.
+ if(state.box==="futures"){
+  // Stage 1: display only the exact 2D Shapr3D outline. No extrusion yet.
+  finBaseGroup.add(makeFutures34OutlinePreview());
+ }else if(state.box==="futures-half"){
+  // The 1/2-inch box remains an empty selector until its own sketch is processed.
  }else if(state.box==="fcs1"){
   // Centre the two independent 20 mm tabs using the 53 mm start-to-start spacing from the reference sketch.
   const tabLength=20,tabCenterSpacing=53;
