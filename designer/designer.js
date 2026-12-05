@@ -552,11 +552,10 @@ function makeFuturesHalfSolid(xOffset){
  shape.absarc(110.2,6.25,2.2,-Math.PI/2,Math.PI/2,true);
  shape.lineTo(113.5,8.45);
  shape.lineTo(113.5,12.5);
- shape.lineTo(0,12.5);
- shape.lineTo(0,4.5);
- shape.lineTo(2.2,6.25);
- shape.lineTo(0,10.31);
  shape.lineTo(0.7,12.5);
+ shape.lineTo(0,10.31);
+ shape.lineTo(2.2,6.25);
+ shape.lineTo(0,4.5);
  shape.closePath();
  return makeFootprintMesh(shape,7.0,xOffset,0,0,0,THREE.DoubleSide);
 }
