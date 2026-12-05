@@ -192,7 +192,7 @@ function enforceSetupRules(){
  setFinTypeVisibility();
 }
 function startFreshSetup(setup){state.setup=setup;state.finType=setup==="thruster"||setup==="single"?"center":"side";state.template=setup==="single"?"fin7":setup==="twin"?"fin25":setup==="sidebites"?(["fin37","fin21","fin20"].includes(state.template)?state.template:"fin37"):"fin37";state.foilType=state.setup==="single"||state.finType==="center"?"symmetric":"flat";Object.assign(state,presets[state.finType]);outlinePoints=null;frontSpline=null;referenceImage=null;referenceCalibration=null;referenceOrientation=[1,0,0,1,0,0];referenceVisible=true;referenceOpacity=.45;syncReferenceImage();foilSpline=[[[0,0],[.10,.34],[.22,.86],[.38,1]],[[.38,1],[.58,1],[.84,.28],[1,0]]];importedOutline=null;importedAspect=1;selectedPoint=null;dragPoint=null;frontSelection=null;frontDrag=null;foilSelection=null;foilDrag=null;state.basePosition=35;state.baseLateral=0;state.keelBevelCut=keelBevelDefaults.cut;state.keelBevelHeight=keelBevelDefaults.height;setFinTypeVisibility();$("finType").value=state.finType;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=35;$("base-position-value").value=fmtNum(35);$("base-lateral").value=0;$("base-lateral-value").value=fmtNum(0);$("base-position-out").textContent="35%";$("base-lateral-out").textContent="0 mm";$("base-position-controls").hidden=true;$("base-position-toggle").textContent="Position anpassen";$("outline-file").value="";$("outline-status").textContent="Standard-Outline aktiv";templateValues();try{const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");delete all[designKey(setup,state.finType)];localStorage.setItem(DESIGN_STORAGE_KEY,JSON.stringify(all));}catch(err){console.warn("FINLAB: Setup-Entwurf konnte nicht zurückgesetzt werden",err);}saveDesign();}
-function restoreControlsFromState(){if(state.setup==="quad"&&quadFin==="front")quadBoxBase=Number(state.base)||null;$("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??35);if($("base-position-value"))$("base-position-value").value=fmtNum(state.basePosition??35);$("base-lateral").value=fmtNum(state.baseLateral??0);if($("base-lateral-value"))$("base-lateral-value").value=fmtNum(state.baseLateral??0);$("base-position-out").textContent=fmtNum(state.basePosition??35)+"%";$("base-lateral-out").textContent=fmtLength(state.baseLateral??0)+" "+unitLabel();setFinTypeVisibility();syncInputs();}
+function restoreControlsFromState(){if(state.setup==="quad"&&quadFin==="front")quadBoxBase=Number(state.base)||null;$("finType").value=state.finType;$("setup").value=state.setup;$("box").value=state.box;syncBoxChooser();$("foilType").value=state.foilType;$("template").value=state.template;$("base-position").value=fmtNum(state.basePosition??35);if($("base-position-value"))$("base-position-value").value=fmtNum(state.basePosition??35);$("base-lateral").value=fmtNum(state.baseLateral??0);if($("base-lateral-value"))$("base-lateral-value").value=fmtNum(state.baseLateral??0);$("base-position-out").textContent=fmtNum(state.basePosition??35)+"%";$("base-lateral-out").textContent=fmtLength(state.baseLateral??0)+" "+unitLabel();setFinTypeVisibility();syncInputs();}
 const definitions=[["height","Height",1,600,1],["base","Root chord",55,240,1],["tip","Tip chord",0,110,1],["sweep","Sweep / Rake",-100,100,1],["thickness","Max. thickness",3,18,.5],["cant","Cant angle",-5,15,.5]];
 const foilDefs=[["concavity","Innenkonkavität",0,3,.1]];
 function buildControls(){ $("shape-controls").innerHTML=definitions.slice(0,4).map(field).join("");$("foil-controls").innerHTML=definitions.slice(4).map(field).join("")+foilDefs.map(field).join("");bindRanges();bindQuadControls();}
@@ -255,7 +255,27 @@ $("setup").addEventListener("change",e=>{
  if(e.target.value==="quad"){quadFin="front";quadRatio=.75;quadMode="proportional";quadBoxBase=null;}
  startFreshSetup(e.target.value);enforceSetupRules();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
 });
-$("box").addEventListener("change",e=>{state.box=e.target.value;updateFinBase();saveDesign();});
+function syncBoxChooser(){
+ const system=$("box-system"),depthGroup=$("future-depth-group");
+ if(!system||!depthGroup)return;
+ system.value=state.box==="fcs1"?"fcs":state.box==="usbox"?"usbox":"futures";
+ depthGroup.hidden=system.value!=="futures";
+ const depth=state.box==="futures-half"?"half":"threequarter";
+ document.querySelectorAll('input[name="future-depth"]').forEach(input=>{input.checked=input.value===depth;});
+}
+function applyBoxChoice(){
+ const system=$("box-system").value;
+ if(system==="fcs")state.box="fcs1";
+ else if(system==="usbox")state.box="usbox";
+ else state.box=document.querySelector('input[name="future-depth"]:checked')?.value==="half"?"futures-half":"futures";
+ $("box").value=state.box;
+ syncBoxChooser();
+ updateFinBase();
+ saveDesign();
+}
+$("box-system").addEventListener("change",applyBoxChoice);
+document.querySelectorAll('input[name="future-depth"]').forEach(input=>input.addEventListener("change",applyBoxChoice));
+$("box").addEventListener("change",e=>{state.box=e.target.value;syncBoxChooser();updateFinBase();saveDesign();});
 function applyBasePosition(v){state.basePosition=Math.max(0,Math.min(100,Number(v)));$("base-position").value=fmtNum(state.basePosition);$("base-position-value").value=fmtNum(state.basePosition);$("base-position-out").textContent=fmtNum(state.basePosition)+"%";updateFinBase();}
 $("base-position").addEventListener("input",e=>applyBasePosition(e.target.value));$("base-position").addEventListener("change",()=>{update();finishFinlabHistoryAction();});$("base-position-value").addEventListener("input",e=>{if(e.target.value!=="")applyBasePosition(e.target.value);});$("base-position-value").addEventListener("change",()=>{update();finishFinlabHistoryAction();});
 function applyBaseLateral(v){state.baseLateral=Math.max(-5,Math.min(5,Number(v)));$("base-lateral").value=fmtNum(state.baseLateral);$("base-lateral-value").value=fmtNum(state.baseLateral);$("base-lateral-out").textContent=(state.baseLateral>0?"+":"")+fmtLength(state.baseLateral)+" "+unitLabel();updateFinBase();}
