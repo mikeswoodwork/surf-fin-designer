@@ -536,19 +536,18 @@ function makeFutures34Solid(xOffset){
 }
 
 function makeFuturesHalfSolid(xOffset){
- // Direct reconstruction of the closed boundary in "Finbox Future 1:2“.shapr".
- // Source sketch coordinates are metres. The source top edge (Y=12.5 mm)
- // is the fin-root datum; the profile extends downward to Y=0.
- // FINLAB X = sketch X * 1000; profile depth = (12.5 - sketch Y) * 1000.
- // The 7 mm extrusion is centred across the fin thickness by makeFootprintMesh.
- // The 500 mm construction line (ManagedCurveType=3) is intentionally excluded.
+ // Exact closed contour reconstructed from the user's Shapr3D sketch.
+ // Source sketch dimensions are in metres; converted 1:1 to millimetres.
+ // Local profile coordinates: X = source X; depth = 12.5 - source Y.
+ // This keeps the 12.5 mm edge at the fin-root datum (Z=0).
+ // The 500 mm construction line (ManagedCurveType=3) is excluded.
  const shape=new THREE.Shape();
  shape.moveTo(0,0);
  shape.lineTo(113.5,0);
- shape.lineTo(110.2,0);
+ shape.lineTo(113.5,4.05);
  shape.lineTo(110.2,4.05);
- // Exact source semicircle: centre (110.2,6.25), radius 2.2 mm.
- // It forms the inward-facing notch on the trailing end.
+ // Source semicircle: centre (110.2,6.25), radius 2.2 mm.
+ // It is the left-hand half-circle between depths 4.05 and 8.45 mm.
  shape.absarc(110.2,6.25,2.2,-Math.PI/2,Math.PI/2,true);
  shape.lineTo(113.5,8.45);
  shape.lineTo(113.5,12.5);
@@ -557,6 +556,7 @@ function makeFuturesHalfSolid(xOffset){
  shape.lineTo(2.2,6.25);
  shape.lineTo(0,4.5);
  shape.closePath();
+ // Exactly 7 mm across the fin thickness; no bevel or extra rounding.
  return makeFootprintMesh(shape,7.0,xOffset,0,0,0,THREE.DoubleSide);
 }
 
