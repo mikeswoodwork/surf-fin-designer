@@ -483,10 +483,13 @@ function makeFuturesBase(xOffset){
  return mesh;
 }
 function makeFuturesHalfBase(frontX,direction=1){
- // Exact outer 2D side outline from the user's improved Shapr3D sketch.
- // Sketch coordinates in mm: X 0..113.5, profile height 0..12.5.
- // Extrusion depth: 9.5 mm, centred across fin thickness (-3.5..+3.5).
- // Source X=0 identifies the front. Box is centred on root chord at attachment.
+ // Futures 1/2-inch side profile traced from the user's improved Shapr3D sketch
+ // (shapr3d_export_2026-12-04_15h51m.shapr).
+ // Outer profile: 113.5 mm length x 12.5 mm height.
+ // Rear retaining recess: R2.2 mm, centred 3.3 mm before the rear edge
+ // and 6.25 mm above the profile bottom.
+ // Extrusion: 7 mm, centred across fin thickness (-3.5..+3.5).
+ // Construction axes/lines from the source sketch are not material.
  const L=113.5,depth=7;
  const sh=new THREE.Shape();
  sh.moveTo(0,12.5);
@@ -494,13 +497,14 @@ function makeFuturesHalfBase(frontX,direction=1){
  sh.lineTo(L,8.45);
  sh.lineTo(L,4.05);
  sh.lineTo(110.2,4.05);
- // Semicircular rear recess: centre (110.2,6.25), radius 2.2 mm.
+ // Semicircular retaining recess: from the lower ledge around the rearward
+ // (left) half of the circle to the upper ledge.
  sh.absarc(110.2,6.25,2.2,-Math.PI/2,-3*Math.PI/2,true);
  sh.lineTo(L,8.45);
  sh.lineTo(L,0);
  sh.lineTo(0.7,0);
  sh.lineTo(0,2.19);
- sh.lineTo(0.0022,6.25);
+ sh.lineTo(2.2,6.25);
  sh.lineTo(0,8.0);
  sh.closePath();
  const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false,steps:1,curveSegments:48});
