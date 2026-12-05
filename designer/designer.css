@@ -537,3 +537,13 @@ body.settings-open{overflow:hidden!important}
 .box-depth-option small{grid-column:2;font-size:11px;font-weight:400;line-height:1.35;color:#77716a}
 
 #internal-box-field[hidden]{display:none!important}
+
+
+/* V2.89: Future depth choices are stacked; internal geometry selector remains logic-only. */
+#future-depth-group{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:6px}
+#future-depth-group[hidden]{display:none!important}
+#future-depth-group .box-depth-option{display:grid;width:100%;grid-template-columns:18px minmax(0,1fr);justify-items:start;justify-content:start;text-align:left;box-sizing:border-box}
+#future-depth-group .box-depth-option input{grid-column:1;grid-row:1 / span 2;align-self:start;margin-top:2px}
+#future-depth-group .box-depth-option span{grid-column:2;grid-row:1;justify-self:start}
+#future-depth-group .box-depth-option small{grid-column:2;grid-row:2;justify-self:start}
+#box[hidden]{display:none!important}
