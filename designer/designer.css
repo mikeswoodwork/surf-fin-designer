@@ -560,3 +560,6 @@ body.settings-open{overflow:hidden!important}
 .controls.export-mode .tabs{display:grid!important}
 
 .controls .tabs .tab[data-tab="export"]{display:flex!important}
+
+/* V2.93: remove workflow explainer from every editor step; export is reached via its tab. */
+.workflow-hint{display:none!important}
