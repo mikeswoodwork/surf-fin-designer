@@ -454,17 +454,17 @@ function makeFootprintMesh(shape,thickness,xOffset,depthOffset=0,zOffset=0,bevel
  m.position.set(xOffset,0,zOffset);return m;
 }
 function makeFuturesFootprint(){
- // Futures 3/4-inch side profile reconstructed in FINLAB axes:
- // X = box length (113.5 mm), profile Y = height (17.7 mm).
- // The source sketch axes are swapped; keeping them unswapped produced the
- // detached L/diagonal appearance seen in the 3D preview.
+ // Exact 2D perimeter reconstructed from Finbox Future 3:4“.shapr.
+ // The Shapr3D sketch plane has its axes swapped relative to FINLAB:
+ // sketch Y -> FINLAB X (113.5 mm length), sketch X -> FINLAB profile height (17.7 mm).
+ // Construction axes are excluded. Rear retaining arc is retained as an arc,
+ // not approximated by straight segments.
  const L=113.5,H=17.7;
  const sh=new THREE.Shape();
  sh.moveTo(2.1,0);
  sh.lineTo(L,0);
  sh.lineTo(L,9.100477762734375);
  sh.lineTo(110.24584678586332,9.100477762734375);
- // Rear retaining recess: centre (110.2,11.3), radius 2.2 mm.
  const arcStart=Math.atan2(9.100477762734375-11.3,110.24584678586332-110.2);
  sh.absarc(110.2,11.3,2.2,arcStart,Math.PI/2,false);
  sh.lineTo(L,13.5);
@@ -483,24 +483,19 @@ function makeFuturesBase(xOffset){
  return mesh;
 }
 function makeFuturesHalfBase(frontX,direction=1){
- // Futures 1/2-inch side profile traced from the user's improved Shapr3D sketch
- // (shapr3d_export_2026-12-04_15h51m.shapr).
- // Outer profile: 113.5 mm length x 12.5 mm height.
- // Rear retaining recess: R2.2 mm, centred 3.3 mm before the rear edge
- // and 6.25 mm above the profile bottom.
+ // Exact 2D perimeter reconstructed from shapr3d_export_2026-12-04_15h51m.shapr.
+ // Sketch dimensions: 113.5 x 12.5 mm. Sketch X maps to FINLAB longitudinal X;
+ // sketch Y maps to profile height. Construction axes are excluded.
+ // Rear retaining recess: R2.2 mm around (110.2,6.25).
  // Extrusion: 7 mm, centred across fin thickness (-3.5..+3.5).
- // Construction axes/lines from the source sketch are not material.
  const L=113.5,depth=7;
  const sh=new THREE.Shape();
  sh.moveTo(0,12.5);
  sh.lineTo(L,12.5);
  sh.lineTo(L,8.45);
+ sh.lineTo(110.2,8.45);
+ sh.absarc(110.2,6.25,2.2,Math.PI/2,3*Math.PI/2,false);
  sh.lineTo(L,4.05);
- sh.lineTo(110.2,4.05);
- // Semicircular retaining recess: from the lower ledge around the rearward
- // (left) half of the circle to the upper ledge.
- sh.absarc(110.2,6.25,2.2,-Math.PI/2,-3*Math.PI/2,true);
- sh.lineTo(L,8.45);
  sh.lineTo(L,0);
  sh.lineTo(0.7,0);
  sh.lineTo(0,2.19);
@@ -522,7 +517,7 @@ function makeFuturesHalfBase(frontX,direction=1){
  }
  g.computeVertexNormals();
  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9cabb0,roughness:.3,metalness:.1,side:THREE.DoubleSide}));
- m.name="Futures-1/2in-Shapr3D-Improved-Profile";
+ m.name="Futures-1/2in-Shapr3D-Exact-Outline";
  m.position.set(frontX,0,0);
  return m;
 }
