@@ -465,7 +465,10 @@ function makeFutures34OutlinePreview(){
  const group=new THREE.Group();
  group.name="Futures-3/4in-Shapr3D-source-sketch";
  const material=new THREE.LineBasicMaterial({color:0xe17b32,depthTest:false});
- const point=(sketchX,sketchY)=>new THREE.Vector3(sketchY*1000,0,-sketchX*1000);
+ // Flip the imported profile vertically around its top datum: Shapr3D's
+ // source sketch has the 17.7 mm edge at the upper datum, while the initial
+ // FINLAB mapping inverted that relationship. Keep the 0 mm top edge fixed.
+ const point=(sketchX,sketchY)=>new THREE.Vector3(sketchY*1000,0,(sketchX-0.0177)*1000);
  const addSegment=(a,b)=>{
   const geometry=new THREE.BufferGeometry().setFromPoints([point(a[0],a[1]),point(b[0],b[1])]);
   const line=new THREE.Line(geometry,material);
