@@ -105,8 +105,8 @@ function refreshHistoryButtons(){
 }
 window.finlabUndo=()=>moveFinlabHistory("undo");
 window.finlabRedo=()=>moveFinlabHistory("redo");
-$("toolbar-undo")?.addEventListener("click",()=>moveFinlabHistory("undo"));
-$("toolbar-redo")?.addEventListener("click",()=>moveFinlabHistory("redo"));
+// The page shell owns the toolbar click listeners and calls these public actions.
+// Do not attach a second listener here: that would undo/redo twice per click.
 window.addEventListener("keydown",e=>{
  if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
  const key=e.key.toLowerCase();
