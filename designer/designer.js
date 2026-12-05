@@ -508,6 +508,28 @@ function makeFutures34OutlinePreview(){
  return group;
 }
 
+function makeFutures34Solid(xOffset){
+ // Extrude the already-approved 1:1 Shapr3D 3/4-inch side outline.
+ // No scaling, profile redraw, or bevel is applied.
+ const shape=new THREE.Shape();
+ shape.moveTo(0,0);
+ shape.lineTo(0,5.5);
+ shape.lineTo(3.8,10);
+ shape.lineTo(0,13.208888888888884);
+ shape.lineTo(2.1,17.7);
+ shape.lineTo(113.5,17.7);
+ shape.lineTo(113.5,8.599522237265625);
+ shape.lineTo(110.24584678586331,8.599522237265625);
+ const cx=110.2,cy=6.4,r=2.2;
+ const arcStart=Math.atan2(4.2-cy,110.2-cx);
+ const arcEnd=Math.atan2(8.599522237265625-cy,110.24584678586331-cx);
+ shape.absarc(cx,cy,r,arcEnd,arcStart,true);
+ shape.lineTo(113.5,4.2);
+ shape.lineTo(113.5,0);
+ shape.closePath();
+ return makeFootprintMesh(shape,7.0,xOffset,0,0,0,THREE.DoubleSide);
+}
+
 function makeFcsTab(xOffset,depthCenter){
  // FCS I male tab SIDE PROFILE from the user's Shapr3D reference.
  // Each tab: 20.0 mm root-chord length x 13.5 mm insertion depth.
@@ -616,9 +638,8 @@ function updateFinBase(){
   const futuresOutlineLength=113.5;
   const rootMidX=(leadingX+trailingX)/2;
   const futuresStartX=rootMidX-futuresOutlineLength/2+xAdjustment;
-  const futuresOutline=makeFutures34OutlinePreview();
-  futuresOutline.position.x=futuresStartX;
-  finBaseGroup.add(futuresOutline);
+  const futuresBox=makeFutures34Solid(futuresStartX);
+  finBaseGroup.add(futuresBox);
  }else if(state.box==="futures-half"){
   // The 1/2-inch box remains an empty selector until its own sketch is processed.
  }else if(state.box==="fcs1"){
