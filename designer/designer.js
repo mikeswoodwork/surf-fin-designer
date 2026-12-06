@@ -16,7 +16,7 @@ const savePrefs=()=>{try{localStorage.setItem(FINLAB_PREFS_KEY,JSON.stringify(us
 const snapEditorPoint=p=>userPrefs.snap?p.map(v=>Math.round(v/5)*5):p;
 const presets={center:{height:120,base:110,tip:42,sweep:30,thickness:8,foilPos:38,cant:0,concavity:0},side:{height:125,base:112,tip:48,sweep:34,thickness:9,foilPos:40,cant:0,concavity:0}};
 const keelBevelDefaults={cut:52.1659,height:12};
-let importedOutline=null,importedAspect=1,outlinePoints=null,selectedPoint=null,dragPoint=null,sourceTipWidth=0;
+let importedOutline=null,importedAspect=1,outlinePoints=null,selectedPoint=null,dragPoint=null,sourceTipWidth=0,outlineAddPointArmed=false;
 let referenceImage=null,referenceCalibration=null,referenceOrientation=[1,0,0,1,0,0],referenceVisible=true,referenceOpacity=.45,referencePickMode=false,referencePickPoints=[];
 let quadFin="front",quadRatio=.75,quadMode="proportional",quadBoxBase=null,quadRatioFrame=0;
 let quadBoxes={front:"futures",rear:"futures-half"};let quadBoxPositions={front:{basePosition:35,baseLateral:0},rear:{basePosition:35,baseLateral:0}};
@@ -1518,7 +1518,7 @@ function syncOutlineEditorMode(){
  drawOutlineHandles();
 }
 function insertOutlinePointAt(clientX,clientY){
- const svg=$("side-view"),map=outlineViewMap(),segs=getOutlinePoints().segments;let best={distance:Infinity,seg:-1,t:0};
+ const svg=$("side-view"),map=outlineViewMap(),segs=getOutlinePoints().segments;if(!Array.isArray(segs)||!segs.length)return false;let best={distance:Infinity,seg:-1,t:0};
  for(let si=0;si<segs.length;si++)for(let k=0;k<=160;k++){const t=k/160,q=map.toSvg(bezierPoint(segs[si],t),si,0),p=svg.createSVGPoint();p.x=q[0];p.y=q[1];const screen=p.matrixTransform(svg.getScreenCTM()),d=Math.hypot(screen.x-clientX,screen.y-clientY);if(d<best.distance)best={distance:d,seg:si,t};}
  if(best.distance>22||best.seg<0)return false;
  const seg=segs[best.seg],t=Math.max(.001,Math.min(.999,best.t)),lerp=(a,b)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],p01=lerp(seg[0],seg[1]),p12=lerp(seg[1],seg[2]),p23=lerp(seg[2],seg[3]),p012=lerp(p01,p12),p123=lerp(p12,p23),point=lerp(p012,p123);
@@ -1538,7 +1538,7 @@ function deleteOutlineAnchor(){
 }
 function bindOutlineEditor(){
  const svg=$("side-view");
- $("outline-mode-parameter")?.addEventListener("click",()=>{userPrefs.outlineEditMode="parameter";selectedPoint=null;savePrefs();syncOutlineEditorMode();});
+ $("outline-mode-parameter")?.addEventListener("click",()=>{userPrefs.outlineEditMode="parameter";selectedPoint=null;outlineAddPointArmed=false;savePrefs();syncOutlineEditorMode();});
  $("outline-mode-freeform")?.addEventListener("click",()=>{userPrefs.outlineEditMode="freeform";savePrefs();syncOutlineEditorMode();});
  $("outline-add-point")?.addEventListener("click",()=>{outlineAddPointArmed=true;$("outline-mode-description").textContent="Jetzt auf die gewünschte Stelle der Kontur tippen oder klicken.";$("outline-add-point").textContent="Kontur anklicken …";});
  $("outline-delete-point")?.addEventListener("click",deleteOutlineAnchor);
