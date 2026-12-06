@@ -590,3 +590,5 @@ body.settings-open{overflow:hidden!important}
 .geometry-parameters>#shape-controls{margin-bottom:12px}
 .tangent-coupling-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:10px;color:var(--muted)}
 .tangent-coupling-row button{font-size:10px;padding:7px 9px}
+
+#outline-editor[hidden]{display:none!important}
