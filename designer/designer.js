@@ -238,7 +238,7 @@ function applyControlValue(id,value){
  if($(id+"-out"))$(id+"-out").textContent=fmtLength(next)+(id==="cant"?"°":" "+unitLabel());
  if(!controlFrame)controlFrame=requestAnimationFrame(()=>{controlFrame=0;update({interactive:true});});
 }
-function bindRanges(){[...definitions,...foilDefs].forEach(([id])=>{const range=$(id),number=$(id+"-value");if(!range)return;range.addEventListener("input",()=>applyControlValue(id,range.value));range.addEventListener("change",()=>{if(isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform"&&(id==="height"||id==="base"))outlineFixedViewTransform=null;update();finishFinlabHistoryAction();});if(number){number.addEventListener("input",()=>{if(number.value!=="")applyControlValue(id,parseLength(number.value));});number.addEventListener("change",()=>{const v=parseLength(number.value);if(Number.isFinite(v))applyControlValue(id,v);number.value=fmtLength(state[id]);if(isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform"&&(id==="height"||id==="base"))outlineFixedViewTransform=null;update();finishFinlabHistoryAction();});}});}
+function bindRanges(){[...definitions,...foilDefs].forEach(([id])=>{const range=$(id),number=$(id+"-value");if(!range)return;range.addEventListener("input",()=>applyControlValue(id,range.value));range.addEventListener("change",()=>{update();finishFinlabHistoryAction();});if(number){number.addEventListener("input",()=>{if(number.value!=="")applyControlValue(id,parseLength(number.value));});number.addEventListener("change",()=>{const v=parseLength(number.value);if(Number.isFinite(v))applyControlValue(id,v);number.value=fmtLength(state[id]);update();finishFinlabHistoryAction();});}});}
 function templateValues(){frontSpline=null;const values={fin37:{height:114.3,base:110.8251,tip:0,sweep:0},fin25:{height:126.9996,base:194.1022,tip:0,sweep:0},fin7:{height:254,base:183.8071,tip:0,sweep:0},fin15:{height:254,base:180.8438,tip:0,sweep:0},fin21:{height:63.5,base:211.8296439,tip:0,sweep:0},fin20:{height:69.85,base:134.2954472,tip:0,sweep:0}};if(state.setup==="sidebites"&&state.template==="fin37"){const scale=95/sourceSplines.fin37.base;Object.assign(state,{height:sourceSplines.fin37.height*scale,base:95,tip:0,sweep:0});}else{const v=values[state.template];if(v)Object.assign(state,v);}if(state.setup==="twin"&&state.template==="fin25"){const keel=keelBevelGeometry(sourceSplines.fin25.segments,state.keelBevelCut,state.keelBevelHeight);if(Number.isFinite(keel.rootChord))state.base=keel.rootChord;}syncInputs();}
 function syncInputs(){[...definitions,...foilDefs].forEach(([id])=>{if($(id))$(id).value=fmtNum(state[id]??0);if($(id+"-value"))$(id+"-value").value=fmtLength(state[id]??0);});syncKeelBevelControls();}
 $("finType").addEventListener("change",e=>{
@@ -1190,7 +1190,10 @@ function getOutlinePoints(){
 }
 function outlineAt(v){
  const p=getOutlinePoints(),t=Math.max(0,Math.min(1,v)),y=t*state.height;
- if(p.lead?.length&&p.trail?.length){
+ const freeFin7=isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform";
+ // In Fin 7 freeform mode the edited Bezier segments are the only geometry
+ // source. Never let the stale imported lead/trail samples drive the 3D mesh.
+ if(!freeFin7&&p.lead?.length&&p.trail?.length){
   const sample=edge=>{const target=y;let i=edge.findIndex(q=>q[1]>=target);if(i===0)return edge[0][0];if(i<0)return edge[edge.length-1][0];const a=edge[i-1],b=edge[i],d=b[1]-a[1];return d?a[0]+(b[0]-a[0])*(target-a[1])/d:a[0];};
   const rootWidth=Math.max(1e-6,p.base||(p.trail[0][0]-p.lead[0][0])),scale=state.base/rootWidth,offset=state.sweep*t,rootX=p.lead[0][0];return [(sample(p.lead)-rootX)*scale+rootX+offset,(sample(p.trail)-rootX)*scale+rootX+offset];
  }
