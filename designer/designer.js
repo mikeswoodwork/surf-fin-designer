@@ -1236,7 +1236,6 @@ function drawOutlineHandles(refreshFields=true){
  const segs=getOutlinePoints().segments,map=outlineViewMap(),els=[],lines=[],anchorHits=[],tangentHits=[];
  if(!Array.isArray(segs)){group.replaceChildren();tg.replaceChildren();selectedPoint=null;updateTangentFields();return;}
  segs.forEach((seg,si)=>{
-  [[0,1],[3,2]].forEach(([ai,hi])=>{const a=map.toSvg(seg[ai],si,ai),h=map.toSvg(seg[hi],si,hi);lines.push('<line class="tangent-line" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+h[0]+'" y2="'+h[1]+'"/>');});
   seg.forEach((p,pi)=>{
    if(pi===0&&si>0)return;
    if(state.template==="fin25"&&si===segs.length-1&&pi===3)return;
@@ -1247,6 +1246,11 @@ function drawOutlineHandles(refreshFields=true){
    els.push('<circle class="'+(anchor?'outline-handle':'tangent-handle')+(active?' selected':'')+'" data-seg="'+si+'" data-cp="'+pi+'" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+(anchor?(active?7:5):(active?6:4))+'"/>');
   });
  });
+ // One visible tangent axis per linked anchor; independent handles get separate guides.
+ const line=(a,b)=>{const p=map.toSvg(a),q=map.toSvg(b);lines.push('<line class="tangent-line" x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'"/>');};
+ line(segs[0][0],segs[0][1]);
+ for(let si=1;si<segs.length;si++){const prev=segs[si-1],cur=segs[si],anchor=cur[0];if(getOutlinePoints().unlinkedAnchors?.includes(si-1)){line(prev[3],prev[2]);line(anchor,cur[1]);}else line(prev[2],cur[1]);}
+ const last=segs[segs.length-1];line(last[3],last[2]);
  group.innerHTML=anchorHits.join("")+els.filter(s=>s.includes("outline-handle")).join("");
  tg.innerHTML=lines.join("")+tangentHits.join("")+els.filter(s=>s.includes("tangent-handle")).join("");
  $("representative-handles")?.replaceChildren();if(refreshFields)updateTangentFields();
