@@ -592,3 +592,18 @@ body.settings-open{overflow:hidden!important}
 .tangent-coupling-row button{font-size:10px;padding:7px 9px}
 
 #outline-editor[hidden]{display:none!important}
+
+
+/* V3.10: independent Fin 7 anchors and touch-first fullscreen outline tools */
+.outline-fullscreen-tools{display:none;align-items:center;gap:7px}
+.outline-fullscreen-tools[hidden]{display:none!important}
+.outline-fullscreen-tools button{min-height:40px;min-width:76px;padding:8px 11px;font-size:12px;touch-action:manipulation}
+.outline-fullscreen-tools button:disabled{opacity:.42;cursor:not-allowed}
+.outline-fullscreen-tools button.is-armed{background:#d97832!important;border-color:#d97832!important;color:#202426!important}
+.side-view-fullscreen-active .outline-fullscreen-tools{display:flex}
+@media(max-width:700px){
+ .side-view-fullscreen-active .view-card-head{gap:7px}
+ .side-view-fullscreen-active .side-view-actions{gap:6px;flex-wrap:nowrap}
+ .side-view-fullscreen-active .outline-fullscreen-tools{gap:5px}
+ .side-view-fullscreen-active .outline-fullscreen-tools button{min-width:66px;min-height:42px;padding:8px 9px;font-size:11px}
+}
