@@ -1398,15 +1398,22 @@ function bindProfileEditors(){
 }
 
 function syncOutlineParametersAfterEdit(finalizeHeight=false){
- // Keep the editable outline's own coordinate-space height in sync with its
- // actual Bezier span, but never overwrite the user's physical fin height.
- // outlineDisplayPoint() and outlineAt() map this reference span to state.height.
  const shape=getOutlinePoints(),segs=shape.segments||[];
- const ys=segs.flatMap(seg=>Array.from({length:121},(_,i)=>bezierPoint(seg,i/120)[1])).filter(Number.isFinite);
- const outlineSpan=Math.max(1,...ys);
- // Fin 7 freeform editing keeps its original model coordinate frame fixed.
- // Recomputing shape.height while dragging rescales every other anchor visually.
- if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")shape.height=outlineSpan;
+ if(isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform"){
+  // Treat the manually edited Bézier span as the real physical fin height.
+  // Rebase local coordinates after each edit so other anchors keep their
+  // physical positions while state.height (the height slider) is synchronized.
+  const referenceHeight=Math.max(1,shape.height||state.height),actualSpan=outlineSpanY();
+  if(Number.isFinite(actualSpan)&&actualSpan>1e-6&&Math.abs(actualSpan-referenceHeight)>1e-7){
+   const factor=referenceHeight/actualSpan;
+   for(const seg of segs)for(const point of seg)point[1]*=factor;
+   state.height=state.height*actualSpan/referenceHeight;
+   shape.height=referenceHeight;
+  }
+ }else{
+  const ys=segs.flatMap(seg=>Array.from({length:121},(_,i)=>bezierPoint(seg,i/120)[1])).filter(Number.isFinite);
+  shape.height=Math.max(1,...ys);
+ }
  syncKeelBevelParametersFromOutline();
  syncInputs();
 }
