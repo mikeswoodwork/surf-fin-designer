@@ -1360,7 +1360,7 @@ function nudgeOutlinePoint(segIndex,cp,dx,dy){
  markQuadRearEdited();
  const segs=getOutlinePoints().segments,seg=segs[segIndex];if(!seg)return;
  const p=[seg[cp][0]+dx,seg[cp][1]+dy];
- if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(segIndex,cp,p);}else seg[cp]=p;
+ if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(segIndex,cp,p);}else{seg[cp]=p;syncCoupledTangent(segIndex,cp);}
  selectEditorPoint("outline",segIndex,cp);syncOutlineParametersAfterEdit(true);update({interactive:true});finishFinlabHistoryAction();requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg=\""+segIndex+"\" ][data-cp=\""+cp+"\"]");h?.focus({preventScroll:true});});
 }
 function bindPointKeyboard(){
@@ -1545,7 +1545,7 @@ function deleteOutlineAnchor(){
 }
 function bindOutlineEditor(){
  const svg=$("side-view");
- $("outline-mode-parameter")?.addEventListener("click",()=>{userPrefs.outlineEditMode="parameter";selectedPoint=null;outlineAddPointArmed=false;savePrefs();syncOutlineEditorMode();});
+ $("outline-mode-parameter")?.addEventListener("click",()=>{userPrefs.outlineEditMode="parameter";selectedPoint=null;outlineAddPointArmed=false;$("outline-add-point").textContent="＋ Punkt hinzufügen";savePrefs();syncOutlineEditorMode();});
  $("outline-mode-freeform")?.addEventListener("click",()=>{userPrefs.outlineEditMode="freeform";savePrefs();syncOutlineEditorMode();});
  $("outline-add-point")?.addEventListener("click",()=>{outlineAddPointArmed=true;$("outline-mode-description").textContent="Jetzt auf die gewünschte Stelle der Kontur tippen oder klicken.";$("outline-add-point").textContent="Kontur anklicken …";});
  $("outline-delete-point")?.addEventListener("click",deleteOutlineAnchor);
