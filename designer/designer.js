@@ -1656,7 +1656,7 @@ function deleteOutlineAnchor(){
 function bindOutlineEditor(){
  const svg=$("side-view");
  $("outline-mode-parameter")?.addEventListener("click",()=>{outlineFixedViewTransform=null;userPrefs.outlineEditMode="parameter";selectedPoint=null;outlineAddPointArmed=false;$("outline-add-point").textContent="＋ Punkt hinzufügen";$("fullscreen-outline-add")?.classList.remove("is-armed");$("fullscreen-outline-add")?.setAttribute("aria-pressed","false");savePrefs();syncOutlineEditorMode();update({skipSave:true});});
- $("outline-mode-freeform")?.addEventListener("click",()=>{outlineFixedViewTransform=null;userPrefs.outlineEditMode="freeform";savePrefs();syncOutlineEditorMode();});
+ $("outline-mode-freeform")?.addEventListener("click",()=>{outlineFixedViewTransform=null;userPrefs.outlineEditMode="freeform";savePrefs();syncOutlineEditorMode();update({skipSave:true});});
  const armOutlinePointInsert=()=>{
   if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return;
   outlineAddPointArmed=true;
