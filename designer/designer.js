@@ -1520,7 +1520,7 @@ function syncOutlineEditorMode(){
  drawOutlineHandles();
 }
 function insertOutlinePointAt(clientX,clientY){
- const svg=$("side-view"),map=outlineViewMap(),segs=getOutlinePoints().segments;if(!Array.isArray(segs)||!segs.length)return false;let best={distance:Infinity,seg:-1,t:0};
+ const svg=$("side-view"),segs=getOutlinePoints().segments;if(!Array.isArray(segs)||!segs.length)return false;const map=outlineViewMap();let best={distance:Infinity,seg:-1,t:0};
  for(let si=0;si<segs.length;si++)for(let k=0;k<=160;k++){const t=k/160,q=map.toSvg(bezierPoint(segs[si],t),si,0),p=svg.createSVGPoint();p.x=q[0];p.y=q[1];const screen=p.matrixTransform(svg.getScreenCTM()),d=Math.hypot(screen.x-clientX,screen.y-clientY);if(d<best.distance)best={distance:d,seg:si,t};}
  if(best.distance>22||best.seg<0)return false;
  const seg=segs[best.seg],t=Math.max(.001,Math.min(.999,best.t)),lerp=(a,b)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],p01=lerp(seg[0],seg[1]),p12=lerp(seg[1],seg[2]),p23=lerp(seg[2],seg[3]),p012=lerp(p01,p12),p123=lerp(p12,p23),point=lerp(p012,p123);
