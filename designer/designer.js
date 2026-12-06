@@ -432,66 +432,34 @@ function freeformFin7HasMultipleScanlineIntervals(){
  const n=160,span=outlineSpanY();for(let i=1;i<n;i++){const hits=bezierHitsAt(getOutlinePoints().segments||[],span*i/n);if(hits.length>2)return true;}return false;
 }
 function makeFin7MultiIntervalMesh(interactive=false){
- // Experimental edge-to-edge sweep for concave Fin 7 outlines.
- // The canonical closed Bezier contour is sampled in path order, split at
- // its highest point, then both unequal-length edges are independently
- // arc-length-normalized so they meet at one shared tip.
- const H=state.height,segments=interactive?64:720,chordSteps=interactive?16:40,shape=getOutlinePoints(),src=sourceSplines.fin7;
- const scaleX=state.base/(shape.base||src.base),scaleZ=H/Math.max(1e-6,outlineSpanY()),span=outlineSpanY();
- const contour=[];
- for(const seg of (shape.segments||[])){
-  for(let k=0;k<32;k++){const p=bezierPoint(seg,k/32);if(!contour.length||Math.hypot(p[0]-contour[contour.length-1][0],p[1]-contour[contour.length-1][1])>1e-6)contour.push(p);}
- }
- const lastSeg=shape.segments?.[shape.segments.length-1];if(lastSeg){const p=bezierPoint(lastSeg,1);if(!contour.length||Math.hypot(p[0]-contour[contour.length-1][0],p[1]-contour[contour.length-1][1])>1e-6)contour.push(p);}
- if(contour.length<8)throw new Error("Fin 7 Edge-Sweep: Kontur zu kurz.");
- let tipIndex=0;for(let i=1;i<contour.length;i++)if(contour[i][1]>contour[tipIndex][1])tipIndex=i;
- if(tipIndex<2||tipIndex>contour.length-3)throw new Error("Fin 7 Edge-Sweep: gemeinsame Spitze konnte nicht eindeutig erkannt werden.");
- const makeArcTable=pts=>{const lengths=[0];for(let i=1;i<pts.length;i++)lengths.push(lengths[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return {pts,lengths,total:lengths[lengths.length-1]};};
- const sampleArc=(tab,u)=>{const target=Math.max(0,Math.min(1,u))*tab.total;let lo=0,hi=tab.lengths.length-1;while(lo+1<hi){const m=(lo+hi)>>1;if(tab.lengths[m]<target)lo=m;else hi=m;}const d=tab.lengths[hi]-tab.lengths[lo],t=d?(target-tab.lengths[lo])/d:0;return [tab.pts[lo][0]+(tab.pts[hi][0]-tab.pts[lo][0])*t,tab.pts[lo][1]+(tab.pts[hi][1]-tab.pts[lo][1])*t];};
- const edgeA=makeArcTable(contour.slice(0,tipIndex+1)),edgeB=makeArcTable(contour.slice(tipIndex).reverse());
- if(edgeA.total<1e-5||edgeB.total<1e-5)throw new Error("Fin 7 Edge-Sweep: eine Konturkante ist degeneriert.");
- const positions=[],indices=[],grid=[];const addVertex=(x,y,z)=>{positions.push(x,y,z);return positions.length/3-1;};
- const top=[],bottom=[],rows=segments+1;
- for(let i=0;i<rows;i++){
-  const v=i/segments,pa=sampleArc(edgeA,v),pb=sampleArc(edgeB,v);
-  // Both independent arc-length parameters terminate at the exact same
-  // contour vertex. Preserve the editable outline while applying setup scale.
-  const ax=pa[0]*scaleX,bx=pb[0]*scaleX,z=((pa[1]+pb[1])*.5)*scaleZ;
-  const tipFade=Math.pow(Math.max(0,1-v),.85),thickness=i===segments?0:frontThicknessAt(v)*tipFade;
-  const a=[],b=[];
-  if(i===segments){const apex=addVertex((ax+bx)*.5,0,z);for(let j=0;j<=chordSteps;j++){a.push(apex);b.push(apex);}}
-  else for(let j=0;j<=chordSteps;j++){
-   const u=j/chordSteps,x=ax+(bx-ax)*u+state.sweep*v;
-   const f=profile(u,Math.max(0,thickness)),cant=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;
-   a.push(addVertex(x,f.top+cant,z));b.push(addVertex(x,f.bottom+cant,z));
-  }
-  top.push(a);bottom.push(b);
- }
+ const H=state.height,B=state.base,th=state.thickness,segments=interactive?48:720,chordSteps=interactive?12:32,shape=getOutlinePoints(),src=sourceSplines.fin7,scale=state.base/(shape.base||src.base),tipCorrection=state.tip-sourceTipWidth,shiftCorrection=state.sweep-(shape.sweep||0)*scale,span=outlineSpanY();
+ const rows=Array.from({length:segments+1},(_,i)=>{const v=i/segments,hits=bezierHitsAt(shape.segments||[],span*v);const intervals=[];for(let k=0;k+1<hits.length;k+=2){let left=hits[k]*scale,right=hits[k+1]*scale;const shift=shiftCorrection*v,tip=tipCorrection*v*.5;intervals.push([left+shift-tip,right+shift+tip]);}return {v,intervals};});
+ const positions=[],indices=[],grid=[];let components=0;
+ const addVertex=(x,y,z)=>{positions.push(x,y,z);return positions.length/3-1;};
  const addQuad=(a,b,c,d)=>indices.push(a,b,d,b,c,d);
- for(let i=0;i<segments-1;i++)for(let j=0;j<chordSteps;j++){
-  addQuad(top[i][j],top[i+1][j],top[i+1][j+1],top[i][j+1]);
-  addQuad(bottom[i][j],bottom[i][j+1],bottom[i+1][j],bottom[i+1][j+1]);
+ const maxIntervals=Math.max(0,...rows.map(r=>r.intervals.length));
+ for(let interval=0;interval<maxIntervals;interval++){
+  const valid=rows.map((r,i)=>r.intervals[interval]?i:-1).filter(i=>i>=0);if(valid.length<2)continue;components++;
+  const top=[],bottom=[],rowWidth=chordSteps+1;
+  for(const ri of valid){const {v}=rows[ri],[left,right]=rows[ri].intervals[interval],z=H*v,t=frontThicknessAt(v),a=[],b=[];
+   // The foil spline is defined over the complete root-to-tip chord, not
+   // independently over each disconnected scanline interval. Keep its global
+   // chord coordinate when a concave outline produces multiple intervals.
+   const rowIntervals=rows[ri].intervals,globalLeft=Math.min(...rowIntervals.map(q=>q[0])),globalRight=Math.max(...rowIntervals.map(q=>q[1])),globalChord=Math.max(1e-6,globalRight-globalLeft);
+   for(let j=0;j<=chordSteps;j++){const local=j/chordSteps,x=left+(right-left)*local,u=Math.max(0,Math.min(1,(x-globalLeft)/globalChord)),f=profile(u,Math.max(t,.1)),cant=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;a.push(addVertex(x,f.top+cant,z));b.push(addVertex(x,f.bottom+cant,z));}
+   top.push(a);bottom.push(b);
+  }
+  for(let r0=0;r0<valid.length-1;r0++){
+   if(valid[r0+1]!==valid[r0]+1)continue;
+   for(let j=0;j<chordSteps;j++){addQuad(top[r0][j],top[r0+1][j],top[r0+1][j+1],top[r0][j+1]);addQuad(bottom[r0][j],bottom[r0][j+1],bottom[r0+1][j],bottom[r0+1][j+1]);}
+   addQuad(top[r0][0],bottom[r0][0],bottom[r0+1][0],top[r0+1][0]);addQuad(top[r0][chordSteps],top[r0+1][chordSteps],bottom[r0+1][chordSteps],bottom[r0][chordSteps]);
+  }
+  const cap=(r,reverse)=>{for(let j=0;j<chordSteps;j++){if(reverse)addQuad(top[r][j],bottom[r][j],bottom[r][j+1],top[r][j+1]);else addQuad(top[r][j],top[r][j+1],bottom[r][j+1],bottom[r][j]);}};
+  cap(0,true);cap(valid.length-1,false);
+  const stride=Math.max(1,Math.round(valid.length/28));
+  for(let r=0;r<valid.length;r+=stride)for(let j=0;j<chordSteps;j++){const a=top[r][j],b=top[r][j+1],c=bottom[r][j],d=bottom[r][j+1];grid.push(...positions.slice(a*3,a*3+3),...positions.slice(b*3,b*3+3),...positions.slice(c*3,c*3+3),...positions.slice(d*3,d*3+3));}
  }
- const apex=top[segments][0];
- for(let j=0;j<chordSteps;j++){
-  indices.push(top[segments-1][j],apex,top[segments-1][j+1]);
-  indices.push(bottom[segments-1][j],bottom[segments-1][j+1],apex);
- }
- for(let i=0;i<segments-1;i++){
-  addQuad(top[i][0],bottom[i][0],bottom[i+1][0],top[i+1][0]);
-  addQuad(top[i][chordSteps],top[i+1][chordSteps],bottom[i+1][chordSteps],bottom[i][chordSteps]);
- }
- indices.push(top[segments-1][0],bottom[segments-1][0],apex);
- indices.push(top[segments-1][chordSteps],apex,bottom[segments-1][chordSteps]);
- for(let j=0;j<chordSteps;j++)addQuad(top[0][j],top[0][j+1],bottom[0][j+1],bottom[0][j]);
- // Inspection grid follows the same edge-to-edge parameterization.
- const stride=Math.max(1,Math.round(segments/28));
- for(let i=0;i<=segments;i+=stride)for(let j=0;j<chordSteps;j++){
-  const a=top[i][j],b=top[i][j+1],c=bottom[i][j],d=bottom[i][j+1];
-  grid.push(...positions.slice(a*3,a*3+3),...positions.slice(b*3,b*3+3),...positions.slice(c*3,c*3+3),...positions.slice(d*3,d*3+3));
- }
- const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
- return {geo,gridPositions:grid,components:1};
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();return {geo,gridPositions:grid,components};
 }
 function makeFin(interactive=false,historyRestore=false){if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);}
  const freeFin7=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform",outlineShape=getOutlinePoints(),H=state.height*(freeFin7?outlineSpanY()/Math.max(1,outlineShape.height||state.height):1),B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?(historyRestore?120:48):(state.setup==="twin"&&state.template==="fin25"?220:1000),chordSteps=interactive?(historyRestore?18:10):(state.setup==="twin"&&state.template==="fin25"?24:36),verts=[],indices=[];
