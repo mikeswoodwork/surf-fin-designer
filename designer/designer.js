@@ -427,6 +427,10 @@ function addFin25CutPlaneOverlay(mesh){
  for(const [x,z] of [[Cx,Cz],[Dx,Dz]]){const marker=new THREE.Mesh(new THREE.SphereGeometry(1.8,12,8),new THREE.MeshBasicMaterial({color:0xffc36c,depthTest:false}));marker.position.set(x,0,z);marker.renderOrder=22;group.add(marker);}
  mesh.add(group);
 }
+function freeformFin7HasMultipleScanlineIntervals(){
+ if(!(state.setup==="single"&&state.template==="fin7"&&userPrefs.outlineEditMode==="freeform"))return false;
+ const n=160,span=outlineSpanY();for(let i=1;i<n;i++){const hits=bezierHitsAt(getOutlinePoints().segments||[],span*i/n);if(hits.length>2)return true;}return false;
+}
 function makeFin(interactive=false,historyRestore=false){if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);}
  const freeFin7=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform",outlineShape=getOutlinePoints(),H=state.height*(freeFin7?outlineSpanY()/Math.max(1,outlineShape.height||state.height):1),B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?(historyRestore?120:48):(state.setup==="twin"&&state.template==="fin25"?220:1000),chordSteps=interactive?(historyRestore?18:10):(state.setup==="twin"&&state.template==="fin25"?24:36),verts=[],indices=[];
  // Two foil surfaces; z is span, x is chord, y is thickness.
