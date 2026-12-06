@@ -1204,14 +1204,21 @@ function outlineViewMap(){
  if(freeFin7&&outlineFixedViewTransform){
   ({minX,minY,maxX,maxY,scale,ox,oy}=outlineFixedViewTransform);
  }else{
-  minX=Math.min(...xs);maxX=Math.max(...xs);minY=Math.min(0,...ys);maxY=Math.max(state.height,...ys);
+  const rawMinX=Math.min(...xs),rawMaxX=Math.max(...xs),rawMinY=Math.min(0,...ys),rawMaxY=Math.max(state.height,...ys);
+  if(freeFin7){
+   const padX=Math.max(24,(rawMaxX-rawMinX)*.18),padY=Math.max(24,state.height*.18);
+   minX=rawMinX-padX;maxX=rawMaxX+padX;minY=rawMinY-padY;maxY=rawMaxY+padY;
+  }else{minX=rawMinX;maxX=rawMaxX;minY=rawMinY;maxY=rawMaxY;}
   scale=Math.min(290/Math.max(1,maxX-minX),330/Math.max(1,maxY-minY));
   ox=(320-(maxX-minX)*scale)/2;oy=(360-(maxY-minY)*scale)/2;
   if(freeFin7)outlineFixedViewTransform={minX,minY,maxX,maxY,scale,ox,oy};
  }
  const toScreen=([x,y])=>[ox+(x-minX)*scale,360-oy-(y-minY)*scale];
  const displayToSvg=[scale,0,0,-scale,ox-minX*scale,360-oy+minY*scale];
- return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw),sc=state.base/(shape.base||src.base),t=shown[1]/state.height,tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [(shown[0]-shift-sign*tip)/sc,shown[1]*(shape.height||src.height)/state.height];}};
+ // Freeze model mapping at map creation. state dimensions are synchronized
+ // during dragging; reading live values here caused pointer/tangent drift.
+ const mapHeight=state.height,mapBase=state.base,mapTip=state.tip,mapSweep=state.sweep,shapeHeight=shape.height||src.height,shapeBase=shape.base||src.base;
+ return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw),sc=mapBase/shapeBase,t=shown[1]/mapHeight,tip=(mapTip-sourceTipWidth)*t*.5,shift=(mapSweep-(shape.sweep||0)*sc)*t;return [(shown[0]-shift-sign*tip)/sc,shown[1]*shapeHeight/mapHeight];}};
 }
 function bezierOutlinePath(map){
  const segs=getOutlinePoints().segments;if(!segs?.length)return "";
@@ -1400,15 +1407,20 @@ function bindProfileEditors(){
 function syncOutlineParametersAfterEdit(finalizeHeight=false){
  const shape=getOutlinePoints(),segs=shape.segments||[];
  if(isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform"){
-  // Treat the manually edited Bézier span as the real physical fin height.
-  // Rebase local coordinates after each edit so other anchors keep their
-  // physical positions while state.height (the height slider) is synchronized.
+  // Keep Bézier control points in their own coordinate system. Update physical
+  // dimensions by changing model scale, never by scaling points: this preserves
+  // every tangent vector and every untouched anchor.
   const referenceHeight=Math.max(1,shape.height||state.height),actualSpan=outlineSpanY();
-  if(Number.isFinite(actualSpan)&&actualSpan>1e-6&&Math.abs(actualSpan-referenceHeight)>1e-7){
-   const factor=referenceHeight/actualSpan;
-   for(const seg of segs)for(const point of seg)point[1]*=factor;
+  if(Number.isFinite(actualSpan)&&actualSpan>1e-6){
    state.height=state.height*actualSpan/referenceHeight;
-   shape.height=referenceHeight;
+   shape.height=actualSpan;
+  }
+  const referenceBase=Math.max(1,shape.base||state.base);
+  const rootA=segs[0]?.[0],rootB=segs[segs.length-1]?.[3];
+  const actualRootChord=rootA&&rootB?Math.abs(rootB[0]-rootA[0]):referenceBase;
+  if(Number.isFinite(actualRootChord)&&actualRootChord>1e-6){
+   state.base=state.base*actualRootChord/referenceBase;
+   shape.base=actualRootChord;
   }
  }else{
   const ys=segs.flatMap(seg=>Array.from({length:121},(_,i)=>bezierPoint(seg,i/120)[1])).filter(Number.isFinite);
