@@ -1275,7 +1275,7 @@ function updateTangentFields(){
  if(formWrap){
   const sel=selectedPoint;
   if(!sel||sel.cp===0||sel.cp===3){
-   const anchorIndex=sel?outlineAnchorIndex(sel):-1,valid=anchorIndex>=0&&anchorIndex<getOutlinePoints().segments.length-1,unlinked=valid&&getOutlinePoints().unlinkedAnchors?.includes(anchorIndex);
+   const anchorIndex=sel?outlineAnchorIndex(sel):-1,outlineSegments=getOutlinePoints().segments||[],valid=anchorIndex>=0&&anchorIndex<outlineSegments.length-1,unlinked=valid&&getOutlinePoints().unlinkedAnchors?.includes(anchorIndex);
    $("outline-delete-point").disabled=!valid;
    formWrap.innerHTML=valid?'<div class="tangent-coupling-row"><span>Übergang am Ankerpunkt</span><button id="toggle-tangent-coupling" class="secondary" type="button">' +(unlinked?"Tangenten koppeln":"Tangenten entkoppeln")+'</button></div><small>'+(unlinked?"Beide Tangenten sind unabhängig.":"Beide Tangenten liegen auf einer gemeinsamen Linie.")+'</small>':'<small>Wähle einen inneren Ankerpunkt, um die Tangenten zu koppeln oder zu entkoppeln.</small>';
   }else{
@@ -1503,7 +1503,7 @@ function bindReferenceImage(){
 }
 function outlineAnchorIndex(sel){return sel?.cp===3?sel.seg:sel?.cp===0?sel.seg-1:-1;}
 function toggleOutlineTangentCoupling(){
- if(!selectedPoint||![0,3].includes(selectedPoint.cp))return;const index=outlineAnchorIndex(selectedPoint),shape=getOutlinePoints(),segs=shape.segments;if(index<0||index>=segs.length-1)return;
+ if(!selectedPoint||![0,3].includes(selectedPoint.cp))return;const index=outlineAnchorIndex(selectedPoint),shape=getOutlinePoints(),segs=shape.segments||[];if(index<0||index>=segs.length-1)return;
  shape.unlinkedAnchors=Array.isArray(shape.unlinkedAnchors)?shape.unlinkedAnchors:[];const at=shape.unlinkedAnchors.indexOf(index);if(at>=0){shape.unlinkedAnchors.splice(at,1);syncCoupledTangent(index+1,1);}else shape.unlinkedAnchors.push(index);
  updateTangentFields();drawOutlineHandles(false);finishFinlabHistoryAction();
 }
@@ -1539,7 +1539,7 @@ function mergeBezierSegments(a,b){
 }
 function deleteOutlineAnchor(){
  if(!selectedPoint||![0,3].includes(selectedPoint.cp))return false;const index=selectedPoint.cp===3?selectedPoint.seg:selectedPoint.seg-1,shape=getOutlinePoints(),segs=shape.segments;
- if(index<0||index>=segs.length-1)return false;markQuadRearEdited();segs.splice(index,2,mergeBezierSegments(segs[index],segs[index+1]));
+ if(!Array.isArray(segs)||index<0||index>=segs.length-1)return false;markQuadRearEdited();segs.splice(index,2,mergeBezierSegments(segs[index],segs[index+1]));
  shape.unlinkedAnchors=(shape.unlinkedAnchors||[]).filter(i=>i!==index).map(i=>i>index?i-1:i);selectedPoint={seg:index,cp:0};activeEditorPoint={kind:"outline",seg:index,cp:0};syncOutlineParametersAfterEdit(true);update();finishFinlabHistoryAction();return true;
 }
 function bindOutlineEditor(){
