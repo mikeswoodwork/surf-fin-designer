@@ -452,8 +452,12 @@ function makeFin7MultiIntervalMesh(interactive=false){
   }
   const cap=(r,reverse)=>{for(let j=0;j<chordSteps;j++){if(reverse)addQuad(top[r][j],bottom[r][j],bottom[r][j+1],top[r][j+1]);else addQuad(top[r][j],top[r][j+1],bottom[r][j+1],bottom[r][j]);}};
   cap(0,true);cap(valid.length-1,false);
-  const stride=Math.max(1,Math.round(valid.length/28));
-  for(let r=0;r<valid.length;r+=stride)for(let j=0;j<chordSteps;j++){const a=top[r][j],b=top[r][j+1],c=bottom[r][j],d=bottom[r][j+1];grid.push(...positions.slice(a*3,a*3+3),...positions.slice(b*3,b*3+3),...positions.slice(c*3,c*3+3),...positions.slice(d*3,d*3+3));}
+  const stride=Math.max(1,Math.round(valid.length/24));
+  // Avoid dense, nearly coincident inspection lines where a contour interval
+  // collapses toward a cusp/tip. The surface remains continuous; only the
+  // display grid is thinned in these narrow rows.
+  const fullWidth=Math.max(...valid.map(ri=>{const q=rows[ri].intervals[interval];return q?q[1]-q[0]:0;}));
+  for(let r=0;r<valid.length;r+=stride){const ri=valid[r],q=rows[ri].intervals[interval];if(!q||q[1]-q[0]<Math.max(3,fullWidth*.055))continue;for(let j=0;j<chordSteps;j++){const a=top[r][j],b=top[r][j+1],c=bottom[r][j],d=bottom[r][j+1];grid.push(...positions.slice(a*3,a*3+3),...positions.slice(b*3,b*3+3),...positions.slice(c*3,c*3+3),...positions.slice(d*3,d*3+3));}}
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();return {geo,gridPositions:grid,components};
 }
