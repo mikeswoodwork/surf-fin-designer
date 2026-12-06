@@ -458,7 +458,9 @@ function makeFin7MultiIntervalMesh(interactive=false){
   // contour vertex. Preserve the editable outline while applying setup scale.
   const ax=pa[0]*scaleX,bx=pb[0]*scaleX,z=((pa[1]+pb[1])*.5)*scaleZ;
   const tipFade=Math.pow(Math.max(0,1-v),.85),thickness=i===segments?0:frontThicknessAt(v)*tipFade;
-  const a=[],b=[];for(let j=0;j<=chordSteps;j++){
+  const a=[],b=[];
+  if(i===segments){const apex=addVertex((ax+bx)*.5,0,z);for(let j=0;j<=chordSteps;j++){a.push(apex);b.push(apex);}}
+  else for(let j=0;j<=chordSteps;j++){
    const u=j/chordSteps,x=ax+(bx-ax)*u+state.sweep*v;
    const f=profile(u,Math.max(0,thickness)),cant=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;
    a.push(addVertex(x,f.top+cant,z));b.push(addVertex(x,f.bottom+cant,z));
@@ -466,23 +468,22 @@ function makeFin7MultiIntervalMesh(interactive=false){
   top.push(a);bottom.push(b);
  }
  const addQuad=(a,b,c,d)=>indices.push(a,b,d,b,c,d);
- for(let i=0;i<segments;i++)for(let j=0;j<chordSteps;j++){
+ for(let i=0;i<segments-1;i++)for(let j=0;j<chordSteps;j++){
   addQuad(top[i][j],top[i+1][j],top[i+1][j+1],top[i][j+1]);
   addQuad(bottom[i][j],bottom[i][j+1],bottom[i+1][j],bottom[i+1][j+1]);
  }
- for(let i=0;i<segments;i++){
+ const apex=top[segments][0];
+ for(let j=0;j<chordSteps;j++){
+  indices.push(top[segments-1][j],apex,top[segments-1][j+1]);
+  indices.push(bottom[segments-1][j],bottom[segments-1][j+1],apex);
+ }
+ for(let i=0;i<segments-1;i++){
   addQuad(top[i][0],bottom[i][0],bottom[i+1][0],top[i+1][0]);
   addQuad(top[i][chordSteps],top[i+1][chordSteps],bottom[i+1][chordSteps],bottom[i][chordSteps]);
  }
+ indices.push(top[segments-1][0],bottom[segments-1][0],apex);
+ indices.push(top[segments-1][chordSteps],apex,bottom[segments-1][chordSteps]);
  for(let j=0;j<chordSteps;j++)addQuad(top[0][j],top[0][j+1],bottom[0][j+1],bottom[0][j]);
- // Close the shared apex with a single converged tip vertex; the last
- // sampled row is collapsed to this point to avoid a blunt terminal face.
- const tipA=top[segments][0],tipB=bottom[segments][0];
- for(let j=0;j<chordSteps;j++){
-  const ta=top[segments][j],tb=top[segments][j+1],ba=bottom[segments][j],bb=bottom[segments][j+1];
-  if(j===0)indices.push(top[segments-1][j],top[segments-1][j+1],tipA);
-  if(j===chordSteps-1)indices.push(bottom[segments-1][j],tipB,bottom[segments-1][j+1]);
- }
  // Inspection grid follows the same edge-to-edge parameterization.
  const stride=Math.max(1,Math.round(segments/28));
  for(let i=0;i<=segments;i+=stride)for(let j=0;j<chordSteps;j++){
