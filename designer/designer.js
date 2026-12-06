@@ -17,6 +17,7 @@ const snapEditorPoint=p=>userPrefs.snap?p.map(v=>Math.round(v/5)*5):p;
 const presets={center:{height:120,base:110,tip:42,sweep:30,thickness:8,foilPos:38,cant:0,concavity:0},side:{height:125,base:112,tip:48,sweep:34,thickness:9,foilPos:40,cant:0,concavity:0}};
 const keelBevelDefaults={cut:52.1659,height:12};
 let importedOutline=null,importedAspect=1,outlinePoints=null,selectedPoint=null,dragPoint=null,sourceTipWidth=0,outlineAddPointArmed=false,outlineLastInsertAt=0;
+let outlineFixedViewTransform=null;
 let referenceImage=null,referenceCalibration=null,referenceOrientation=[1,0,0,1,0,0],referenceVisible=true,referenceOpacity=.45,referencePickMode=false,referencePickPoints=[];
 let quadFin="front",quadRatio=.75,quadMode="proportional",quadBoxBase=null,quadRatioFrame=0;
 let quadBoxes={front:"futures",rear:"futures-half"};let quadBoxPositions={front:{basePosition:35,baseLateral:0},rear:{basePosition:35,baseLateral:0}};
@@ -1161,12 +1162,19 @@ function outlineSideSign(p){const hits=rawSplineIntersections(p[1]);if(hits.leng
 function outlineDisplayPoint(p,sign=outlineSideSign(p)){const shape=getOutlinePoints(),src=sourceSplines[state.template]||sourceSplines.fin37,sc=state.base/(shape.base||src.base),ys=state.height/(shape.height||src.height),t=p[1]/(shape.height||src.height),tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [p[0]*sc+shift+sign*tip,p[1]*ys];}
 function outlineViewMap(){
  const shape=getOutlinePoints(),segs=shape.segments,src=sourceSplines[state.template]||sourceSplines.fin37;
- // The 2D view renders each template in its stored coordinate frame without rotation or reflection.
- // Fin 37 intentionally keeps the native PDF direction: its trailing edge lies at negative X.
  const displayPoint=p=>outlineDisplayPoint(p);
  const pts=[];segs.forEach(seg=>{for(let i=0;i<=80;i++)pts.push(displayPoint(bezierPoint(seg,i/80)));});
- const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(0,...ys),maxY=Math.max(state.height,...ys);
- const scale=Math.min(290/Math.max(1,maxX-minX),330/Math.max(1,maxY-minY)),ox=(320-(maxX-minX)*scale)/2,oy=(360-(maxY-minY)*scale)/2;
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ const freeFin7=isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform";
+ let minX,minY,scale,ox,oy,maxX,maxY;
+ if(freeFin7&&outlineFixedViewTransform){
+  ({minX,minY,maxX,maxY,scale,ox,oy}=outlineFixedViewTransform);
+ }else{
+  minX=Math.min(...xs);maxX=Math.max(...xs);minY=Math.min(0,...ys);maxY=Math.max(state.height,...ys);
+  scale=Math.min(290/Math.max(1,maxX-minX),330/Math.max(1,maxY-minY));
+  ox=(320-(maxX-minX)*scale)/2;oy=(360-(maxY-minY)*scale)/2;
+  if(freeFin7)outlineFixedViewTransform={minX,minY,maxX,maxY,scale,ox,oy};
+ }
  const toScreen=([x,y])=>[ox+(x-minX)*scale,360-oy-(y-minY)*scale];
  const displayToSvg=[scale,0,0,-scale,ox-minX*scale,360-oy+minY*scale];
  return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw),sc=state.base/(shape.base||src.base),t=shown[1]/state.height,tip=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(shape.sweep||0)*sc)*t;return [(shown[0]-shift-sign*tip)/sc,shown[1]*(shape.height||src.height)/state.height];}};
@@ -1182,13 +1190,23 @@ function bezierAnchor(segIndex,cpIndex){
  return cpIndex===1?seg[0]:seg[3];
 }
 function syncBezierJoin(segIndex,cpIndex,point){
-  // Move only the selected anchor. Keep the adjacent segment endpoint coincident,
-  // but leave every tangent/control point at its own coordinates.
-  const segs=getOutlinePoints().segments,seg=segs[segIndex];
-  if(!seg)return;
-  seg[cpIndex]=[point[0],point[1]];
-  if(cpIndex===0&&segIndex>0)segs[segIndex-1][3]=seg[0];
-  if(cpIndex===3&&segIndex<segs.length-1)segs[segIndex+1][0]=seg[3];
+ const segs=getOutlinePoints().segments,seg=segs[segIndex];
+ if(!seg)return;
+ const old=seg[cpIndex],dx=point[0]-old[0],dy=point[1]-old[1];
+ seg[cpIndex]=[point[0],point[1]];
+ // A shared anchor belongs to both adjacent Bezier segments. Translate only
+ // its two tangent handles with it; unrelated anchors remain untouched.
+ if(cpIndex===0){
+  seg[1]=[seg[1][0]+dx,seg[1][1]+dy];
+  if(segIndex>0){
+   const prev=segs[segIndex-1];prev[3]=seg[0];prev[2]=[prev[2][0]+dx,prev[2][1]+dy];
+  }
+ }else if(cpIndex===3){
+  seg[2]=[seg[2][0]+dx,seg[2][1]+dy];
+  if(segIndex<segs.length-1){
+   const next=segs[segIndex+1];next[0]=seg[3];next[1]=[next[1][0]+dx,next[1][1]+dy];
+  }
+ }
 }
 function representativeDefinitions(){
  const h=Math.max(1,state.height),at=t=>{const pair=outlineAt(t);return [pair[0],pair[1],h*t];};
@@ -1553,8 +1571,8 @@ function deleteOutlineAnchor(){
 }
 function bindOutlineEditor(){
  const svg=$("side-view");
- $("outline-mode-parameter")?.addEventListener("click",()=>{userPrefs.outlineEditMode="parameter";selectedPoint=null;outlineAddPointArmed=false;$("outline-add-point").textContent="＋ Punkt hinzufügen";$("fullscreen-outline-add")?.classList.remove("is-armed");$("fullscreen-outline-add")?.setAttribute("aria-pressed","false");savePrefs();syncOutlineEditorMode();});
- $("outline-mode-freeform")?.addEventListener("click",()=>{userPrefs.outlineEditMode="freeform";savePrefs();syncOutlineEditorMode();});
+ $("outline-mode-parameter")?.addEventListener("click",()=>{outlineFixedViewTransform=null;userPrefs.outlineEditMode="parameter";selectedPoint=null;outlineAddPointArmed=false;$("outline-add-point").textContent="＋ Punkt hinzufügen";$("fullscreen-outline-add")?.classList.remove("is-armed");$("fullscreen-outline-add")?.setAttribute("aria-pressed","false");savePrefs();syncOutlineEditorMode();});
+ $("outline-mode-freeform")?.addEventListener("click",()=>{outlineFixedViewTransform=null;userPrefs.outlineEditMode="freeform";savePrefs();syncOutlineEditorMode();});
  const armOutlinePointInsert=()=>{
   if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return;
   outlineAddPointArmed=true;
