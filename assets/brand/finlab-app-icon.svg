@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#202427"/>
+<path d="M108 292 C145 223 194 147 270 105 C307 85 351 82 379 93 C391 98 389 107 373 118 C326 149 311 193 317 292 Z" fill="#292e31" stroke="#f47b20" stroke-width="5" stroke-linejoin="round"/>
+<path d="M108 292H317" fill="none" stroke="#f47b20" stroke-width="5"/>
+<text x="256" y="382" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="82" font-weight="800" letter-spacing="8" fill="#f3f1eb"><tspan>FIN</tspan><tspan fill="#f47b20">LAB</tspan></text>
+</svg>
