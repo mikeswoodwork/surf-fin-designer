@@ -1230,8 +1230,10 @@ function bindRepresentativeEditor(svg){
  const finish=e=>{if(!drag||drag.pointerId!==e.pointerId)return;drag=null;update();finishFinlabHistoryAction();};
  svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);
 }
+function isFin7FreeformTest(){return state.setup==="single"&&state.template==="fin7";}
 function drawOutlineHandles(refreshFields=true){
  const group=$("outline-handles"),tg=$("tangent-handles");if(!group||!tg)return;
+ if(!isFin7FreeformTest()){group.replaceChildren();tg.replaceChildren();$("representative-handles")?.replaceChildren();return;}
  if(userPrefs.outlineEditMode!=="freeform"){group.replaceChildren();tg.replaceChildren();$("representative-handles")?.replaceChildren();if(refreshFields)updateTangentFields();return;}
  const segs=getOutlinePoints().segments,map=outlineViewMap(),els=[],lines=[],anchorHits=[],tangentHits=[];
  if(!Array.isArray(segs)){group.replaceChildren();tg.replaceChildren();selectedPoint=null;updateTangentFields();return;}
@@ -1256,6 +1258,7 @@ function drawOutlineHandles(refreshFields=true){
  $("representative-handles")?.replaceChildren();if(refreshFields)updateTangentFields();
 }
 function applyTangentFields(interactive=false){
+ if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return;
  const sel=selectedPoint;
  if(!sel||sel.cp===0||sel.cp===3)return;
  const segs=getOutlinePoints().segments,seg=segs?.[sel.seg];
@@ -1369,7 +1372,7 @@ function bindPointKeyboard(){
  document.addEventListener("touchend",focusRange,{capture:true,passive:true});
  document.addEventListener("focusin",e=>{const h=e.target?.closest?.(".handle-hit[data-seg][data-cp]:not([data-kind])");if(h)selectEditorPoint("outline",h.dataset.seg,h.dataset.cp);});
  document.addEventListener("keydown",e=>{
-  if((e.key==="Delete"||e.key==="Backspace")&&userPrefs.outlineEditMode==="freeform"&&selectedPoint&&!["input","textarea","select"].includes(e.target?.tagName?.toLowerCase())){if(deleteOutlineAnchor()){e.preventDefault();e.stopPropagation();return;}}
+  if((e.key==="Delete"||e.key==="Backspace")&&isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform"&&selectedPoint&&!["input","textarea","select"].includes(e.target?.tagName?.toLowerCase())){if(deleteOutlineAnchor()){e.preventDefault();e.stopPropagation();return;}}
   if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;
   const tag=e.target?.tagName?.toLowerCase();
   if(tag==="input"&&e.target.type==="range"){
@@ -1503,6 +1506,7 @@ function bindReferenceImage(){
 }
 function outlineAnchorIndex(sel){return sel?.cp===3?sel.seg:sel?.cp===0?sel.seg-1:-1;}
 function toggleOutlineTangentCoupling(){
+ if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return;
  if(!selectedPoint||![0,3].includes(selectedPoint.cp))return;const index=outlineAnchorIndex(selectedPoint),shape=getOutlinePoints(),segs=shape.segments||[];if(index<0||index>=segs.length-1)return;
  shape.unlinkedAnchors=Array.isArray(shape.unlinkedAnchors)?shape.unlinkedAnchors:[];const at=shape.unlinkedAnchors.indexOf(index);if(at>=0){shape.unlinkedAnchors.splice(at,1);syncCoupledTangent(index+1,1);}else shape.unlinkedAnchors.push(index);
  updateTangentFields();drawOutlineHandles(false);finishFinlabHistoryAction();
@@ -1515,6 +1519,8 @@ function syncCoupledTangent(segIndex,cpIndex){
  const target=[anchor[0]-dx/norm*len,anchor[1]-dy/norm*len];if(cpIndex===1)segs[segIndex-1][2]=target;else segs[segIndex+1][1]=target;
 }
 function syncOutlineEditorMode(){
+ const enabled=isFin7FreeformTest(),editor=$("outline-editor");if(editor)editor.hidden=!enabled;
+ if(!enabled){selectedPoint=null;outlineAddPointArmed=false;drawOutlineHandles();return;}
  const free=userPrefs.outlineEditMode==="freeform";
  $("outline-mode-parameter")?.classList.toggle("active",!free);$("outline-mode-freeform")?.classList.toggle("active",free);
  $("outline-mode-parameter")?.setAttribute("aria-pressed",String(!free));$("outline-mode-freeform")?.setAttribute("aria-pressed",String(free));
@@ -1525,6 +1531,7 @@ function syncOutlineEditorMode(){
  drawOutlineHandles();
 }
 function insertOutlinePointAt(clientX,clientY){
+ if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return false;
  const svg=$("side-view"),segs=getOutlinePoints().segments;if(!Array.isArray(segs)||!segs.length)return false;const map=outlineViewMap();let best={distance:Infinity,seg:-1,t:0};
  for(let si=0;si<segs.length;si++)for(let k=0;k<=160;k++){const t=k/160,q=map.toSvg(bezierPoint(segs[si],t),si,0),p=svg.createSVGPoint();p.x=q[0];p.y=q[1];const screen=p.matrixTransform(svg.getScreenCTM()),d=Math.hypot(screen.x-clientX,screen.y-clientY);if(d<best.distance)best={distance:d,seg:si,t};}
  if(best.distance>22||best.seg<0)return false;
@@ -1539,6 +1546,7 @@ function mergeBezierSegments(a,b){
  return [[...p0],[(rx*bb-sx*ab)/det,(ry*bb-sy*ab)/det],[(sx*aa-rx*ab)/det,(sy*aa-ry*ab)/det],[...p3]];
 }
 function deleteOutlineAnchor(){
+ if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return false;
  if(!selectedPoint||![0,3].includes(selectedPoint.cp))return false;const index=selectedPoint.cp===3?selectedPoint.seg:selectedPoint.seg-1,shape=getOutlinePoints(),segs=shape.segments;
  if(!Array.isArray(segs)||index<0||index>=segs.length-1)return false;markQuadRearEdited();segs.splice(index,2,mergeBezierSegments(segs[index],segs[index+1]));
  shape.unlinkedAnchors=(shape.unlinkedAnchors||[]).filter(i=>i!==index).map(i=>i>index?i-1:i);selectedPoint={seg:index,cp:0};activeEditorPoint={kind:"outline",seg:index,cp:0};syncOutlineParametersAfterEdit(true);update();finishFinlabHistoryAction();return true;
@@ -1559,10 +1567,10 @@ function bindOutlineEditor(){
   for(const el of candidates){const p=svg.createSVGPoint();p.x=Number(el.getAttribute("cx"));p.y=Number(el.getAttribute("cy"));const screen=p.matrixTransform(svg.getScreenCTM());const distance=Math.hypot(screen.x-clientX,screen.y-clientY);if(distance<bestDistance){bestDistance=distance;best=el;}}
   return bestDistance<=38?best:null;
  };
- svg.addEventListener("pointerdown",e=>{const handle=nearestOutlineHandle(e.clientX,e.clientY);if(!handle)return;e.preventDefault();e.stopPropagation();dragPoint={seg:Number(handle.dataset.seg),cp:Number(handle.dataset.cp),pointerId:e.pointerId,map:outlineViewMap()};selectEditorPoint("outline",dragPoint.seg,dragPoint.cp);svg.setPointerCapture(e.pointerId);requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg='"+selectedPoint.seg+"'][data-cp='"+selectedPoint.cp+"']");h?.focus({preventScroll:true});});});
+ svg.addEventListener("pointerdown",e=>{if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return;const handle=nearestOutlineHandle(e.clientX,e.clientY);if(!handle)return;e.preventDefault();e.stopPropagation();dragPoint={seg:Number(handle.dataset.seg),cp:Number(handle.dataset.cp),pointerId:e.pointerId,map:outlineViewMap()};selectEditorPoint("outline",dragPoint.seg,dragPoint.cp);svg.setPointerCapture(e.pointerId);requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg='"+selectedPoint.seg+"'][data-cp='"+selectedPoint.cp+"']");h?.focus({preventScroll:true});});});
  svg.addEventListener("pointermove",e=>{if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;outlinePending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(outlineFrame)return;outlineFrame=requestAnimationFrame(()=>{outlineFrame=0;const job=outlinePending;if(!job||!dragPoint||dragPoint.pointerId!==job.pointerId)return;const pt=svg.createSVGPoint();pt.x=job.x;pt.y=job.y;const local=pt.matrixTransform(svg.getScreenCTM().inverse()),map=dragPoint.map,p=snapEditorPoint(map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp)),seg=getOutlinePoints().segments[dragPoint.seg],cp=dragPoint.cp;markQuadRearEdited();if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(dragPoint.seg,cp,p);}else{seg[cp]=p;syncCoupledTangent(dragPoint.seg,cp);}syncOutlineParametersAfterEdit(false);$("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false);});});
- svg.addEventListener("click",e=>{if(userPrefs.outlineEditMode==="freeform"&&outlineAddPointArmed){if(insertOutlinePointAt(e.clientX,e.clientY)){outlineAddPointArmed=false;$("outline-add-point").textContent="＋ Punkt hinzufügen";syncOutlineEditorMode();}}});
- svg.addEventListener("dblclick",e=>{if(userPrefs.outlineEditMode!=="freeform"||Date.now()-outlineLastInsertAt<400)return;e.preventDefault();insertOutlinePointAt(e.clientX,e.clientY);});
+ svg.addEventListener("click",e=>{if(isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform"&&outlineAddPointArmed){if(insertOutlinePointAt(e.clientX,e.clientY)){outlineAddPointArmed=false;$("outline-add-point").textContent="＋ Punkt hinzufügen";syncOutlineEditorMode();}}});
+ svg.addEventListener("dblclick",e=>{if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform"||Date.now()-outlineLastInsertAt<400)return;e.preventDefault();insertOutlinePointAt(e.clientX,e.clientY);});
  const finish=e=>{if(dragPoint&&dragPoint.pointerId===e.pointerId){dragPoint=null;syncOutlineParametersAfterEdit(true);update();finishFinlabHistoryAction();}};svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);svg.addEventListener("lostpointercapture",()=>{dragPoint=null;});
 
 }
