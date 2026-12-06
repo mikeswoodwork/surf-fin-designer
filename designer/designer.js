@@ -1352,7 +1352,9 @@ function syncOutlineParametersAfterEdit(finalizeHeight=false){
  const shape=getOutlinePoints(),segs=shape.segments||[];
  const ys=segs.flatMap(seg=>Array.from({length:121},(_,i)=>bezierPoint(seg,i/120)[1])).filter(Number.isFinite);
  const outlineSpan=Math.max(1,...ys);
- shape.height=outlineSpan;
+ // Fin 7 freeform editing keeps its original model coordinate frame fixed.
+ // Recomputing shape.height while dragging rescales every other anchor visually.
+ if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")shape.height=outlineSpan;
  syncKeelBevelParametersFromOutline();
  syncInputs();
 }
