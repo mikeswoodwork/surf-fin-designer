@@ -566,3 +566,14 @@ body.settings-open{overflow:hidden!important}
 .quad-role-heading .field-label{margin:0;line-height:1.2}
 .quad-role-heading .quad-visibility-control{display:flex;align-items:center;justify-content:flex-end;min-height:24px}
 .quad-role-heading .quad-visible-badge,.quad-role-heading .quad-show-button{white-space:nowrap}
+
+
+/* UX-OUTLINE-EDITOR: separate parameter and direct contour editing modes */
+.outline-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0 8px;padding:4px;background:#e4dacb;border:1px solid var(--line);border-radius:8px}
+.outline-mode-button{min-height:36px;border:1px solid transparent;border-radius:6px;background:transparent;color:#4b4945;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.outline-mode-button.active{background:#242729;color:#f5eee4;border-color:#242729;box-shadow:0 1px 3px #0002}
+.outline-mode-description{margin:0 0 9px;color:var(--muted);font-size:10px;line-height:1.45}
+.outline-tool-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.outline-tool-row button{flex:1 1 auto;min-height:34px;padding:6px 9px;font-size:10px}
+#outline-freeform-tools[hidden]{display:none!important}
+#representative-handles{display:none!important}
