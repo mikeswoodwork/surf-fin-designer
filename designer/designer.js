@@ -1519,6 +1519,7 @@ function syncOutlineEditorMode(){
  $("outline-mode-parameter")?.classList.toggle("active",!free);$("outline-mode-freeform")?.classList.toggle("active",free);
  $("outline-mode-parameter")?.setAttribute("aria-pressed",String(!free));$("outline-mode-freeform")?.setAttribute("aria-pressed",String(free));
  $("outline-freeform-tools").hidden=!free;
+ $("geometry-parameters").open=!free;
  const editable=Array.isArray(getOutlinePoints().segments);$("outline-add-point").disabled=!editable;
  $("outline-mode-description").textContent=free&&!editable?"Diese importierte SVG-Kontur ist derzeit nicht als Bézier-Spline editierbar. Bitte zuerst eine Bézier-Vorlage auswählen.":free?"Ankerpunkte direkt auf der Kontur verschieben. Tangenten steuern den Kurvenverlauf; Doppelklick fügt Punkte hinzu.":"Grundform über die Schieberegler bearbeiten. Die Seitenansicht bleibt frei von Referenz- und Kontrollpunkten.";
  drawOutlineHandles();
