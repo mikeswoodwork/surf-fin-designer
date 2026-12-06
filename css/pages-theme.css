@@ -99,3 +99,19 @@ body.landing-page footer{margin-top:clamp(30px,4vw,55px);padding:0;color:#69635a
 }
 @media(max-width:390px){body.landing-page .setup-grid{grid-template-columns:1fr}body.landing-page .setup-card{display:grid;grid-template-columns:42% 58%;min-height:190px}body.landing-page .setup-image{height:100%;min-height:190px}body.landing-page .card-copy{min-height:190px}}
 @media(prefers-reduced-motion:reduce){body.landing-page .setup-card{transition:none}}
+
+
+/* V3.05 – lighter landing-page image footprint */
+body.landing-page .setup-image{
+  height:clamp(150px,17vw,230px);
+  min-height:150px;
+}
+@media(max-width:1180px){
+  body.landing-page .setup-image{height:clamp(145px,19vw,205px);min-height:145px}
+}
+@media(max-width:720px){
+  body.landing-page .setup-image{height:clamp(115px,30vw,165px);min-height:115px}
+}
+@media(max-width:390px){
+  body.landing-page .setup-image{height:100%;min-height:160px}
+}
