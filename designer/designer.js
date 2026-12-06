@@ -211,19 +211,32 @@ function applyControlValue(id,value){
  const def=[...definitions,...foilDefs].find(d=>d[0]===id);if(!def)return;
  const [,label,min,max]=def;let next=Number(value);if(!Number.isFinite(next))return;next=Math.max(min,Math.min(max,next));
  const old=Number(state[id]??0);if(next===old)return;
+  const freeFin7=isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform";
   if(id==="height"){
    const scale=next/old;
-   // Keep the editable outline in its own reference coordinate system.
-   // outlineAt()/outlineDisplayPoint() map it to the live height; mutating
-   // these Bézier coordinates caused cumulative scaling and contour drift.
+   if(freeFin7){
+    const shape=getOutlinePoints();
+    // In freeform mode the Bézier spline is the source geometry. Scale its
+    // span coordinates (including tangent handles) around the root datum so
+    // the 2D outline, anchors and 3D mesh all use the same physical geometry.
+    shape.segments.forEach(seg=>seg.forEach(p=>{p[1]*=scale;}));
+    shape.height=Math.max(1,(shape.height||old)*scale);
+   }
    if(frontSpline)frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=scale));
+  }
+  if(id==="base"&&freeFin7){
+   const shape=getOutlinePoints(),segs=shape.segments||[],rootX=segs[0]?.[0]?.[0]??0,scale=next/old;
+   // Scale the complete outline and all tangent handles from the leading-edge
+   // root datum. This keeps the root chord and the Bézier contour coincident.
+   segs.forEach(seg=>seg.forEach(p=>{p[0]=rootX+(p[0]-rootX)*scale;}));
+   shape.base=Math.max(1,(shape.base||old)*scale);
   }
  if(id==="thickness"){const front=getFrontSpline(),scale=next/old;front.forEach(seg=>seg.forEach(p=>p[0]*=scale));}
  state[id]=next;if($(id))$(id).value=fmtNum(next);if($(id+"-value")&&document.activeElement!==$(id+"-value"))$(id+"-value").value=fmtLength(next);
  if($(id+"-out"))$(id+"-out").textContent=fmtLength(next)+(id==="cant"?"°":" "+unitLabel());
  if(!controlFrame)controlFrame=requestAnimationFrame(()=>{controlFrame=0;update({interactive:true});});
 }
-function bindRanges(){[...definitions,...foilDefs].forEach(([id])=>{const range=$(id),number=$(id+"-value");if(!range)return;range.addEventListener("input",()=>applyControlValue(id,range.value));range.addEventListener("change",()=>{update();finishFinlabHistoryAction();});if(number){number.addEventListener("input",()=>{if(number.value!=="")applyControlValue(id,parseLength(number.value));});number.addEventListener("change",()=>{const v=parseLength(number.value);if(Number.isFinite(v))applyControlValue(id,v);number.value=fmtLength(state[id]);update();finishFinlabHistoryAction();});}});}
+function bindRanges(){[...definitions,...foilDefs].forEach(([id])=>{const range=$(id),number=$(id+"-value");if(!range)return;range.addEventListener("input",()=>applyControlValue(id,range.value));range.addEventListener("change",()=>{if(isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform"&&(id==="height"||id==="base"))outlineFixedViewTransform=null;update();finishFinlabHistoryAction();});if(number){number.addEventListener("input",()=>{if(number.value!=="")applyControlValue(id,parseLength(number.value));});number.addEventListener("change",()=>{const v=parseLength(number.value);if(Number.isFinite(v))applyControlValue(id,v);number.value=fmtLength(state[id]);if(isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform"&&(id==="height"||id==="base"))outlineFixedViewTransform=null;update();finishFinlabHistoryAction();});}});}
 function templateValues(){frontSpline=null;const values={fin37:{height:114.3,base:110.8251,tip:0,sweep:0},fin25:{height:126.9996,base:194.1022,tip:0,sweep:0},fin7:{height:254,base:183.8071,tip:0,sweep:0},fin15:{height:254,base:180.8438,tip:0,sweep:0},fin21:{height:63.5,base:211.8296439,tip:0,sweep:0},fin20:{height:69.85,base:134.2954472,tip:0,sweep:0}};if(state.setup==="sidebites"&&state.template==="fin37"){const scale=95/sourceSplines.fin37.base;Object.assign(state,{height:sourceSplines.fin37.height*scale,base:95,tip:0,sweep:0});}else{const v=values[state.template];if(v)Object.assign(state,v);}if(state.setup==="twin"&&state.template==="fin25"){const keel=keelBevelGeometry(sourceSplines.fin25.segments,state.keelBevelCut,state.keelBevelHeight);if(Number.isFinite(keel.rootChord))state.base=keel.rootChord;}syncInputs();}
 function syncInputs(){[...definitions,...foilDefs].forEach(([id])=>{if($(id))$(id).value=fmtNum(state[id]??0);if($(id+"-value"))$(id+"-value").value=fmtLength(state[id]??0);});syncKeelBevelControls();}
 $("finType").addEventListener("change",e=>{
@@ -2157,4 +2170,4 @@ $("reset").addEventListener("click",()=>{
  }
  restoreControlsFromState();syncInputs();syncQuadControls();update();saveDesign();
 });
-bindOutlineEditor();syncOutlineEditorMode();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();init3d();update();if(initialSetup==="sidebites")saveDesign();refreshHistoryButtons();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
+bindOutlineEditor();syncOutlineEditorMode();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(isFin7FreeformTest())outlineFixedViewTransform=null;if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();init3d();update();if(initialSetup==="sidebites")saveDesign();refreshHistoryButtons();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
