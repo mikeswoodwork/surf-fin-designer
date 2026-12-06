@@ -394,13 +394,10 @@ function createFin25BevelCutter(){
  // C–D defines only the Boolean cutting plane. The original outline and foil
  // are meshed first; no straight bevel segment is inserted into the outline.
  const shape=getOutlinePoints(),segs=shape?.segments;
- if(!segs||segs.length<3)throw new Error("Fin 25: ursprüngliche Finnenkontur fehlt.");
+ if(!segs||segs.length<2)throw new Error("Fin 25: aktuelle Bézier-Kontur fehlt.");
  const src=sourceSplines.fin25,scaleX=state.base/(shape.base||src.base),scaleZ=state.height/(shape.height||src.height);
- const A=segs[0][0],B=segs[2][3];
- const targetY=Math.min(segs[2][0][1],B[1]+Math.max(0,Math.min(50,Number(state.keelBevelHeight)||0)));
- const D2=trimBezierAtY(segs[2],targetY)[3];
- const C=[(B[0]-Math.max(0,Math.min(Math.max(0,(B[0]-A[0])-1),Number(state.keelBevelCut)||0)))*scaleX,0,0];
- const D=[D2[0]*scaleX,0,D2[1]*scaleZ];
+ const bevel=keelBevelGeometry(segs,state.keelBevelCut,state.keelBevelHeight);
+ const C=[bevel.C[0]*scaleX,0,0],D=[bevel.D[0]*scaleX,0,bevel.D[1]*scaleZ];
  const dx=D[0]-C[0],dz=D[2]-C[2],length=Math.hypot(dx,dz);
  if(length<1e-5)throw new Error("Fin 25: Schnittebene C–D ist degeneriert.");
  const theta=-Math.atan2(dz,dx),discardNormal=[Math.sin(theta),Math.cos(theta)];
@@ -479,7 +476,7 @@ function makeFin(interactive=false,historyRestore=false){if(finMesh){scene.remov
    gridPositions.length=0;gridPositions.push(...clipped);
   }
   const foilGridGeo=new THREE.BufferGeometry();foilGridGeo.setAttribute("position",new THREE.Float32BufferAttribute(gridPositions,3));
-  let geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();if(state.setup==="twin"&&state.template==="fin25"&&(!interactive||historyRestore)){let cutGeo=null,cutResult=null;try{cutGeo=createFin25BevelCutter();const evaluator=new Evaluator();evaluator.useGroups=false;evaluator.useCDTClipping=true;const sourcePrepared=prepareCSGGeometry(geo);const sourceStats=meshTopologyStats(sourcePrepared);if(!sourceStats.closed||sourceStats.components!==1){sourcePrepared.dispose();throw new Error("Eingangsmesh nicht geschlossen: "+sourceStats.boundaryEdges+" offene und "+sourceStats.nonManifoldEdges+" nicht-manifold Kanten.");}const sourceBrush=new Brush(sourcePrepared),cutBrush=new Brush(cutGeo);sourceBrush.updateMatrixWorld(true);cutBrush.updateMatrixWorld(true);cutResult=evaluator.evaluate(sourceBrush,cutBrush,SUBTRACTION);sourcePrepared.dispose();const clipped=prepareCSGGeometry(cutResult.geometry);const cutStats=meshTopologyStats(clipped);if(!cutStats.closed||cutStats.components!==1){clipped.dispose();throw new Error("Schnittergebnis ungültig: "+cutStats.boundaryEdges+" offene und "+cutStats.nonManifoldEdges+" nicht-manifold Kanten.");}geo.dispose();geo=clipped;setGeometryStatus("Fin 25: C–D-Schnitt angewendet · geschlossener Körper","success");}catch(error){console.error("FINLAB Fin-25 Schnittebene fehlgeschlagen:",error);setGeometryStatus("Finne sichtbar – C–D-Schnitt fehlgeschlagen: "+(error?.message||error),"error");}finally{if(cutGeo)cutGeo.dispose();if(cutResult?.geometry)cutResult.geometry.dispose();}}const mat=new THREE.MeshStandardMaterial({color:0x55595b,roughness:.48,metalness:.04,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;
+  let geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();if(state.setup==="twin"&&state.template==="fin25"&&(!interactive||historyRestore)){let cutGeo=null,cutResult=null;try{cutGeo=createFin25BevelCutter();const evaluator=new Evaluator();evaluator.useGroups=false;evaluator.useCDTClipping=false;const sourcePrepared=prepareCSGGeometry(geo);const sourceStats=meshTopologyStats(sourcePrepared);if(!sourceStats.closed||sourceStats.components!==1){sourcePrepared.dispose();throw new Error("Eingangsmesh nicht geschlossen: "+sourceStats.boundaryEdges+" offene und "+sourceStats.nonManifoldEdges+" nicht-manifold Kanten.");}const sourceBrush=new Brush(sourcePrepared),cutBrush=new Brush(cutGeo);sourceBrush.updateMatrixWorld(true);cutBrush.updateMatrixWorld(true);cutResult=evaluator.evaluate(sourceBrush,cutBrush,SUBTRACTION);sourcePrepared.dispose();const clipped=prepareCSGGeometry(cutResult.geometry);const cutStats=meshTopologyStats(clipped);if(!cutStats.closed||cutStats.components!==1){clipped.dispose();throw new Error("Schnittergebnis ungültig: "+cutStats.boundaryEdges+" offene und "+cutStats.nonManifoldEdges+" nicht-manifold Kanten.");}geo.dispose();geo=clipped;setGeometryStatus("Fin 25: C–D-Schnitt angewendet · geschlossener Körper","success");}catch(error){console.error("FINLAB Fin-25 Schnittebene fehlgeschlagen:",error);setGeometryStatus("Finne sichtbar – C–D-Schnitt fehlgeschlagen: "+(error?.message||error),"error");}finally{if(cutGeo)cutGeo.dispose();if(cutResult?.geometry)cutResult.geometry.dispose();}}const mat=new THREE.MeshStandardMaterial({color:0x55595b,roughness:.48,metalness:.04,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;
   const foilGridMat=new THREE.LineBasicMaterial({color:0xf4eadb,transparent:true,opacity:.96,depthTest:true,depthWrite:false});
   const foilGrid=new THREE.LineSegments(foilGridGeo,foilGridMat);foilGrid.renderOrder=3;foilGrid.frustumCulled=false;finMesh.add(foilGrid);geo.computeBoundingBox();const bounds=geo.boundingBox;// Local z is the fin span; after rotation it becomes world y.
  finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin(); }
@@ -1083,24 +1080,24 @@ function trimBezierAtY(seg,targetY){
 }
 function keelBevelGeometry(sourceSegments=getOutlinePoints().segments,cut=state.keelBevelCut??0,height=state.keelBevelHeight??12){
  const segs=sourceSegments.map(seg=>seg.map(p=>[...p]));
- // The original Fin 25 outline is kept intact. C–D is a cutting-plane
- // definition only; it is never appended as a Bézier segment to the outline.
- const A=segs[0][0],B=segs[2][3],rootChord=B[0]-A[0];
- const bevelCut=Math.max(0,Math.min(Math.max(0,rootChord-1),Number(cut)||0));
- const targetY=Math.min(segs[2][0][1],B[1]+Math.max(0,Math.min(50,Number(height)||0)));
- const D=trimBezierAtY(segs[2],targetY)[3],C=[B[0]-bevelCut,0];
+ // Derive the root and the upper cut point from the complete current contour.
+ // Adding an anchor may split any cubic into multiple segments, so no segment
+ // index is treated as a permanent Fin-25 landmark.
+ const A=segs[0]?.[0],B=segs[segs.length-1]?.[3];
+ if(!A||!B)throw new Error("Fin 25: Kontur-Endpunkte fehlen.");
+ const rootChord=B[0]-A[0],bevelCut=Math.max(0,Math.min(Math.max(0,rootChord-1),Number(cut)||0));
+ const maxY=Math.max(...segs.flatMap(seg=>seg.map(p=>p[1])));
+ const targetY=Math.min(maxY,Math.max(0,B[1]+Math.max(0,Math.min(50,Number(height)||0))));
+ const hits=bezierHitsAt(segs,targetY);
+ if(!hits.length)throw new Error("Fin 25: Kein Schnittpunkt der Kontur bei der eingestellten Schnitthöhe.");
+ const D=[Math.max(...hits),targetY],C=[B[0]-bevelCut,0];
  return {segments:segs,rootChord,C,D,angle:Math.atan2(Math.abs(D[1]-C[1]),Math.abs(D[0]-C[0]))*180/Math.PI};
 }
 function syncKeelBevelParametersFromOutline(){
  if(state.setup!=="twin"||state.template!=="fin25")return;
- const segs=getOutlinePoints()?.segments;
- if(!segs||segs.length<4)return;
- const bevel=segs[3];
- const nextHeight=Math.max(0,Math.min(50,Number(bevel[0]?.[1])||0));
- const rootB=sourceSplines.fin25.segments[2][3][0];
- const nextCut=Math.max(0,Math.min(200,rootB-(Number(bevel[3]?.[0])||0)));
- state.keelBevelHeight=nextHeight;
- state.keelBevelCut=nextCut;
+ // C–D is a derived cutting plane, not an editable contour segment.
+ // Never infer its parameters from a hard-coded segment index: freeform edits
+ // can split or add any number of Bézier segments.
  syncKeelBevelControls();
 }
 function syncKeelBevelControls(){
