@@ -212,9 +212,10 @@ function applyControlValue(id,value){
  const [,label,min,max]=def;let next=Number(value);if(!Number.isFinite(next))return;next=Math.max(min,Math.min(max,next));
  const old=Number(state[id]??0);if(next===old)return;
   const freeFin7=isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform";
+  const bezierParameterGeometry=freeFin7||state.template==="fin37";
   if(id==="height"){
    const scale=next/old;
-   if(freeFin7){
+   if(bezierParameterGeometry){
     const shape=getOutlinePoints();
     // In freeform mode the Bézier spline is the source geometry. Scale its
     // span coordinates (including tangent handles) around the root datum so
@@ -224,7 +225,7 @@ function applyControlValue(id,value){
    }
    if(frontSpline)frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=scale));
   }
-  if(id==="base"&&freeFin7){
+  if(id==="base"&&bezierParameterGeometry){
    const shape=getOutlinePoints(),segs=shape.segments||[],rootX=segs[0]?.[0]?.[0]??0,scale=next/old;
    // Scale the complete outline and all tangent handles from the leading-edge
    // root datum. This keeps the root chord and the Bézier contour coincident.
@@ -1191,9 +1192,10 @@ function getOutlinePoints(){
 function outlineAt(v){
  const p=getOutlinePoints(),t=Math.max(0,Math.min(1,v)),y=t*state.height;
  const freeFin7=isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform";
- // In Fin 7 freeform mode the edited Bezier segments are the only geometry
- // source. Never let the stale imported lead/trail samples drive the 3D mesh.
- if(!freeFin7&&p.lead?.length&&p.trail?.length){
+ const bezierParameterGeometry=state.template==="fin37";
+ // Fin 7 freeform and Fin 37 parameter edits use the Bezier segments as the
+ // authoritative outline. Do not let stale imported edge samples override them.
+ if(!freeFin7&&!bezierParameterGeometry&&p.lead?.length&&p.trail?.length){
   const sample=edge=>{const target=y;let i=edge.findIndex(q=>q[1]>=target);if(i===0)return edge[0][0];if(i<0)return edge[edge.length-1][0];const a=edge[i-1],b=edge[i],d=b[1]-a[1];return d?a[0]+(b[0]-a[0])*(target-a[1])/d:a[0];};
   const rootWidth=Math.max(1e-6,p.base||(p.trail[0][0]-p.lead[0][0])),scale=state.base/rootWidth,offset=state.sweep*t,rootX=p.lead[0][0];return [(sample(p.lead)-rootX)*scale+rootX+offset,(sample(p.trail)-rootX)*scale+rootX+offset];
  }
