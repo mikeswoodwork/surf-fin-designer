@@ -1275,6 +1275,7 @@ function updateTangentFields(){
    $("outline-delete-point").disabled=!valid;
    formWrap.innerHTML=valid?'<div class="tangent-coupling-row"><span>Übergang am Ankerpunkt</span><button id="toggle-tangent-coupling" class="secondary" type="button">' +(unlinked?"Tangenten koppeln":"Tangenten entkoppeln")+'</button></div><small>'+(unlinked?"Beide Tangenten sind unabhängig.":"Beide Tangenten liegen auf einer gemeinsamen Linie.")+'</small>':'<small>Wähle einen inneren Ankerpunkt, um die Tangenten zu koppeln oder zu entkoppeln.</small>';
   }else{
+   $("outline-delete-point").disabled=true;
    const segs=getOutlinePoints().segments,seg=segs[sel.seg],anchor=bezierAnchor(sel.seg,sel.cp),p=seg[sel.cp],dx=p[0]-anchor[0],dy=p[1]-anchor[1];
    formWrap.innerHTML='<div class="tangent-fields"><label>Länge <input id="tangent-length" type="number" min="0" step="0.1" value="'+fmtNum(Math.hypot(dx,dy))+'"> mm</label><label>Winkel <input id="tangent-angle" type="number" step="0.1" value="'+fmtNum(Math.atan2(dy,dx)*180/Math.PI)+'"> °</label></div>';
    $("tangent-length").addEventListener("input",()=>applyTangentFields(true));
@@ -1514,7 +1515,8 @@ function syncOutlineEditorMode(){
  $("outline-mode-parameter")?.classList.toggle("active",!free);$("outline-mode-freeform")?.classList.toggle("active",free);
  $("outline-mode-parameter")?.setAttribute("aria-pressed",String(!free));$("outline-mode-freeform")?.setAttribute("aria-pressed",String(free));
  $("outline-freeform-tools").hidden=!free;
- $("outline-mode-description").textContent=free?"Ankerpunkte direkt auf der Kontur verschieben. Tangenten steuern den Kurvenverlauf; Doppelklick fügt Punkte hinzu.":"Grundform über die Schieberegler bearbeiten. Die Seitenansicht bleibt frei von Referenz- und Kontrollpunkten.";
+ const editable=Array.isArray(getOutlinePoints().segments);$("outline-add-point").disabled=!editable;
+ $("outline-mode-description").textContent=free&&!editable?"Diese importierte SVG-Kontur ist derzeit nicht als Bézier-Spline editierbar. Bitte zuerst eine Bézier-Vorlage auswählen.":free?"Ankerpunkte direkt auf der Kontur verschieben. Tangenten steuern den Kurvenverlauf; Doppelklick fügt Punkte hinzu.":"Grundform über die Schieberegler bearbeiten. Die Seitenansicht bleibt frei von Referenz- und Kontrollpunkten.";
  drawOutlineHandles();
 }
 function insertOutlinePointAt(clientX,clientY){
@@ -1542,7 +1544,6 @@ function bindOutlineEditor(){
  $("outline-mode-freeform")?.addEventListener("click",()=>{userPrefs.outlineEditMode="freeform";savePrefs();syncOutlineEditorMode();});
  $("outline-add-point")?.addEventListener("click",()=>{outlineAddPointArmed=true;$("outline-mode-description").textContent="Jetzt auf die gewünschte Stelle der Kontur tippen oder klicken.";$("outline-add-point").textContent="Kontur anklicken …";});
  $("outline-delete-point")?.addEventListener("click",deleteOutlineAnchor);
- $("outline-freeform-tools")?.addEventListener("click",e=>{if(e.target.closest("#toggle-tangent-coupling"))toggleOutlineTangentCoupling();});
  $("outline-freeform-tools")?.addEventListener("click",e=>{if(e.target.closest("#toggle-tangent-coupling"))toggleOutlineTangentCoupling();});
  bindRepresentativeEditor(svg);
  // On touchscreens several Bézier handles can overlap. Select the geometrically
