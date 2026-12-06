@@ -1306,7 +1306,7 @@ function bindRepresentativeEditor(svg){
  const finish=e=>{if(!drag||drag.pointerId!==e.pointerId)return;drag=null;update();finishFinlabHistoryAction();};
  svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);
 }
-function isOutlineFreeformSupported(){return state.template==="fin37"||(state.setup==="single"&&state.template==="fin7");}
+function isOutlineFreeformSupported(){const segments=getOutlinePoints()?.segments;return Array.isArray(segments)&&segments.length>0;}
 function drawOutlineHandles(refreshFields=true){
  const group=$("outline-handles"),tg=$("tangent-handles");if(!group||!tg)return;
  if(!isOutlineFreeformSupported()){group.replaceChildren();tg.replaceChildren();$("representative-handles")?.replaceChildren();return;}
