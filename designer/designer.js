@@ -232,7 +232,9 @@ function applyControlValue(id,value){
    shape.base=Math.max(1,(shape.base||old)*scale);
   }
  if(id==="thickness"){const front=getFrontSpline(),scale=next/old;front.forEach(seg=>seg.forEach(p=>p[0]*=scale));}
- state[id]=next;if($(id))$(id).value=fmtNum(next);if($(id+"-value")&&document.activeElement!==$(id+"-value"))$(id+"-value").value=fmtLength(next);
+ state[id]=next;
+ if(freeFin7)syncFreeformOutlineGeometry();
+ if($(id))$(id).value=fmtNum(next);if($(id+"-value")&&document.activeElement!==$(id+"-value"))$(id+"-value").value=fmtLength(next);
  if($(id+"-out"))$(id+"-out").textContent=fmtLength(next)+(id==="cant"?"°":" "+unitLabel());
  if(!controlFrame)controlFrame=requestAnimationFrame(()=>{controlFrame=0;update({interactive:true});});
 }
@@ -1441,6 +1443,20 @@ function syncOutlineParametersAfterEdit(finalizeHeight=false){
  }
  syncKeelBevelParametersFromOutline();
  syncInputs();
+}
+function syncFreeformOutlineGeometry(){
+ if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return false;
+ const shape=getOutlinePoints(),segs=shape.segments||[];
+ if(!segs.length)return false;
+ // Keep the editable Bezier control points as the single source of truth.
+ // Recalculate the geometry's reference dimensions from the actual spline
+ // after parameter transforms, rather than trusting stale cached metadata.
+ const actualHeight=outlineSpanY();
+ const rootA=segs[0]?.[0],rootB=segs[segs.length-1]?.[3];
+ const actualRootChord=rootA&&rootB?Math.abs(rootB[0]-rootA[0]):NaN;
+ if(Number.isFinite(actualHeight)&&actualHeight>1e-6)shape.height=actualHeight;
+ if(Number.isFinite(actualRootChord)&&actualRootChord>1e-6)shape.base=actualRootChord;
+ return true;
 }
 function nudgeOutlinePoint(segIndex,cp,dx,dy){
  markQuadRearEdited();
