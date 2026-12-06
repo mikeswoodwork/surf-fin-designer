@@ -1260,6 +1260,7 @@ function applyTangentFields(interactive=false){
  const length=Math.max(0,Number($("tangent-length")?.value)||0);
  const angle=(Number($("tangent-angle")?.value)||0)*Math.PI/180;
  seg[sel.cp]=[anchor[0]+length*Math.cos(angle),anchor[1]+length*Math.sin(angle)];
+ syncCoupledTangent(sel.seg,sel.cp);
  markQuadRearEdited();
  syncKeelBevelParametersFromOutline();
  update({interactive});
@@ -1270,7 +1271,8 @@ function updateTangentFields(){
  if(formWrap){
   const sel=selectedPoint;
   if(!sel||sel.cp===0||sel.cp===3){
-   formWrap.innerHTML='<small>Wähle einen Bézier-Griffpunkt (kleiner Kreis), um seine Tangentenlänge und seinen Winkel numerisch einzustellen.</small>';
+   const anchorIndex=sel?outlineAnchorIndex(sel):-1,valid=anchorIndex>=0&&anchorIndex<getOutlinePoints().segments.length-1,unlinked=valid&&getOutlinePoints().unlinkedAnchors?.includes(anchorIndex);
+   formWrap.innerHTML=valid?'<div class="tangent-coupling-row"><span>Übergang am Ankerpunkt</span><button id="toggle-tangent-coupling" class="secondary" type="button">' +(unlinked?"Tangenten koppeln":"Tangenten entkoppeln")+'</button></div><small>'+(unlinked?"Beide Tangenten sind unabhängig.":"Beide Tangenten liegen auf einer gemeinsamen Linie.")+'</small>':'<small>Wähle einen inneren Ankerpunkt, um die Tangenten zu koppeln oder zu entkoppeln.</small>';
   }else{
    const segs=getOutlinePoints().segments,seg=segs[sel.seg],anchor=bezierAnchor(sel.seg,sel.cp),p=seg[sel.cp],dx=p[0]-anchor[0],dy=p[1]-anchor[1];
    formWrap.innerHTML='<div class="tangent-fields"><label>Länge <input id="tangent-length" type="number" min="0" step="0.1" value="'+fmtNum(Math.hypot(dx,dy))+'"> mm</label><label>Winkel <input id="tangent-angle" type="number" step="0.1" value="'+fmtNum(Math.atan2(dy,dx)*180/Math.PI)+'"> °</label></div>';
@@ -1492,6 +1494,19 @@ function bindReferenceImage(){
  $("reference-chord")?.addEventListener("input",()=>{$("reference-modal-accept").disabled=referencePickPoints.length!==2||!(Number($("reference-chord").value)>0);});
  syncReferenceImage();
 }
+function outlineAnchorIndex(sel){return sel?.cp===3?sel.seg:sel?.cp===0?sel.seg-1:-1;}
+function toggleOutlineTangentCoupling(){
+ if(!selectedPoint||![0,3].includes(selectedPoint.cp))return;const index=outlineAnchorIndex(selectedPoint),shape=getOutlinePoints(),segs=shape.segments;if(index<0||index>=segs.length-1)return;
+ shape.unlinkedAnchors=Array.isArray(shape.unlinkedAnchors)?shape.unlinkedAnchors:[];const at=shape.unlinkedAnchors.indexOf(index);if(at>=0)shape.unlinkedAnchors.splice(at,1);else shape.unlinkedAnchors.push(index);
+ updateTangentFields();drawOutlineHandles(false);finishFinlabHistoryAction();
+}
+function syncCoupledTangent(segIndex,cpIndex){
+ const shape=getOutlinePoints(),segs=shape.segments||[],index=cpIndex===1?segIndex-1:cpIndex===2?segIndex:-1;
+ if(index<0||index>=segs.length-1||shape.unlinkedAnchors?.includes(index))return;
+ const anchor=cpIndex===1?segs[segIndex][0]:segs[segIndex][3],moved=cpIndex===1?segs[segIndex][1]:segs[segIndex][2],other=cpIndex===1?segs[segIndex-1][2]:segs[segIndex+1][1];
+ const len=Math.hypot(other[0]-anchor[0],other[1]-anchor[1]),dx=moved[0]-anchor[0],dy=moved[1]-anchor[1],norm=Math.hypot(dx,dy);if(norm<1e-9)return;
+ const target=[anchor[0]-dx/norm*len,anchor[1]-dy/norm*len];if(cpIndex===1)segs[segIndex-1][2]=target;else segs[segIndex+1][1]=target;
+}
 function syncOutlineEditorMode(){
  const free=userPrefs.outlineEditMode==="freeform";
  $("outline-mode-parameter")?.classList.toggle("active",!free);$("outline-mode-freeform")?.classList.toggle("active",free);
@@ -1504,6 +1519,7 @@ function bindOutlineEditor(){
  const svg=$("side-view");
  $("outline-mode-parameter")?.addEventListener("click",()=>{userPrefs.outlineEditMode="parameter";selectedPoint=null;savePrefs();syncOutlineEditorMode();});
  $("outline-mode-freeform")?.addEventListener("click",()=>{userPrefs.outlineEditMode="freeform";savePrefs();syncOutlineEditorMode();});
+ $("outline-freeform-tools")?.addEventListener("click",e=>{if(e.target.closest("#toggle-tangent-coupling"))toggleOutlineTangentCoupling();});
  bindRepresentativeEditor(svg);
  // On touchscreens several Bézier handles can overlap. Select the geometrically
  // nearest visible handle in CSS pixels instead of trusting SVG paint order.
@@ -1514,7 +1530,7 @@ function bindOutlineEditor(){
   return bestDistance<=38?best:null;
  };
  svg.addEventListener("pointerdown",e=>{const handle=nearestOutlineHandle(e.clientX,e.clientY);if(!handle)return;e.preventDefault();e.stopPropagation();dragPoint={seg:Number(handle.dataset.seg),cp:Number(handle.dataset.cp),pointerId:e.pointerId,map:outlineViewMap()};selectEditorPoint("outline",dragPoint.seg,dragPoint.cp);svg.setPointerCapture(e.pointerId);requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg='"+selectedPoint.seg+"'][data-cp='"+selectedPoint.cp+"']");h?.focus({preventScroll:true});});});
- svg.addEventListener("pointermove",e=>{if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;outlinePending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(outlineFrame)return;outlineFrame=requestAnimationFrame(()=>{outlineFrame=0;const job=outlinePending;if(!job||!dragPoint||dragPoint.pointerId!==job.pointerId)return;const pt=svg.createSVGPoint();pt.x=job.x;pt.y=job.y;const local=pt.matrixTransform(svg.getScreenCTM().inverse()),map=dragPoint.map,p=snapEditorPoint(map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp)),seg=getOutlinePoints().segments[dragPoint.seg],cp=dragPoint.cp;markQuadRearEdited();if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(dragPoint.seg,cp,p);}else seg[cp]=p;syncOutlineParametersAfterEdit(false);$("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false);});});
+ svg.addEventListener("pointermove",e=>{if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;outlinePending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(outlineFrame)return;outlineFrame=requestAnimationFrame(()=>{outlineFrame=0;const job=outlinePending;if(!job||!dragPoint||dragPoint.pointerId!==job.pointerId)return;const pt=svg.createSVGPoint();pt.x=job.x;pt.y=job.y;const local=pt.matrixTransform(svg.getScreenCTM().inverse()),map=dragPoint.map,p=snapEditorPoint(map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp)),seg=getOutlinePoints().segments[dragPoint.seg],cp=dragPoint.cp;markQuadRearEdited();if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(dragPoint.seg,cp,p);}else{seg[cp]=p;syncCoupledTangent(dragPoint.seg,cp);}syncOutlineParametersAfterEdit(false);$("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false);});});
  const finish=e=>{if(dragPoint&&dragPoint.pointerId===e.pointerId){dragPoint=null;syncOutlineParametersAfterEdit(true);update();finishFinlabHistoryAction();}};svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);svg.addEventListener("lostpointercapture",()=>{dragPoint=null;});
 
 }
