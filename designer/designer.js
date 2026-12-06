@@ -1520,7 +1520,7 @@ function syncCoupledTangent(segIndex,cpIndex){
 }
 function syncOutlineEditorMode(){
  const enabled=isFin7FreeformTest(),editor=$("outline-editor");if(editor)editor.hidden=!enabled;
- if(!enabled){selectedPoint=null;outlineAddPointArmed=false;drawOutlineHandles();return;}
+ if(!enabled){selectedPoint=null;dragPoint=null;outlineAddPointArmed=false;drawOutlineHandles();return;}
  const free=userPrefs.outlineEditMode==="freeform";
  $("outline-mode-parameter")?.classList.toggle("active",!free);$("outline-mode-freeform")?.classList.toggle("active",free);
  $("outline-mode-parameter")?.setAttribute("aria-pressed",String(!free));$("outline-mode-freeform")?.setAttribute("aria-pressed",String(free));
