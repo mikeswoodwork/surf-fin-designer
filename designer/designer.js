@@ -1129,8 +1129,26 @@ function bezierPoint(seg,t){
          u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]];
 }
 function bezierHitsAt(segs,y){
- const hits=[];for(const seg of segs){let t0=0,p0=bezierPoint(seg,0);for(let k=1;k<=240;k++){const t1=k/240,p1=bezierPoint(seg,t1),d0=p0[1]-y,d1=p1[1]-y;if(Math.abs(d0)<1e-9)hits.push(p0[0]);if(d0*d1<0){let lo=t0,hi=t1,sign=d0<0;for(let j=0;j<42;j++){const mid=(lo+hi)/2,ym=bezierPoint(seg,mid)[1];if((ym<y)===sign)lo=mid;else hi=mid;}hits.push(bezierPoint(seg,(lo+hi)/2)[0]);}p0=p1;t0=t1;}if(Math.abs(p0[1]-y)<1e-9)hits.push(p0[0]);}
- return hits.sort((a,b)=>a-b).filter((v,i,arr)=>i===0||Math.abs(v-arr[i-1])>1e-5);
+ // Solve each cubic on monotonic y-intervals. Uniform sampling can miss tangent contacts.
+ const hits=[],add=x=>{if(Number.isFinite(x))hits.push(x);};
+ for(const seg of segs||[]){
+  const y0=seg[0][1],y1=seg[1][1],y2=seg[2][1],y3=seg[3][1];
+  const a=-y0+3*y1-3*y2+y3,b=3*y0-6*y1+3*y2,c=-3*y0+3*y1;
+  const A=3*a,B=2*b,C=c,cuts=[0,1];
+  if(Math.abs(A)<1e-12){if(Math.abs(B)>1e-12){const t=-C/B;if(t>1e-9&&t<1-1e-9)cuts.push(t);}}
+  else{const disc=B*B-4*A*C;if(disc>=0){const root=Math.sqrt(disc),t1=(-B-root)/(2*A),t2=(-B+root)/(2*A);if(t1>1e-9&&t1<1-1e-9)cuts.push(t1);if(t2>1e-9&&t2<1-1e-9)cuts.push(t2);}}
+  cuts.sort((x,z)=>x-z);
+  for(let n=0;n<cuts.length-1;n++){
+   let lo=cuts[n],hi=cuts[n+1];const p0=bezierPoint(seg,lo),p1=bezierPoint(seg,hi),d0=p0[1]-y,d1=p1[1]-y,eps=1e-8;
+   if(Math.abs(d0)<eps)add(p0[0]);if(Math.abs(d1)<eps)add(p1[0]);
+   if(d0*d1>=0||Math.abs(d0)<eps||Math.abs(d1)<eps)continue;
+   const ascending=d1>d0;
+   for(let q=0;q<52;q++){const mid=(lo+hi)/2,ym=bezierPoint(seg,mid)[1];if((ym<y)===ascending)lo=mid;else hi=mid;}
+   add(bezierPoint(seg,(lo+hi)/2)[0]);
+  }
+ }
+ hits.sort((x,z)=>x-z);
+ return hits.filter((v,i,arr)=>i===0||Math.abs(v-arr[i-1])>1e-5);
 }
 function rawSplineIntersections(y){return bezierHitsAt(getOutlinePoints().segments||[],y);}
 function splineIntersections(y){const shape=getOutlinePoints();return bezierHitsAt(shape.segments||[],y*shape.height/state.height);}
@@ -1558,10 +1576,9 @@ function insertOutlinePointAt(clientX,clientY){
  const shape=getOutlinePoints();shape.unlinkedAnchors=(shape.unlinkedAnchors||[]).map(i=>i>best.seg?i+1:i);selectedPoint={seg:best.seg,cp:3};activeEditorPoint={kind:"outline",seg:best.seg,cp:3};syncOutlineParametersAfterEdit(true);update();finishFinlabHistoryAction();return true;
 }
 function mergeBezierSegments(a,b){
- const p0=a[0],p3=b[3],n=24;let aa=0,ab=0,bb=0,rx=0,ry=0,sx=0,sy=0;
- for(let k=0;k<2*n;k++){const first=k<n,local=(k%n+.5)/n,t=(k+.5)/(2*n),u=1-t,src=bezierPoint(first?a:b,local),A=3*u*u*t,B=3*u*t*t,base=[u*u*u*p0[0]+t*t*t*p3[0],u*u*u*p0[1]+t*t*t*p3[1]],qx=src[0]-base[0],qy=src[1]-base[1];aa+=A*A;ab+=A*B;bb+=B*B;rx+=A*qx;ry+=A*qy;sx+=B*qx;sy+=B*qy;}
- const det=aa*bb-ab*ab;if(Math.abs(det)<1e-10)return [[...p0],[...a[1]],[...b[2]],[...p3]];
- return [[...p0],[(rx*bb-sx*ab)/det,(ry*bb-sy*ab)/det],[(sx*aa-rx*ab)/det,(sy*aa-ry*ab)/det],[...p3]];
+ // Keep the outer endpoint handles fixed. Deletion removes only the shared
+ // anchor and its two inner handles; it must never rescale the surviving handles.
+ return [[...a[0]],[...a[1]],[...b[2]],[...b[3]]];
 }
 function deleteOutlineAnchor(){
  if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return false;
