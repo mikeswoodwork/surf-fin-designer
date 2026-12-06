@@ -1182,16 +1182,13 @@ function bezierAnchor(segIndex,cpIndex){
  return cpIndex===1?seg[0]:seg[3];
 }
 function syncBezierJoin(segIndex,cpIndex,point){
- const segs=getOutlinePoints().segments,seg=segs[segIndex],old=seg[cpIndex],dx=point[0]-old[0],dy=point[1]-old[1];
- seg[cpIndex]=point;
- if(cpIndex===0){
-  seg[1]=[seg[1][0]+dx,seg[1][1]+dy];
-  if(segIndex>0){segs[segIndex-1][3]=point;segs[segIndex-1][2]=[segs[segIndex-1][2][0]+dx,segs[segIndex-1][2][1]+dy];}
- }
- if(cpIndex===3){
-  seg[2]=[seg[2][0]+dx,seg[2][1]+dy];
-  if(segIndex<segs.length-1){segs[segIndex+1][0]=point;segs[segIndex+1][1]=[segs[segIndex+1][1][0]+dx,segs[segIndex+1][1][1]+dy];}
- }
+  // Move only the selected anchor. Keep the adjacent segment endpoint coincident,
+  // but leave every tangent/control point at its own coordinates.
+  const segs=getOutlinePoints().segments,seg=segs[segIndex];
+  if(!seg)return;
+  seg[cpIndex]=[point[0],point[1]];
+  if(cpIndex===0&&segIndex>0)segs[segIndex-1][3]=seg[0];
+  if(cpIndex===3&&segIndex<segs.length-1)segs[segIndex+1][0]=seg[3];
 }
 function representativeDefinitions(){
  const h=Math.max(1,state.height),at=t=>{const pair=outlineAt(t);return [pair[0],pair[1],h*t];};
@@ -1279,10 +1276,10 @@ function updateTangentFields(){
   const sel=selectedPoint;
   if(!sel||sel.cp===0||sel.cp===3){
    const anchorIndex=sel?outlineAnchorIndex(sel):-1,outlineSegments=getOutlinePoints().segments||[],valid=anchorIndex>=0&&anchorIndex<outlineSegments.length-1,unlinked=valid&&getOutlinePoints().unlinkedAnchors?.includes(anchorIndex);
-   $("outline-delete-point").disabled=!valid;
+   $("outline-delete-point").disabled=!valid;$("fullscreen-outline-delete")?.toggleAttribute("disabled",!valid);
    formWrap.innerHTML=valid?'<div class="tangent-coupling-row"><span>Übergang am Ankerpunkt</span><button id="toggle-tangent-coupling" class="secondary" type="button">' +(unlinked?"Tangenten koppeln":"Tangenten entkoppeln")+'</button></div><small>'+(unlinked?"Beide Tangenten sind unabhängig.":"Beide Tangenten liegen auf einer gemeinsamen Linie.")+'</small>':'<small>Wähle einen inneren Ankerpunkt, um die Tangenten zu koppeln oder zu entkoppeln.</small>';
   }else{
-   $("outline-delete-point").disabled=true;
+   $("outline-delete-point").disabled=true;$("fullscreen-outline-delete")?.setAttribute("disabled","");
    const segs=getOutlinePoints().segments,seg=segs[sel.seg],anchor=bezierAnchor(sel.seg,sel.cp),p=seg[sel.cp],dx=p[0]-anchor[0],dy=p[1]-anchor[1];
    formWrap.innerHTML='<div class="tangent-fields"><label>Länge <input id="tangent-length" type="number" min="0" step="0.1" value="'+fmtNum(Math.hypot(dx,dy))+'"> mm</label><label>Winkel <input id="tangent-angle" type="number" step="0.1" value="'+fmtNum(Math.atan2(dy,dx)*180/Math.PI)+'"> °</label></div>';
    $("tangent-length").addEventListener("input",()=>applyTangentFields(true));
@@ -1525,6 +1522,7 @@ function syncOutlineEditorMode(){
  $("outline-mode-parameter")?.classList.toggle("active",!free);$("outline-mode-freeform")?.classList.toggle("active",free);
  $("outline-mode-parameter")?.setAttribute("aria-pressed",String(!free));$("outline-mode-freeform")?.setAttribute("aria-pressed",String(free));
  $("outline-freeform-tools").hidden=!free;
+  $("fullscreen-outline-tools")?.toggleAttribute("hidden",!free);
  $("geometry-parameters").open=!free;
  const editable=Array.isArray(getOutlinePoints().segments);$("outline-add-point").disabled=!editable;
  $("outline-mode-description").textContent=free&&!editable?"Diese importierte SVG-Kontur ist derzeit nicht als Bézier-Spline editierbar. Bitte zuerst eine Bézier-Vorlage auswählen.":free?"Ankerpunkte direkt auf der Kontur verschieben. Tangenten steuern den Kurvenverlauf; Doppelklick fügt Punkte hinzu.":"Grundform über die Schieberegler bearbeiten. Die Seitenansicht bleibt frei von Referenz- und Kontrollpunkten.";
@@ -1553,10 +1551,26 @@ function deleteOutlineAnchor(){
 }
 function bindOutlineEditor(){
  const svg=$("side-view");
- $("outline-mode-parameter")?.addEventListener("click",()=>{userPrefs.outlineEditMode="parameter";selectedPoint=null;outlineAddPointArmed=false;$("outline-add-point").textContent="＋ Punkt hinzufügen";savePrefs();syncOutlineEditorMode();});
+ $("outline-mode-parameter")?.addEventListener("click",()=>{userPrefs.outlineEditMode="parameter";selectedPoint=null;outlineAddPointArmed=false;$("outline-add-point").textContent="＋ Punkt hinzufügen";$("fullscreen-outline-add")?.classList.remove("is-armed");$("fullscreen-outline-add")?.setAttribute("aria-pressed","false");savePrefs();syncOutlineEditorMode();});
  $("outline-mode-freeform")?.addEventListener("click",()=>{userPrefs.outlineEditMode="freeform";savePrefs();syncOutlineEditorMode();});
- $("outline-add-point")?.addEventListener("click",()=>{outlineAddPointArmed=true;$("outline-mode-description").textContent="Jetzt auf die gewünschte Stelle der Kontur tippen oder klicken.";$("outline-add-point").textContent="Kontur anklicken …";});
+ const armOutlinePointInsert=()=>{
+  if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return;
+  outlineAddPointArmed=true;
+  $("outline-mode-description").textContent="Jetzt auf die gewünschte Stelle der Kontur tippen oder klicken.";
+  $("outline-add-point").textContent="Kontur anklicken …";
+  $("fullscreen-outline-add")?.classList.add("is-armed");
+  $("fullscreen-outline-add")?.setAttribute("aria-pressed","true");
+ };
+ const disarmOutlinePointInsert=()=>{
+  outlineAddPointArmed=false;
+  $("outline-add-point").textContent="＋ Punkt hinzufügen";
+  $("fullscreen-outline-add")?.classList.remove("is-armed");
+  $("fullscreen-outline-add")?.setAttribute("aria-pressed","false");
+ };
+ $("outline-add-point")?.addEventListener("click",armOutlinePointInsert);
+ $("fullscreen-outline-add")?.addEventListener("click",armOutlinePointInsert);
  $("outline-delete-point")?.addEventListener("click",deleteOutlineAnchor);
+ $("fullscreen-outline-delete")?.addEventListener("click",deleteOutlineAnchor);
  $("outline-freeform-tools")?.addEventListener("click",e=>{if(e.target.closest("#toggle-tangent-coupling"))toggleOutlineTangentCoupling();});
  bindRepresentativeEditor(svg);
  // On touchscreens several Bézier handles can overlap. Select the geometrically
@@ -1569,7 +1583,7 @@ function bindOutlineEditor(){
  };
  svg.addEventListener("pointerdown",e=>{if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform")return;const handle=nearestOutlineHandle(e.clientX,e.clientY);if(!handle)return;e.preventDefault();e.stopPropagation();dragPoint={seg:Number(handle.dataset.seg),cp:Number(handle.dataset.cp),pointerId:e.pointerId,map:outlineViewMap()};selectEditorPoint("outline",dragPoint.seg,dragPoint.cp);svg.setPointerCapture(e.pointerId);requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg='"+selectedPoint.seg+"'][data-cp='"+selectedPoint.cp+"']");h?.focus({preventScroll:true});});});
  svg.addEventListener("pointermove",e=>{if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;outlinePending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(outlineFrame)return;outlineFrame=requestAnimationFrame(()=>{outlineFrame=0;const job=outlinePending;if(!job||!dragPoint||dragPoint.pointerId!==job.pointerId)return;const pt=svg.createSVGPoint();pt.x=job.x;pt.y=job.y;const local=pt.matrixTransform(svg.getScreenCTM().inverse()),map=dragPoint.map,p=snapEditorPoint(map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp)),seg=getOutlinePoints().segments[dragPoint.seg],cp=dragPoint.cp;markQuadRearEdited();if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(dragPoint.seg,cp,p);}else{seg[cp]=p;syncCoupledTangent(dragPoint.seg,cp);}syncOutlineParametersAfterEdit(false);$("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false);});});
- svg.addEventListener("click",e=>{if(isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform"&&outlineAddPointArmed){if(insertOutlinePointAt(e.clientX,e.clientY)){outlineAddPointArmed=false;$("outline-add-point").textContent="＋ Punkt hinzufügen";syncOutlineEditorMode();}}});
+ svg.addEventListener("click",e=>{if(isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform"&&outlineAddPointArmed){if(insertOutlinePointAt(e.clientX,e.clientY)){disarmOutlinePointInsert();syncOutlineEditorMode();}}});
  svg.addEventListener("dblclick",e=>{if(!isFin7FreeformTest()||userPrefs.outlineEditMode!=="freeform"||Date.now()-outlineLastInsertAt<400)return;e.preventDefault();insertOutlinePointAt(e.clientX,e.clientY);});
  const finish=e=>{if(dragPoint&&dragPoint.pointerId===e.pointerId){dragPoint=null;syncOutlineParametersAfterEdit(true);update();finishFinlabHistoryAction();}};svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);svg.addEventListener("lostpointercapture",()=>{dragPoint=null;});
 
