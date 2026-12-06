@@ -415,7 +415,7 @@ function addFin25CutPlaneOverlay(mesh){
  mesh.add(group);
 }
 function makeFin(interactive=false,historyRestore=false){if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);}
- const H=state.height,B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?(historyRestore?120:48):(state.setup==="twin"&&state.template==="fin25"?220:1000),chordSteps=interactive?(historyRestore?18:10):(state.setup==="twin"&&state.template==="fin25"?24:36),verts=[],indices=[];
+ const freeFin7=isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform",outlineShape=getOutlinePoints(),H=state.height*(freeFin7?outlineSpanY()/Math.max(1,outlineShape.height||state.height):1),B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?(historyRestore?120:48):(state.setup==="twin"&&state.template==="fin25"?220:1000),chordSteps=interactive?(historyRestore?18:10):(state.setup==="twin"&&state.template==="fin25"?24:36),verts=[],indices=[];
  // Two foil surfaces; z is span, x is chord, y is thickness.
  for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v;const edges=outlineAt(v);/* Fin 25 physical mesh always follows the actual outline A–D–C. The virtual B anchor is retained only as metadata for the foil reference and must never widen the mesh root row. */const leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=i===segments?Math.max(frontThicknessAt(v),.1):frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
  const row=chordSteps+1,layer=(segments+1)*row;
@@ -1151,7 +1151,23 @@ function bezierHitsAt(segs,y){
  return hits.filter((v,i,arr)=>i===0||Math.abs(v-arr[i-1])>1e-5);
 }
 function rawSplineIntersections(y){return bezierHitsAt(getOutlinePoints().segments||[],y);}
-function splineIntersections(y){const shape=getOutlinePoints();return bezierHitsAt(shape.segments||[],y*shape.height/state.height);}
+function outlineSpanY(){
+ const segs=getOutlinePoints().segments||[];let maxY=0;
+ for(const seg of segs){
+  const y0=seg[0][1],y1=seg[1][1],y2=seg[2][1],y3=seg[3][1];
+  const a=-y0+3*y1-3*y2+y3,b=3*y0-6*y1+3*y2,c=-3*y0+3*y1;
+  const A=3*a,B=2*b,C=c,ts=[0,1];
+  if(Math.abs(A)<1e-12){if(Math.abs(B)>1e-12){const t=-C/B;if(t>0&&t<1)ts.push(t);}}
+  else{const d=B*B-4*A*C;if(d>=0){const q=Math.sqrt(d),t1=(-B-q)/(2*A),t2=(-B+q)/(2*A);if(t1>0&&t1<1)ts.push(t1);if(t2>0&&t2<1)ts.push(t2);}}
+  for(const t of ts)maxY=Math.max(maxY,bezierPoint(seg,t)[1]);
+ }
+ return Math.max(1,maxY);
+}
+function splineIntersections(y){
+ const shape=getOutlinePoints(),freeFin7=isFin7FreeformTest()&&userPrefs.outlineEditMode==="freeform";
+ const span=freeFin7?outlineSpanY():shape.height;
+ return bezierHitsAt(shape.segments||[],y*span/state.height);
+}
 function getOutlinePoints(){
  if(!outlinePoints)outlinePoints=defaultOutline();
  if(outlinePoints.segments&&!(outlinePoints.lead?.length&&outlinePoints.trail?.length))migrateOutlineToCanonical(outlinePoints,state.template);
