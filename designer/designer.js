@@ -7,7 +7,7 @@ import { mergeVertices } from "https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 const $=id=>document.getElementById(id);
 const fmtNum=value=>{const n=Number(value);return Number.isFinite(n)?String(Number(n.toFixed(2))):"—";};
 const FINLAB_PREFS_KEY="finlab-user-settings-v1";
-const userPrefs=(()=>{try{return {...{unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showAnchors:false,autosave:true,saveInterval:0},...JSON.parse(localStorage.getItem(FINLAB_PREFS_KEY)||"{}")};}catch{return {unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showAnchors:false,autosave:true,saveInterval:0};}})();
+const userPrefs=(()=>{try{return {...{unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showAnchors:false,outlineEditMode:"parameter",autosave:true,saveInterval:0},...JSON.parse(localStorage.getItem(FINLAB_PREFS_KEY)||"{}")};}catch{return {unit:"mm",decimals:2,imageVisible:true,imageOpacity:45,axes:true,snap:false,showAnchors:false,outlineEditMode:"parameter",autosave:true,saveInterval:0};}})();
 const unitFactor=()=>userPrefs.unit==="in"?1/25.4:userPrefs.unit==="cm"?.1:1;
 const unitLabel=()=>userPrefs.unit==="in"?"in":userPrefs.unit==="cm"?"cm":"mm";
 const fmtLength=value=>{const n=Number(value)*unitFactor();return Number.isFinite(n)?String(Number(n.toFixed(Number(userPrefs.decimals)||0))):"—";};
@@ -1232,6 +1232,7 @@ function bindRepresentativeEditor(svg){
 }
 function drawOutlineHandles(refreshFields=true){
  const group=$("outline-handles"),tg=$("tangent-handles");if(!group||!tg)return;
+ if(userPrefs.outlineEditMode!=="freeform"){group.replaceChildren();tg.replaceChildren();$("representative-handles")?.replaceChildren();if(refreshFields)updateTangentFields();return;}
  const segs=getOutlinePoints().segments,map=outlineViewMap(),els=[],lines=[],anchorHits=[],tangentHits=[];
  if(!Array.isArray(segs)){group.replaceChildren();tg.replaceChildren();selectedPoint=null;updateTangentFields();return;}
  segs.forEach((seg,si)=>{
@@ -1239,7 +1240,7 @@ function drawOutlineHandles(refreshFields=true){
   seg.forEach((p,pi)=>{
    if(pi===0&&si>0)return;
    if(state.template==="fin25"&&si===segs.length-1&&pi===3)return;
-   const anchor=pi===0||pi===3;if(anchor&&!userPrefs.showAnchors)return;
+   const anchor=pi===0||pi===3;
    const [x,y]=map.toSvg(p,si,pi),active=selectedPoint?.seg===si&&selectedPoint?.cp===pi;
    const hit='<circle class="handle-hit" data-seg="'+si+'" data-cp="'+pi+'" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="14" tabindex="0" role="button" aria-label="'+(anchor?"Ankerpunkt":"Tangentenpunkt")+' '+(si+1)+'"/>';
    (anchor?anchorHits:tangentHits).push(hit);
@@ -1248,8 +1249,7 @@ function drawOutlineHandles(refreshFields=true){
  });
  group.innerHTML=anchorHits.join("")+els.filter(s=>s.includes("outline-handle")).join("");
  tg.innerHTML=lines.join("")+tangentHits.join("")+els.filter(s=>s.includes("tangent-handle")).join("");
- const anchorToggle=$("toggle-anchors");if(anchorToggle){anchorToggle.setAttribute("aria-pressed",String(!!userPrefs.showAnchors));anchorToggle.textContent=userPrefs.showAnchors?"Ankerpunkte ausblenden":"Ankerpunkte anzeigen";}
- drawRepresentativeHandles(map);if(refreshFields)updateTangentFields();
+ $("representative-handles")?.replaceChildren();if(refreshFields)updateTangentFields();
 }
 function applyTangentFields(interactive=false){
  const sel=selectedPoint;
@@ -1492,9 +1492,18 @@ function bindReferenceImage(){
  $("reference-chord")?.addEventListener("input",()=>{$("reference-modal-accept").disabled=referencePickPoints.length!==2||!(Number($("reference-chord").value)>0);});
  syncReferenceImage();
 }
+function syncOutlineEditorMode(){
+ const free=userPrefs.outlineEditMode==="freeform";
+ $("outline-mode-parameter")?.classList.toggle("active",!free);$("outline-mode-freeform")?.classList.toggle("active",free);
+ $("outline-mode-parameter")?.setAttribute("aria-pressed",String(!free));$("outline-mode-freeform")?.setAttribute("aria-pressed",String(free));
+ $("outline-freeform-tools").hidden=!free;
+ $("outline-mode-description").textContent=free?"Ankerpunkte direkt auf der Kontur verschieben. Tangenten steuern den Kurvenverlauf; Doppelklick fügt Punkte hinzu.":"Grundform über die Schieberegler bearbeiten. Die Seitenansicht bleibt frei von Referenz- und Kontrollpunkten.";
+ drawOutlineHandles();
+}
 function bindOutlineEditor(){
  const svg=$("side-view");
- $("toggle-anchors")?.addEventListener("click",()=>{userPrefs.showAnchors=!userPrefs.showAnchors;savePrefs();drawOutlineHandles();});
+ $("outline-mode-parameter")?.addEventListener("click",()=>{userPrefs.outlineEditMode="parameter";selectedPoint=null;savePrefs();syncOutlineEditorMode();});
+ $("outline-mode-freeform")?.addEventListener("click",()=>{userPrefs.outlineEditMode="freeform";savePrefs();syncOutlineEditorMode();});
  bindRepresentativeEditor(svg);
  // On touchscreens several Bézier handles can overlap. Select the geometrically
  // nearest visible handle in CSS pixels instead of trusting SVG paint order.
@@ -2006,4 +2015,4 @@ $("reset").addEventListener("click",()=>{
  }
  restoreControlsFromState();syncInputs();syncQuadControls();update();saveDesign();
 });
-bindOutlineEditor();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();init3d();update();if(initialSetup==="sidebites")saveDesign();refreshHistoryButtons();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
+bindOutlineEditor();syncOutlineEditorMode();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();init3d();update();if(initialSetup==="sidebites")saveDesign();refreshHistoryButtons();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
