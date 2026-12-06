@@ -16,7 +16,7 @@ const savePrefs=()=>{try{localStorage.setItem(FINLAB_PREFS_KEY,JSON.stringify(us
 const snapEditorPoint=p=>userPrefs.snap?p.map(v=>Math.round(v/5)*5):p;
 const presets={center:{height:120,base:110,tip:42,sweep:30,thickness:8,foilPos:38,cant:0,concavity:0},side:{height:125,base:112,tip:48,sweep:34,thickness:9,foilPos:40,cant:0,concavity:0}};
 const keelBevelDefaults={cut:52.1659,height:12};
-let importedOutline=null,importedAspect=1,outlinePoints=null,selectedPoint=null,dragPoint=null,sourceTipWidth=0,outlineAddPointArmed=false;
+let importedOutline=null,importedAspect=1,outlinePoints=null,selectedPoint=null,dragPoint=null,sourceTipWidth=0,outlineAddPointArmed=false,outlineLastInsertAt=0;
 let referenceImage=null,referenceCalibration=null,referenceOrientation=[1,0,0,1,0,0],referenceVisible=true,referenceOpacity=.45,referencePickMode=false,referencePickPoints=[];
 let quadFin="front",quadRatio=.75,quadMode="proportional",quadBoxBase=null,quadRatioFrame=0;
 let quadBoxes={front:"futures",rear:"futures-half"};let quadBoxPositions={front:{basePosition:35,baseLateral:0},rear:{basePosition:35,baseLateral:0}};
@@ -1504,7 +1504,7 @@ function bindReferenceImage(){
 function outlineAnchorIndex(sel){return sel?.cp===3?sel.seg:sel?.cp===0?sel.seg-1:-1;}
 function toggleOutlineTangentCoupling(){
  if(!selectedPoint||![0,3].includes(selectedPoint.cp))return;const index=outlineAnchorIndex(selectedPoint),shape=getOutlinePoints(),segs=shape.segments;if(index<0||index>=segs.length-1)return;
- shape.unlinkedAnchors=Array.isArray(shape.unlinkedAnchors)?shape.unlinkedAnchors:[];const at=shape.unlinkedAnchors.indexOf(index);if(at>=0)shape.unlinkedAnchors.splice(at,1);else shape.unlinkedAnchors.push(index);
+ shape.unlinkedAnchors=Array.isArray(shape.unlinkedAnchors)?shape.unlinkedAnchors:[];const at=shape.unlinkedAnchors.indexOf(index);if(at>=0){shape.unlinkedAnchors.splice(at,1);syncCoupledTangent(index+1,1);}else shape.unlinkedAnchors.push(index);
  updateTangentFields();drawOutlineHandles(false);finishFinlabHistoryAction();
 }
 function syncCoupledTangent(segIndex,cpIndex){
@@ -1528,7 +1528,7 @@ function insertOutlinePointAt(clientX,clientY){
  for(let si=0;si<segs.length;si++)for(let k=0;k<=160;k++){const t=k/160,q=map.toSvg(bezierPoint(segs[si],t),si,0),p=svg.createSVGPoint();p.x=q[0];p.y=q[1];const screen=p.matrixTransform(svg.getScreenCTM()),d=Math.hypot(screen.x-clientX,screen.y-clientY);if(d<best.distance)best={distance:d,seg:si,t};}
  if(best.distance>22||best.seg<0)return false;
  const seg=segs[best.seg],t=Math.max(.001,Math.min(.999,best.t)),lerp=(a,b)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],p01=lerp(seg[0],seg[1]),p12=lerp(seg[1],seg[2]),p23=lerp(seg[2],seg[3]),p012=lerp(p01,p12),p123=lerp(p12,p23),point=lerp(p012,p123);
- markQuadRearEdited();segs.splice(best.seg,1,[seg[0],p01,p012,point],[point,p123,p23,seg[3]]);
+ markQuadRearEdited();outlineLastInsertAt=Date.now();segs.splice(best.seg,1,[seg[0],p01,p012,point],[point,p123,p23,seg[3]]);
  const shape=getOutlinePoints();shape.unlinkedAnchors=(shape.unlinkedAnchors||[]).map(i=>i>best.seg?i+1:i);selectedPoint={seg:best.seg,cp:3};activeEditorPoint={kind:"outline",seg:best.seg,cp:3};syncOutlineParametersAfterEdit(true);update();finishFinlabHistoryAction();return true;
 }
 function mergeBezierSegments(a,b){
@@ -1561,7 +1561,7 @@ function bindOutlineEditor(){
  svg.addEventListener("pointerdown",e=>{const handle=nearestOutlineHandle(e.clientX,e.clientY);if(!handle)return;e.preventDefault();e.stopPropagation();dragPoint={seg:Number(handle.dataset.seg),cp:Number(handle.dataset.cp),pointerId:e.pointerId,map:outlineViewMap()};selectEditorPoint("outline",dragPoint.seg,dragPoint.cp);svg.setPointerCapture(e.pointerId);requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg='"+selectedPoint.seg+"'][data-cp='"+selectedPoint.cp+"']");h?.focus({preventScroll:true});});});
  svg.addEventListener("pointermove",e=>{if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;outlinePending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(outlineFrame)return;outlineFrame=requestAnimationFrame(()=>{outlineFrame=0;const job=outlinePending;if(!job||!dragPoint||dragPoint.pointerId!==job.pointerId)return;const pt=svg.createSVGPoint();pt.x=job.x;pt.y=job.y;const local=pt.matrixTransform(svg.getScreenCTM().inverse()),map=dragPoint.map,p=snapEditorPoint(map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp)),seg=getOutlinePoints().segments[dragPoint.seg],cp=dragPoint.cp;markQuadRearEdited();if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(dragPoint.seg,cp,p);}else{seg[cp]=p;syncCoupledTangent(dragPoint.seg,cp);}syncOutlineParametersAfterEdit(false);$("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false);});});
  svg.addEventListener("click",e=>{if(userPrefs.outlineEditMode==="freeform"&&outlineAddPointArmed){if(insertOutlinePointAt(e.clientX,e.clientY)){outlineAddPointArmed=false;$("outline-add-point").textContent="＋ Punkt hinzufügen";syncOutlineEditorMode();}}});
- svg.addEventListener("dblclick",e=>{if(userPrefs.outlineEditMode!=="freeform")return;e.preventDefault();insertOutlinePointAt(e.clientX,e.clientY);});
+ svg.addEventListener("dblclick",e=>{if(userPrefs.outlineEditMode!=="freeform"||Date.now()-outlineLastInsertAt<400)return;e.preventDefault();insertOutlinePointAt(e.clientX,e.clientY);});
  const finish=e=>{if(dragPoint&&dragPoint.pointerId===e.pointerId){dragPoint=null;syncOutlineParametersAfterEdit(true);update();finishFinlabHistoryAction();}};svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);svg.addEventListener("lostpointercapture",()=>{dragPoint=null;});
 
 }
