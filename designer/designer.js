@@ -241,8 +241,8 @@ $("template").addEventListener("change",e=>{
   if(!restored){state.setup="sidebites";state.finType="side";state.template=next;outlinePoints=null;frontSpline=null;importedOutline=null;importedAspect=1;templateValues();}
   enforceSetupRules();restoreControlsFromState();renderExportFinList();update();saveDesign();refreshHistoryButtons();return;
  }
- if(state.setup!=="single"||!["fin7","fin15"].includes(e.target.value)){enforceSetupRules();restoreControlsFromState();return;}
- state.template=e.target.value;importedOutline=null;importedAspect=1;outlinePoints=null;$("outline-status").textContent="Blending-Curves-inspirierte Startkontur";templateValues();update();
+ if(state.setup!=="single"||!["fin7","fin15"].includes(e.target.value)){enforceSetupRules();syncOutlineEditorMode();restoreControlsFromState();return;}
+ state.template=e.target.value;importedOutline=null;importedAspect=1;outlinePoints=null;$("outline-status").textContent="Blending-Curves-inspirierte Startkontur";templateValues();syncOutlineEditorMode();update();
 });
 $("foilType").addEventListener("change",e=>{state.foilType=e.target.value;update();});
 $("setup").addEventListener("change",e=>{
@@ -258,7 +258,7 @@ $("setup").addEventListener("change",e=>{
   return;
  }
  if(e.target.value==="quad"){quadFin="front";quadRatio=.75;quadMode="proportional";quadBoxBase=null;quadBoxes={front:"futures",rear:"futures-half"};}
- startFreshSetup(e.target.value);enforceSetupRules();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
+ startFreshSetup(e.target.value);enforceSetupRules();syncOutlineEditorMode();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
 });
 function quadBoxSystem(value){return value==="fcs1"?"fcs":value==="usbox"?"usbox":"futures";}
 function syncQuadBoxRole(role){
