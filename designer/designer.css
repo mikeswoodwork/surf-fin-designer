@@ -577,3 +577,16 @@ body.settings-open{overflow:hidden!important}
 .outline-tool-row button{flex:1 1 auto;min-height:34px;padding:6px 9px;font-size:10px}
 #outline-freeform-tools[hidden]{display:none!important}
 #representative-handles{display:none!important}
+
+
+/* UX-OUTLINE-EDITOR: parameter controls collapse below the contour editor */
+.geometry-parameters{margin:12px 0 14px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden}
+.geometry-parameters>summary{padding:11px 12px;color:var(--accent);font-size:11px;font-weight:750;cursor:pointer;list-style:none}
+.geometry-parameters>summary::-webkit-details-marker{display:none}
+.geometry-parameters>summary:after{content:"＋";float:right;color:var(--muted)}
+.geometry-parameters[open]>summary:after{content:"−"}
+.geometry-parameters[open]>summary{border-bottom:1px solid var(--line)}
+.geometry-parameters>*:not(summary){margin-left:10px;margin-right:10px}
+.geometry-parameters>#shape-controls{margin-bottom:12px}
+.tangent-coupling-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:10px;color:var(--muted)}
+.tangent-coupling-row button{font-size:10px;padding:7px 9px}
