@@ -438,7 +438,7 @@ function makeFin7SpineFoilMesh(interactive=false){
  const boundary=[];
  for(let si=0;si<segs.length;si++)for(let k=0;k<64;k++){if(si>0&&k===0)continue;const p=bezierPoint(segs[si],k/64),v=p[1]/span;boundary.push({x:p[0]*scale+shiftCorrection*v-tipCorrection*v*.5,z:p[1]});}
  const last=bezierPoint(segs[segs.length-1],1),lv=last[1]/span;boundary.push({x:last[0]*scale+shiftCorrection*lv-tipCorrection*lv*.5,z:last[1]});
- let tip=0;for(let i=1;i<boundary.length;i++)if(boundary[i].z>boundary[tip].z)tip=i;
+ let tip=0;for(let i=1;i<boundary.length;i++)if(boundary[i].x>boundary[tip].x)tip=i;
  if(tip<3||tip>boundary.length-4)throw new Error("Finnen-Spitze liegt nicht eindeutig zwischen den Wurzelpunkten.");
  const arc=path=>{let d=0;const out=[{...path[0],d:0}];for(let i=1;i<path.length;i++){d+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);out.push({...path[i],d});}if(d<1e-6)throw new Error("Konturpfad ist degeneriert.");return {out,total:d};};
  const A=arc(boundary.slice(0,tip+1)),B=arc(boundary.slice(tip).reverse());
