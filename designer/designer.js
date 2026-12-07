@@ -431,6 +431,118 @@ function freeformFin7HasMultipleScanlineIntervals(){
  if(!(state.setup==="single"&&state.template==="fin7"&&userPrefs.outlineEditMode==="freeform"))return false;
  const n=160,span=outlineSpanY();for(let i=1;i<n;i++){const hits=bezierHitsAt(getOutlinePoints().segments||[],span*i/n);if(hits.length>2)return true;}return false;
 }
+function makeFin7ParametricMesh(interactive=false){
+ const shape=getOutlinePoints(),segs=shape?.segments||[],src=sourceSplines.fin7;
+ if(segs.length<2)throw new Error("Bézier-Kontur fehlt oder ist unvollständig.");
+ const scale=state.base/(shape.base||src.base),tipCorrection=state.tip-sourceTipWidth,shiftCorrection=state.sweep-(shape.sweep||0)*scale;
+ const samples=[];
+ for(let si=0;si<segs.length;si++){
+  const seg=segs[si],y0=seg[0][1],y1=seg[1][1],y2=seg[2][1],y3=seg[3][1];
+  const a=-y0+3*y1-3*y2+y3,b=3*y0-6*y1+3*y2,c=-3*y0+3*y1;
+  const ts=[0,1];
+  const A=3*a,B=2*b,C=c;
+  if(Math.abs(A)<1e-12){if(Math.abs(B)>1e-12){const t=-C/B;if(t>1e-8&&t<1-1e-8)ts.push(t);}}
+  else{const d=B*B-4*A*C;if(d>=0){const q=Math.sqrt(d),t1=(-B-q)/(2*A),t2=(-B+q)/(2*A);if(t1>1e-8&&t1<1-1e-8)ts.push(t1);if(t2>1e-8&&t2<1-1e-8)ts.push(t2);}}
+  for(let k=1;k<32;k++)ts.push(k/32);
+  ts.sort((x,y)=>x-y);
+  const unique=ts.filter((t,i)=>i===0||t-ts[i-1]>1e-8);
+  for(let k=0;k<unique.length;k++){
+   if(si>0&&k===0)continue;
+   const p=bezierPoint(seg,unique[k]);samples.push({x:p[0],z:p[1]});
+  }
+ }
+ if(samples.length<8)throw new Error("Zu wenige Konturpunkte für die Parametrisierung.");
+ let tipIndex=0;
+ for(let i=1;i<samples.length;i++)if(samples[i].z>samples[tipIndex].z)tipIndex=i;
+ if(tipIndex<2||tipIndex>samples.length-3)throw new Error("Finnen-Spitze lässt sich nicht eindeutig zwischen den beiden Wurzelpunkten bestimmen.");
+ const left=samples.slice(0,tipIndex+1),right=samples.slice(tipIndex);
+ const arcLength=path=>{let total=0;const lengths=[0];for(let i=1;i<path.length;i++){total+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);lengths.push(total);}return {total,lengths};};
+ const L=arcLength(left),R=arcLength(right);
+ if(L.total<1e-5||R.total<1e-5)throw new Error("Leading Edge oder Trailing Edge ist degeneriert.");
+ const contour=[],uv=[];
+ for(let i=0;i<left.length;i++){
+  const s=L.lengths[i]/L.total,p=left[i];
+  contour.push(new THREE.Vector2(p.x*scale+shiftCorrection*s-tipCorrection*s*.5,p.z));
+  uv.push({s,u:.5*s});
+ }
+ for(let i=1;i<right.length;i++){
+  const s=1-R.lengths[i]/R.total,p=right[i];
+  contour.push(new THREE.Vector2(p.x*scale+shiftCorrection*s+tipCorrection*s*.5,p.z));
+  uv.push({s,u:1-.5*s});
+ }
+ const n=contour.length;
+ if(n<6)throw new Error("Kontur besitzt zu wenige Randpunkte.");
+ const orient=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+ const onSegment=(a,b,p)=>p.x>=Math.min(a.x,b.x)-1e-8&&p.x<=Math.max(a.x,b.x)+1e-8&&p.y>=Math.min(a.y,b.y)-1e-8&&p.y<=Math.max(a.y,b.y)+1e-8;
+ const crosses=(a,b,c,d)=>{
+  const o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b),e=1e-9;
+  if(((o1>e&&o2< -e)||(o1< -e&&o2>e))&&((o3>e&&o4< -e)||(o3< -e&&o4>e)))return true;
+  if(Math.abs(o1)<=e&&onSegment(a,b,c))return true;
+  if(Math.abs(o2)<=e&&onSegment(a,b,d))return true;
+  if(Math.abs(o3)<=e&&onSegment(c,d,a))return true;
+  if(Math.abs(o4)<=e&&onSegment(c,d,b))return true;
+  return false;
+ };
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+  if(j===i||j===(i+1)%n||i===(j+1)%n)continue;
+  if(crosses(contour[i],contour[(i+1)%n],contour[j],contour[(j+1)%n]))throw new Error("Die bearbeitete 2D-Kontur schneidet sich selbst; eine eindeutige UV-Abbildung ist nicht möglich.");
+ }
+ const faces=THREE.ShapeUtils.triangulateShape(contour,[]);
+ if(!faces?.length)throw new Error("Die Finnenkontur konnte nicht trianguliert werden.");
+ const triangles=[];let uvSign=0;
+ for(const face of faces){
+  const ids=face,pa=uv[ids[0]],pb=uv[ids[1]],pc=uv[ids[2]];
+  const area=(pb.s-pa.s)*(pc.u-pa.u)-(pb.u-pa.u)*(pc.s-pa.s);
+  if(Math.abs(area)<1e-12)throw new Error("Triangulierung enthält ein degeneriertes UV-Dreieck.");
+  const sign=Math.sign(area);if(uvSign&&sign!==uvSign)throw new Error("UV-Abbildung würde lokal umklappen; Querschnittsraster wird abgelehnt.");uvSign=sign;
+  triangles.push({ids,a:pa,b:pb,c:pc,area});
+ }
+ const locate=(s,u)=>{
+  for(const tri of triangles){
+   const {a,b,c,area}=tri;
+   const w0=((b.s-s)*(c.u-u)-(b.u-u)*(c.s-s))/area;
+   const w1=((c.s-s)*(a.u-u)-(c.u-u)*(a.s-s))/area;
+   const w2=1-w0-w1;
+   if(w0>=-1e-8&&w1>=-1e-8&&w2>=-1e-8){
+    const p0=contour[tri.ids[0]],p1=contour[tri.ids[1]],p2=contour[tri.ids[2]];
+    return {x:w0*p0.x+w1*p1.x+w2*p2.x,z:w0*p0.y+w1*p1.y+w2*p2.y};
+   }
+  }
+  throw new Error("UV-Raster hat eine Lücke; Querschnitt kann nicht sicher abgebildet werden.");
+ };
+ const stations=interactive?64:320,chordSteps=interactive?16:32,positions=[],indices=[],grid=[];
+ const addVertex=(x,y,z)=>{positions.push(x,y,z);return positions.length/3-1;};
+ const addQuad=(a,b,c,d)=>indices.push(a,b,d,b,c,d);
+ const top=[],bottom=[];
+ for(let i=0;i<=stations;i++){
+  const s=i/stations,a=[],b=[],thickness=frontThicknessAt(s);
+  for(let j=0;j<=chordSteps;j++){
+   const u=j/chordSteps,uvU=.5*s+(1-s)*u,p=locate(s,uvU);
+   const f=profile(u,thickness),cant=state.finType==="side"?p.z*Math.tan((state.cant||0)*Math.PI/180):0;
+   a.push(addVertex(p.x,f.top+cant,p.z));b.push(addVertex(p.x,f.bottom+cant,p.z));
+  }
+  top.push(a);bottom.push(b);
+ }
+ for(let i=0;i<stations;i++)for(let j=0;j<chordSteps;j++){
+  addQuad(top[i][j],top[i+1][j],top[i+1][j+1],top[i][j+1]);
+  addQuad(bottom[i][j],bottom[i][j+1],bottom[i+1][j],bottom[i+1][j+1]);
+ }
+ for(let i=0;i<stations;i++){
+  addQuad(top[i][0],bottom[i][0],bottom[i+1][0],top[i+1][0]);
+  addQuad(top[i][chordSteps],top[i+1][chordSteps],bottom[i+1][chordSteps],bottom[i][chordSteps]);
+ }
+ for(let j=0;j<chordSteps;j++){
+  addQuad(top[0][j],top[0][j+1],bottom[0][j+1],bottom[0][j]);
+  const last=stations;addQuad(top[last][j],bottom[last][j],bottom[last][j+1],top[last][j+1]);
+ }
+ const stride=Math.max(1,Math.round(stations/28));
+ for(let i=0;i<=stations;i+=stride)for(let j=0;j<chordSteps;j++){
+  const a=top[i][j],b=top[i][j+1],c=bottom[i][j],d=bottom[i][j+1];
+  grid.push(...positions.slice(a*3,a*3+3),...positions.slice(b*3,b*3+3),...positions.slice(c*3,c*3+3),...positions.slice(d*3,d*3+3));
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+ return {geo,gridPositions:grid,components:1,method:"triangular-uv",boundaryPoints:n,triangles:triangles.length};
+}
 function makeFin7MultiIntervalMesh(interactive=false){
  const H=state.height,B=state.base,th=state.thickness,segments=interactive?48:720,chordSteps=interactive?12:32,shape=getOutlinePoints(),src=sourceSplines.fin7,scale=state.base/(shape.base||src.base),tipCorrection=state.tip-sourceTipWidth,shiftCorrection=state.sweep-(shape.sweep||0)*scale,span=outlineSpanY();
  const rows=Array.from({length:segments+1},(_,i)=>{const v=i/segments,hits=bezierHitsAt(shape.segments||[],span*v);const intervals=[];for(let k=0;k+1<hits.length;k+=2){let left=hits[k]*scale,right=hits[k+1]*scale;const shift=shiftCorrection*v,tip=tipCorrection*v*.5;intervals.push([left+shift-tip,right+shift+tip]);}return {v,intervals};});
@@ -465,7 +577,7 @@ function makeFin7MultiIntervalMesh(interactive=false){
 }
 function makeFin(interactive=false,historyRestore=false){if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);}
  const freeFin7=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform",outlineShape=getOutlinePoints(),H=state.height*(freeFin7?outlineSpanY()/Math.max(1,outlineShape.height||state.height):1),B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?(historyRestore?120:48):(state.setup==="twin"&&state.template==="fin25"?220:1000),chordSteps=interactive?(historyRestore?18:10):(state.setup==="twin"&&state.template==="fin25"?24:36),verts=[],indices=[];
- if(freeformFin7HasMultipleScanlineIntervals()){const result=makeFin7MultiIntervalMesh(interactive),geo=result.geo,checkGeo=prepareCSGGeometry(geo),stats=meshTopologyStats(checkGeo);checkGeo.dispose();setGeometryStatus("Fin 7 Mehrfachkontur: "+result.components+" Teilflächen · "+stats.boundaryEdges+" offene Kanten (Experiment)","warning");const mat=new THREE.MeshStandardMaterial({color:0x55595b,roughness:.48,metalness:.04,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;const gridGeo=new THREE.BufferGeometry();gridGeo.setAttribute("position",new THREE.Float32BufferAttribute(result.gridPositions,3));const gridMat=new THREE.LineBasicMaterial({color:0xf4eadb,transparent:true,opacity:.96,depthTest:true,depthWrite:false});const foilGrid=new THREE.LineSegments(gridGeo,gridMat);foilGrid.renderOrder=3;finMesh.add(foilGrid);geo.computeBoundingBox();const bounds=geo.boundingBox;finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin();return;}
+ if(state.setup==="single"&&state.template==="fin7"&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform"){let result;try{result=makeFin7ParametricMesh(interactive);}catch(error){setGeometryStatus("Fin 7 UV-Parametrisierung abgelehnt: "+error.message,"error");result=makeFin7MultiIntervalMesh(interactive);}const geo=result.geo,checkGeo=prepareCSGGeometry(geo),stats=meshTopologyStats(checkGeo);checkGeo.dispose();if(result.method==="triangular-uv")setGeometryStatus("Fin 7 UV-Raster: "+result.boundaryPoints+" Randpunkte · "+result.triangles+" Dreiecke · "+stats.boundaryEdges+" offene Kanten (Experiment)","warning");else setGeometryStatus("Fin 7 Legacy-Fallback: "+stats.boundaryEdges+" offene Kanten (Experiment)","warning");const mat=new THREE.MeshStandardMaterial({color:0x55595b,roughness:.48,metalness:.04,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;const gridGeo=new THREE.BufferGeometry();gridGeo.setAttribute("position",new THREE.Float32BufferAttribute(result.gridPositions,3));const gridMat=new THREE.LineBasicMaterial({color:0xf4eadb,transparent:true,opacity:.96,depthTest:true,depthWrite:false});const foilGrid=new THREE.LineSegments(gridGeo,gridMat);foilGrid.renderOrder=3;finMesh.add(foilGrid);geo.computeBoundingBox();const bounds=geo.boundingBox;finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin();return;}
  // Two foil surfaces; z is span, x is chord, y is thickness.
  for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v;const edges=outlineAt(v);/* Fin 25 physical mesh always follows the actual outline A–D–C. The virtual B anchor is retained only as metadata for the foil reference and must never widen the mesh root row. */const leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=i===segments?Math.max(frontThicknessAt(v),.1):frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
  const row=chordSteps+1,layer=(segments+1)*row;
