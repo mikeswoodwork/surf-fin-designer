@@ -445,8 +445,10 @@ function makeFin7SpineFoilMesh(interactive=false){
  };
  const reverseBezier=seg=>[[...seg[3]],[...seg[2]],[...seg[1]],[...seg[0]]];
  const derivativeRootsX=seg=>{
-  const [p0,p1,p2,p3]=seg;
-  const a=-p0[0]+3*p1[0]-3*p2[0]+p3[0],b=3*p0[0]-6*p1[0]+3*p2[0],c=-3*p0[0]+3*p1[0];
+  // The actual displayed X coordinate includes the current sweep transform.
+  const k=shiftCorrection/span,coordinate=seg.map(p=>p[0]*scale+p[1]*k);
+  const [x0,x1,x2,x3]=coordinate;
+  const a=-x0+3*x1-3*x2+x3,b=3*x0-6*x1+3*x2,c=-3*x0+3*x1;
   const A=3*a,B=2*b,C=c,roots=[];
   if(Math.abs(A)<1e-12){if(Math.abs(B)>1e-12){const t=-C/B;if(t>1e-9&&t<1-1e-9)roots.push(t);}}
   else{const d=B*B-4*A*C;if(d>=0){const q=Math.sqrt(d),t1=(-B-q)/(2*A),t2=(-B+q)/(2*A);if(t1>1e-9&&t1<1-1e-9)roots.push(t1);if(t2>1e-9&&t2<1-1e-9)roots.push(t2);}}
@@ -457,7 +459,7 @@ function makeFin7SpineFoilMesh(interactive=false){
  let tipHit=null;
  for(let si=0;si<segs.length;si++){
   const candidates=[0,...derivativeRootsX(segs[si]),1].sort((a,b)=>a-b);
-  for(const t of candidates){const p=bezierPoint(segs[si],t);if(!tipHit||p[0]>tipHit.p[0]+1e-9)tipHit={si,t,p};}
+  for(const t of candidates){const p=bezierPoint(segs[si],t),displayX=p[0]*scale+p[1]*shiftCorrection/span;if(!tipHit||displayX>tipHit.displayX+1e-9)tipHit={si,t,p,displayX};}
  }
  if(!tipHit||tipHit.si<0||tipHit.si>segs.length-1)throw new Error("Analytisches X-Maximum der Finnenkontur fehlt.");
  let leftSegments=[],rightSegments=[];
