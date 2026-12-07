@@ -431,65 +431,78 @@ function freeformFin7HasMultipleScanlineIntervals(){
  if(!(state.setup==="single"&&state.template==="fin7"&&userPrefs.outlineEditMode==="freeform"))return false;
  const n=160,span=outlineSpanY();for(let i=1;i<n;i++){const hits=bezierHitsAt(getOutlinePoints().segments||[],span*i/n);if(hits.length>2)return true;}return false;
 }
-function makeFin7SpineDiagnostic(interactive=false){
+function makeFin7SpineFoilMesh(interactive=false){
  const shape=getOutlinePoints(),segs=shape?.segments||[],src=sourceSplines.fin7;
  if(segs.length<2)throw new Error("Bézier-Kontur fehlt oder ist unvollständig.");
- const scale=state.base/(shape.base||src.base),tipCorrection=state.tip-sourceTipWidth,shiftCorrection=state.sweep-(shape.sweep||0)*scale;
+ const scale=state.base/(shape.base||src.base),tipCorrection=state.tip-sourceTipWidth,shiftCorrection=state.sweep-(shape.sweep||0)*scale,span=Math.max(1,shape.height||state.height);
  const boundary=[];
- for(let si=0;si<segs.length;si++){
-  const seg=segs[si];
-  for(let k=0;k<=48;k++){
-   if(si>0&&k===0)continue;
-   const p=bezierPoint(seg,k/48);
-   boundary.push({x:p[0]*scale+shiftCorrection*(p[1]/Math.max(1,shape.height||state.height))-tipCorrection*(p[1]/Math.max(1,shape.height||state.height))*.5,z:p[1]});
-  }
- }
- const end=bezierPoint(segs[segs.length-1],1);
- boundary.push({x:end[0]*scale+shiftCorrection*(end[1]/Math.max(1,shape.height||state.height))-tipCorrection*(end[1]/Math.max(1,shape.height||state.height))*.5,z:end[1]});
- if(boundary.length<20)throw new Error("Zu wenige Konturpunkte.");
+ for(let si=0;si<segs.length;si++)for(let k=0;k<=64;k++){if(si>0&&k===0)continue;const p=bezierPoint(segs[si],k/64),v=p[1]/span;boundary.push({x:p[0]*scale+shiftCorrection*v-tipCorrection*v*.5,z:p[1]});}
+ const last=bezierPoint(segs[segs.length-1],1),lv=last[1]/span;boundary.push({x:last[0]*scale+shiftCorrection*lv-tipCorrection*lv*.5,z:last[1]});
  let tip=0;for(let i=1;i<boundary.length;i++)if(boundary[i].z>boundary[tip].z)tip=i;
- if(tip<3||tip>boundary.length-4)throw new Error("Spitze liegt nicht eindeutig zwischen den beiden Wurzelpunkten.");
- const left=boundary.slice(0,tip+1),right=boundary.slice(tip).reverse();
- const arc=path=>{let total=0;const out=[{...path[0],d:0}];for(let i=1;i<path.length;i++){total+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);out.push({...path[i],d:total});}if(total<1e-6)throw new Error("Konturpfad ist degeneriert.");return {out,total};};
- const A=arc(left),B=arc(right);
+ if(tip<3||tip>boundary.length-4)throw new Error("Finnen-Spitze liegt nicht eindeutig zwischen den Wurzelpunkten.");
+ const arc=path=>{let d=0;const out=[{...path[0],d:0}];for(let i=1;i<path.length;i++){d+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);out.push({...path[i],d});}if(d<1e-6)throw new Error("Konturpfad ist degeneriert.");return {out,total:d};};
+ const A=arc(boundary.slice(0,tip+1)),B=arc(boundary.slice(tip).reverse());
  const sample=(path,t)=>{const target=t*path.total;let i=1;while(i<path.out.length&&path.out[i].d<target)i++;const p=path.out[Math.min(i,path.out.length-1)],q=path.out[Math.max(0,i-1)],f=(target-q.d)/Math.max(1e-9,p.d-q.d);return {x:q.x+(p.x-q.x)*f,z:q.z+(p.z-q.z)*f};};
- const stations=interactive?18:30,sections=[],centerline=[];
+ const stations=interactive?36:120,chordSteps=interactive?18:36,sections=[],center=[];
+ for(let i=0;i<=stations;i++){const t=i/stations,L=sample(A,t),R=sample(B,t);center.push({x:(L.x+R.x)*.5,z:(L.z+R.z)*.5});}
  const dot=(a,b)=>a.x*b.x+a.z*b.z;
  for(let i=0;i<=stations;i++){
-  const t=i/stations,L=sample(A,t),R=sample(B,t),C={x:(L.x+R.x)/2,z:(L.z+R.z)/2};
-  centerline.push(C);
- }
- const cross=(a,b)=>a.x*b.z-a.z*b.x;
- for(let i=1;i<stations;i++){
-  const C=centerline[i],prev=centerline[i-1],next=centerline[i+1],T={x:next.x-prev.x,z:next.z-prev.z},tl=Math.hypot(T.x,T.z);
+  const t=i/stations,L=sample(A,t),R=sample(B,t);
+  if(i===0){sections.push({a:L,b:R,t});continue;}
+  if(i===stations){const tipPoint={x:(L.x+R.x)*.5,z:(L.z+R.z)*.5};sections.push({a:tipPoint,b:tipPoint,t});continue;}
+  const C=center[i],p0=center[Math.max(0,i-1)],p1=center[Math.min(stations,i+1)],T={x:p1.x-p0.x,z:p1.z-p0.z},tl=Math.hypot(T.x,T.z);
   if(tl<1e-7)throw new Error("Mittellinie besitzt eine undefinierte Tangente bei Station "+i+".");
-  T.x/=tl;T.z/=tl;const N={x:-T.z,z:T.x};
-  const hits=[];
+  T.x/=tl;T.z/=tl;const N={x:-T.z,z:T.x},hits=[];
   for(let k=0;k<boundary.length;k++){
-   const p=boundary[k],q=boundary[(k+1)%boundary.length],vp={x:p.x-C.x,z:p.z-C.z},vq={x:q.x-C.x,z:q.z-C.z},dp=dot(vp,N),dq=dot(vq,N);
-   if(Math.abs(dp)<1e-8)hits.push({x:p.x,z:p.z,t:0});
-   if((dp<0&&dq>0)||(dp>0&&dq<0)){
-    const f=dp/(dp-dq),x=p.x+(q.x-p.x)*f,z=p.z+(q.z-p.z)*f;
-    hits.push({x,z,t:dot({x:x-C.x,z:z-C.z},N)});
-   }
+   const p=boundary[k],q=boundary[(k+1)%boundary.length],dp=dot({x:p.x-C.x,z:p.z-C.z},N),dq=dot({x:q.x-C.x,z:q.z-C.z},N);
+   if((dp<0&&dq>0)||(dp>0&&dq<0)){const f=dp/(dp-dq),x=p.x+(q.x-p.x)*f,z=p.z+(q.z-p.z)*f;hits.push({x,z,d:dot({x:x-C.x,z:z-C.z},N)});}
   }
-  hits.sort((a,b)=>a.t-b.t);
-  const unique=hits.filter((p,k)=>k===0||Math.hypot(p.x-hits[k-1].x,p.z-hits[k-1].z)>1e-5);
-  const neg=unique.filter(p=>p.t< -1e-5),pos=unique.filter(p=>p.t>1e-5);
-  if(!neg.length||!pos.length)throw new Error("Querschnitt "+i+" trifft die Kontur nicht auf beiden Seiten ("+unique.length+" Schnittpunkte).");
-  const p=neg[neg.length-1],q=pos[0];
-  sections.push({a:p,b:q,station:i});
+  hits.sort((a,b)=>a.d-b.d);
+  const unique=hits.filter((p,k)=>k===0||Math.hypot(p.x-hits[k-1].x,p.z-hits[k-1].z)>1e-5),neg=unique.filter(p=>p.d< -1e-5),pos=unique.filter(p=>p.d>1e-5);
+  if(!neg.length||!pos.length)throw new Error("Querschnitt "+i+" schneidet die Kontur nicht auf beiden Seiten.");
+  sections.push({a:neg[neg.length-1],b:pos[0],t});
  }
  const orient=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
  const intersects=(a,b,c,d)=>{const e=1e-7,o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);return ((o1>e&&o2< -e)||(o1< -e&&o2>e))&&((o3>e&&o4< -e)||(o3< -e&&o4>e));};
  let crossings=0;
  for(let i=0;i<sections.length;i++)for(let j=i+2;j<sections.length;j++)if(intersects(sections[i].a,sections[i].b,sections[j].a,sections[j].b))crossings++;
- const linePositions=[],centerPositions=[],outlinePositions=[];
- const pushLine=(arr,p,q,y=0)=>arr.push(p.x,y,p.z,q.x,y,q.z);
- for(const sec of sections)pushLine(linePositions,sec.a,sec.b,.15);
- for(let i=0;i<centerline.length-1;i++)pushLine(centerPositions,centerline[i],centerline[i+1],.2);
- for(let i=0;i<boundary.length;i++)pushLine(outlinePositions,boundary[i],boundary[(i+1)%boundary.length],.05);
- return {linePositions,centerPositions,outlinePositions,stations:sections.length,crossings,method:"spine-diagnostic"};
+ if(crossings)throw new Error("Querschnittsüberlappung erkannt: "+crossings+" sich kreuzende Querschnittspaare. Foil-Aufbau zum Schutz vor Selbstüberschneidungen abgebrochen.");
+ const positions=[],indices=[],gridPositions=[],sectionLines=[];
+ const addVertex=(x,y,z)=>{positions.push(x,y,z);return positions.length/3-1;};
+ const addQuad=(a,b,c,d)=>indices.push(a,b,d,b,c,d);
+ const top=[],bottom=[],row=chordSteps+1;
+ for(let i=0;i<=stations;i++){
+  const sec=sections[i],topRow=[],bottomRow=[],thickness=frontThicknessAt(sec.t);
+  for(let j=0;j<=chordSteps;j++){
+   const u=j/chordSteps,x=sec.a.x+(sec.b.x-sec.a.x)*u,z=sec.a.z+(sec.b.z-sec.a.z)*u,f=profile(u,thickness),cant=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;
+   topRow.push(addVertex(x,f.top+cant,z));bottomRow.push(addVertex(x,f.bottom+cant,z));
+  }
+  top.push(topRow);bottom.push(bottomRow);
+ }
+ for(let i=0;i<stations;i++)for(let j=0;j<chordSteps;j++){
+  addQuad(top[i][j],top[i+1][j],top[i+1][j+1],top[i][j+1]);
+  addQuad(bottom[i][j],bottom[i][j+1],bottom[i+1][j],bottom[i+1][j+1]);
+ }
+ for(let i=0;i<stations;i++){
+  addQuad(top[i][0],bottom[i][0],bottom[i+1][0],top[i+1][0]);
+  addQuad(top[i][chordSteps],top[i+1][chordSteps],bottom[i+1][chordSteps],bottom[i][chordSteps]);
+ }
+ for(let j=0;j<chordSteps;j++){
+  addQuad(top[0][j],top[0][j+1],bottom[0][j+1],bottom[0][j]);
+  const lastRow=stations;addQuad(top[lastRow][j],bottom[lastRow][j],bottom[lastRow][j+1],top[lastRow][j+1]);
+ }
+ const every=Math.max(1,Math.round(stations/24)),offset=.16;
+ for(let i=0;i<=stations;i+=every){
+  for(let j=0;j<chordSteps;j++){const a=top[i][j],b=top[i][j+1],c=bottom[i][j],d=bottom[i][j+1];sectionLines.push(positions[a*3],positions[a*3+1]+offset,positions[a*3+2],positions[b*3],positions[b*3+1]+offset,positions[b*3+2]);sectionLines.push(positions[c*3],positions[c*3+1]-offset,positions[c*3+2],positions[d*3],positions[d*3+1]-offset,positions[d*3+2]);}
+ }
+ const everyChord=Math.max(1,Math.round(chordSteps/8));
+ for(let j=0;j<=chordSteps;j+=everyChord)for(let i=0;i<stations;i++){
+  const a=top[i][j],b=top[i+1][j],c=bottom[i][j],d=bottom[i+1][j];
+  gridPositions.push(positions[a*3],positions[a*3+1]+offset,positions[a*3+2],positions[b*3],positions[b*3+1]+offset,positions[b*3+2]);
+  gridPositions.push(positions[c*3],positions[c*3+1]-offset,positions[c*3+2],positions[d*3],positions[d*3+1]-offset,positions[d*3+2]);
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+ return {geo,gridPositions,sectionLines,stations,crossings};
 }
 function makeFin7ParametricMesh(interactive=false){
  const shape=getOutlinePoints(),segs=shape?.segments||[],src=sourceSplines.fin7;
@@ -637,7 +650,7 @@ function makeFin7MultiIntervalMesh(interactive=false){
 }
 function makeFin(interactive=false,historyRestore=false){if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);}
  const freeFin7=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform",outlineShape=getOutlinePoints(),H=state.height*(freeFin7?outlineSpanY()/Math.max(1,outlineShape.height||state.height):1),B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?(historyRestore?120:48):(state.setup==="twin"&&state.template==="fin25"?220:1000),chordSteps=interactive?(historyRestore?18:10):(state.setup==="twin"&&state.template==="fin25"?24:36),verts=[],indices=[];
- if(state.setup==="single"&&state.template==="fin7"&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform"){try{const result=makeFin7SpineDiagnostic(interactive),group=new THREE.Group();const addLines=(positions,color,opacity=1)=>{const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));const m=new THREE.LineBasicMaterial({color,transparent:opacity<1,opacity,depthTest:true,depthWrite:false});const lines=new THREE.LineSegments(g,m);lines.renderOrder=5;group.add(lines);};addLines(result.outlinePositions,0xf4eadb,.8);addLines(result.centerPositions,0xffa34d,.95);addLines(result.linePositions,0xff3b30,1);group.rotation.x=-Math.PI/2;const all=[...result.outlinePositions,...result.centerPositions,...result.linePositions];let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;for(let i=0;i<all.length;i+=3){minX=Math.min(minX,all[i]);maxX=Math.max(maxX,all[i]);minZ=Math.min(minZ,all[i+2]);maxZ=Math.max(maxZ,all[i+2]);}group.position.set(-(minX+maxX)/2,-(minZ+maxZ)/2,0);finMesh=group;scene.add(finMesh);setGeometryStatus("Fin 7 Spine-Test: "+result.stations+" Querschnitte · "+result.crossings+" Überschneidungen · Foil deaktiviert (Diagnose)","warning");if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin();return;}catch(error){console.error("FINLAB Fin-7 Spine-Diagnose fehlgeschlagen:",error);try{const fallback=makeFin7MultiIntervalMesh(interactive),geo=fallback.geo,mat=new THREE.MeshStandardMaterial({color:0x55595b,roughness:.48,metalness:.04,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);setGeometryStatus("Spine-Test fehlgeschlagen: "+error.message+" · Legacy-Vorschau angezeigt (nicht bewerten)","error");if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin();return;}catch(fallbackError){setGeometryStatus("Spine- und Legacy-Renderer fehlgeschlagen: "+error.message+" / "+fallbackError.message,"error");return;}}}
+ if(state.setup==="single"&&state.template==="fin7"&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform"){try{const result=makeFin7SpineFoilMesh(interactive),mat=new THREE.MeshStandardMaterial({color:0x55595b,roughness:.48,metalness:.04,side:THREE.DoubleSide});finMesh=new THREE.Mesh(result.geo,mat);finMesh.rotation.x=-Math.PI/2;const gridGeo=new THREE.BufferGeometry();gridGeo.setAttribute("position",new THREE.Float32BufferAttribute(result.gridPositions,3));const gridMat=new THREE.LineBasicMaterial({color:0xf4eadb,transparent:true,opacity:.9,depthTest:true,depthWrite:false});const foilGrid=new THREE.LineSegments(gridGeo,gridMat);foilGrid.renderOrder=3;foilGrid.frustumCulled=false;finMesh.add(foilGrid);const secGeo=new THREE.BufferGeometry();secGeo.setAttribute("position",new THREE.Float32BufferAttribute(result.sectionLines,3));const secMat=new THREE.LineBasicMaterial({color:0xff554b,transparent:true,opacity:.95,depthTest:true,depthWrite:false});const sectionOverlay=new THREE.LineSegments(secGeo,secMat);sectionOverlay.renderOrder=4;sectionOverlay.frustumCulled=false;finMesh.add(sectionOverlay);result.geo.computeBoundingBox();const bounds=result.geo.boundingBox;finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);setGeometryStatus("Fin 7 Spine-Foil: "+result.stations+" Querschnitte · "+result.crossings+" Überschneidungen · Foil-Profil konstant, Dicke variabel","success");if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin();return;}catch(error){console.error("FINLAB Fin-7 Spine-Foil fehlgeschlagen:",error);try{const fallback=makeFin7MultiIntervalMesh(interactive),geo=fallback.geo,mat=new THREE.MeshStandardMaterial({color:0x55595b,roughness:.48,metalness:.04,side:THREE.DoubleSide});finMesh=new THREE.Mesh(geo,mat);finMesh.rotation.x=-Math.PI/2;geo.computeBoundingBox();const bounds=geo.boundingBox;finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);setGeometryStatus("Spine-Foil abgebrochen: "+error.message+" · Legacy-Vorschau angezeigt (nicht als neue Methode bewerten)","error");if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin();return;}catch(fallbackError){setGeometryStatus("Spine- und Legacy-Renderer fehlgeschlagen: "+error.message+" / "+fallbackError.message,"error");return;}}}
  // Two foil surfaces; z is span, x is chord, y is thickness.
  for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v;const edges=outlineAt(v);/* Fin 25 physical mesh always follows the actual outline A–D–C. The virtual B anchor is retained only as metadata for the foil reference and must never widen the mesh root row. */const leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=i===segments?Math.max(frontThicknessAt(v),.1):frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
  const row=chordSteps+1,layer=(segments+1)*row;
