@@ -520,7 +520,6 @@ function makeFin7SpineFoilMesh(interactive=false){
   if(sections[i].length<1e-5)throw new Error("Querschnitt "+i+" besitzt nahezu keine Länge.");
   const ds=Math.hypot(center[i+1].x-center[i].x,center[i+1].z-center[i].z);
   if(ds<1e-6)throw new Error("Spine-Stationen "+i+" und "+(i+1)+" fallen zusammen.");
-  if(center[i+1].z<center[i].z-.05)throw new Error("Spine läuft zwischen Station "+i+" und "+(i+1)+" in der Höhe zurück.");
   for(let j=i+2;j<sections.length-1;j++)if(intersects(sections[i].a,sections[i].b,sections[j].a,sections[j].b))crossings++;
  }
  if(crossings)throw new Error("Querschnittsüberlappung erkannt: "+crossings+" sich kreuzende Querschnittspaare. Foil-Aufbau abgebrochen.");
@@ -531,8 +530,10 @@ function makeFin7SpineFoilMesh(interactive=false){
  const collapsedTip=sections[stations].length<1e-4;
  const row=chordSteps+1,regularRows=collapsedTip?stations:stations+1,top=[],bottom=[];
  for(let i=0;i<regularRows;i++){
-  const sec=sections[i],topRow=[],bottomRow[],localHeight=Math.max(0,Math.min(1,((sec.a.z+sec.b.z)*.5)/span));
-  const thickness=frontThicknessAt(localHeight);
+  const sec=sections[i],topRow=[],bottomRow[];
+  // Thickness follows normalized root-to-tip spine station t, not mean endpoint height.
+  // This remains continuous even when the spine rises and then bends downward near the tip.
+  const thickness=frontThicknessAt(sec.t);
   for(let j=0;j<=chordSteps;j++){
    const u=j/chordSteps,x=sec.a.x+(sec.b.x-sec.a.x)*u,z=sec.a.z+(sec.b.z-sec.a.z)*u,f=profile(u,thickness),cant=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;
    topRow.push(addVertex(x,f.top+cant,z));bottomRow.push(addVertex(x,f.bottom+cant,z));
