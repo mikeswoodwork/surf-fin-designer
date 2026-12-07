@@ -616,4 +616,4 @@ body.settings-open{overflow:hidden!important}
 .sampling-key{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .sampling-key i{display:inline-block;width:13px;height:3px;border-radius:2px}
 .sampling-blue{background:#35aaff}.sampling-green{background:#55d68b}.sampling-red{background:#ff554b}.sampling-orange{background:#ffb347}
-@media(max-width:700px){.sampling-debug{gap:6px 10px;font-size:9px;padding:6px}.sampling-key{display:none}}
+@media(max-width:700px){.sampling-debug{gap:5px 8px;font-size:9px;padding:6px 5px}.sampling-key{display:inline-flex}.sampling-key i{width:11px}}
