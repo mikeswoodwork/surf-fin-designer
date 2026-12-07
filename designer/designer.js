@@ -518,6 +518,12 @@ function makeFin7SpineFoilMesh(interactive=false){
   if(((o1>e&&o2< -e)||(o1< -e&&o2>e))&&((o3>e&&o4< -e)||(o3< -e&&o4>e)))return true;
   return (Math.abs(o1)<=e&&onSegment(a,b,c))||(Math.abs(o2)<=e&&onSegment(a,b,d))||(Math.abs(o3)<=e&&onSegment(c,d,a))||(Math.abs(o4)<=e&&onSegment(c,d,b));
  };
+ const validateContourPath=path=>{
+  for(let i=0;i<path.out.length-1;i++)for(let j=i+2;j<path.out.length-1;j++){
+   if(intersects(path.out[i],path.out[i+1],path.out[j],path.out[j+1]))throw new Error("Leading-/Trailing-Edge-Kontur schneidet sich selbst; Spine-Foil abgebrochen.");
+  }
+ };
+ validateContourPath(A);validateContourPath(B);
  for(let i=0;i<sections.length-1;i++){
   if(sections[i].length<1e-5)throw new Error("Querschnitt "+i+" besitzt nahezu keine Länge.");
   const ds=Math.hypot(center[i+1].x-center[i].x,center[i+1].z-center[i].z);
@@ -613,10 +619,13 @@ function makeFin7SpineFoilMesh(interactive=false){
   const area=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
   if(area<1e-8)throw new Error("Mesh enthält ein degeneriertes Dreieck nahe Index "+i+".");
   signedVolume+=(ax*(by*cz-bz*cy)+ay*(bz*cx-bx*cz)+az*(bx*cy-by*cx))/6;
-  for(const [a,b] of [[ia,ib],[ib,ic],[ic,ia]]){const key=a<b?a+":"+b:b+":"+a;edgeUse.set(key,(edgeUse.get(key)||0)+1);}
+  for(const [a,b] of [[ia,ib],[ib,ic],[ic,ia]]){
+   const key=a<b?a+":"+b:b+":"+a,entry=edgeUse.get(key)||{count:0,direction:0};
+   entry.count++;entry.direction+=a<b?1:-1;edgeUse.set(key,entry);
+  }
  }
- const badEdges=[...edgeUse.values()].filter(n=>n!==2).length;
- if(badEdges)throw new Error("Mesh-Topologie ungültig: "+badEdges+" offene oder nicht-manifold Kanten.");
+ const badEdges=[...edgeUse.values()].filter(e=>e.count!==2||e.direction!==0).length;
+ if(badEdges)throw new Error("Mesh-Topologie ungültig: "+badEdges+" offene, nicht-manifold oder inkonsistent orientierte Kanten.");
  if(Math.abs(signedVolume)<1e-6)throw new Error("Mesh besitzt kein belastbares eingeschlossenes Volumen.");
  if(signedVolume<0)for(let i=0;i<indices.length;i+=3){const q=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=q;}
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
