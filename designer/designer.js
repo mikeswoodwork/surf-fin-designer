@@ -437,27 +437,29 @@ function makeFin7MultiIntervalMesh(interactive=false){
  const positions=[],indices=[],grid=[];let components=0;
  const addVertex=(x,y,z)=>{positions.push(x,y,z);return positions.length/3-1;};
  const addQuad=(a,b,c,d)=>indices.push(a,b,d,b,c,d);
+ const samplePolyline=(points,t)=>{const total=points[points.length-1].length;if(total<1e-8)return points[0].p;const target=t*total;let lo=1;while(lo<points.length&&points[lo].length<target)lo++;const a=points[Math.max(0,lo-1)],b=points[Math.min(points.length-1,lo)],q=(target-a.length)/Math.max(1e-9,b.length-a.length);return {x:a.p.x+(b.p.x-a.p.x)*q,z:a.p.z+(b.p.z-a.p.z)*q};};
+ const makeArc=(items)=>{let length=0;const out=[{p:items[0],length:0}];for(let i=1;i<items.length;i++){length+=Math.hypot(items[i].x-items[i-1].x,items[i].z-items[i-1].z);out.push({p:items[i],length});}return out;};
  const maxIntervals=Math.max(0,...rows.map(r=>r.intervals.length));
  for(let interval=0;interval<maxIntervals;interval++){
-  const valid=rows.map((r,i)=>r.intervals[interval]?i:-1).filter(i=>i>=0);if(valid.length<2)continue;components++;
-  const top=[],bottom=[],rowWidth=chordSteps+1;
-  for(const ri of valid){const {v}=rows[ri],[left,right]=rows[ri].intervals[interval],z=H*v,t=frontThicknessAt(v),a=[],b=[];
-   // Each disconnected interval is its own local foil section. Map the
-   // foil spline from this interval's leading edge (u=0) to its trailing
-   // edge (u=1), never through the global width of all intervals.
-   const localChord=Math.max(1e-6,right-left);
-   for(let j=0;j<=chordSteps;j++){const local=j/chordSteps,x=left+localChord*local,u=local,f=profile(u,Math.max(t,.1)),cant=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;a.push(addVertex(x,f.top+cant,z));b.push(addVertex(x,f.bottom+cant,z));}
-   top.push(a);bottom.push(b);
-  }
-  for(let r0=0;r0<valid.length-1;r0++){
-   if(valid[r0+1]!==valid[r0]+1)continue;
-   for(let j=0;j<chordSteps;j++){addQuad(top[r0][j],top[r0+1][j],top[r0+1][j+1],top[r0][j+1]);addQuad(bottom[r0][j],bottom[r0][j+1],bottom[r0+1][j],bottom[r0+1][j+1]);}
-   addQuad(top[r0][0],bottom[r0][0],bottom[r0+1][0],top[r0+1][0]);addQuad(top[r0][chordSteps],top[r0+1][chordSteps],bottom[r0+1][chordSteps],bottom[r0][chordSteps]);
-  }
-  const cap=(r,reverse)=>{for(let j=0;j<chordSteps;j++){if(reverse)addQuad(top[r][j],bottom[r][j],bottom[r][j+1],top[r][j+1]);else addQuad(top[r][j],top[r][j+1],bottom[r][j+1],bottom[r][j]);}};
-  cap(0,true);cap(valid.length-1,false);
-  const stride=Math.max(1,Math.round(valid.length/28));
-  for(let r=0;r<valid.length;r+=stride)for(let j=0;j<chordSteps;j++){const a=top[r][j],b=top[r][j+1],c=bottom[r][j],d=bottom[r][j+1];grid.push(...positions.slice(a*3,a*3+3),...positions.slice(b*3,b*3+3),...positions.slice(c*3,c*3+3),...positions.slice(d*3,d*3+3));}
+  let run=[];
+  const flush=()=>{if(run.length<2){run=[];return;}if(run[run.length-1].z>span*.95){const tipX=(run[run.length-1].left+run[run.length-1].right)*.5;run.push({z:span,left:tipX,right:tipX});}components++;
+   const leftArc=makeArc(run.map(q=>({x:q.left,z:q.z}))),rightArc=makeArc(run.map(q=>({x:q.right,z:q.z})));
+   const leftLength=leftArc[leftArc.length-1].length,rightLength=rightArc[rightArc.length-1].length;
+   if(leftLength<1e-5||rightLength<1e-5){run=[];return;}
+   const top=[],bottom=[],stations=run.length;
+   for(let r=0;r<stations;r++){
+    const t=r/(stations-1),le=samplePolyline(leftArc,t),te=samplePolyline(rightArc,t),z=(le.z+te.z)*.5,v=Math.max(0,Math.min(1,z/Math.max(1,span))),localChord=Math.hypot(te.x-le.x,te.z-le.z),thickness=frontThicknessAt(v),a=[],b=[];
+    for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=le.x+(te.x-le.x)*u,zz=le.z+(te.z-le.z)*u,f=profile(u,Math.max(thickness,.1)),cant=state.finType==="side"?zz*Math.tan((state.cant||0)*Math.PI/180):0;a.push(addVertex(x,r===stations-1?0:f.top+cant,zz));b.push(addVertex(x,r===stations-1?0:f.bottom+cant,zz));}
+    top.push(a);bottom.push(b);
+   }
+   for(let r=0;r<stations-1;r++)for(let j=0;j<chordSteps;j++){addQuad(top[r][j],top[r+1][j],top[r+1][j+1],top[r][j+1]);addQuad(bottom[r][j],bottom[r][j+1],bottom[r+1][j],bottom[r+1][j+1]);}
+   for(let r=0;r<stations-1;r++){addQuad(top[r][0],bottom[r][0],bottom[r+1][0],top[r+1][0]);addQuad(top[r][chordSteps],top[r+1][chordSteps],bottom[r+1][chordSteps],bottom[r][chordSteps]);}
+   for(let j=0;j<chordSteps;j++){addQuad(top[0][j],top[0][j+1],bottom[0][j+1],bottom[0][j]);const last=stations-1;addQuad(top[last][j],bottom[last][j],bottom[last][j+1],top[last][j+1]);}
+   const stride=Math.max(1,Math.round(stations/28));for(let r=0;r<stations;r+=stride)for(let j=0;j<chordSteps;j++){const a=top[r][j],b=top[r][j+1],c=bottom[r][j],d=bottom[r][j+1];grid.push(...positions.slice(a*3,a*3+3),...positions.slice(b*3,b*3+3),...positions.slice(c*3,c*3+3),...positions.slice(d*3,d*3+3));}
+   run=[];
+  };
+  for(let i=0;i<rows.length;i++){const intervalData=rows[i].intervals[interval];if(!intervalData){flush();continue;}run.push({z:span*rows[i].v,left:intervalData[0],right:intervalData[1]});}
+  flush();
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();return {geo,gridPositions:grid,components};
 }
