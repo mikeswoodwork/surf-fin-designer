@@ -546,7 +546,8 @@ function makeFin7SpineFoilMesh(interactive=false){
  }
  for(let i=0;i<regularRows-1;i++)for(let j=0;j<chordSteps;j++){
   addQuad(top[i][j],top[i+1][j],top[i+1][j+1],top[i][j+1]);
-  addQuad(bottom[i][j],bottom[i][j+1],bottom[i+1][j],bottom[i+1][j+1]);
+  // Reverse the bottom-skin winding while keeping the quad's perimeter order valid.
+  addQuad(bottom[i][j],bottom[i][j+1],bottom[i+1][j+1],bottom[i+1][j]);
  }
  // Root and optional tip caps close the foil shell. Their first/last
  // chordwise cells are triangles because the skins share the LE/TE vertices.
