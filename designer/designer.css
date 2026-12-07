@@ -607,3 +607,13 @@ body.settings-open{overflow:hidden!important}
  .side-view-fullscreen-active .outline-fullscreen-tools{gap:5px}
  .side-view-fullscreen-active .outline-fullscreen-tools button{min-width:66px;min-height:42px;padding:8px 9px;font-size:11px}
 }
+
+
+/* Fin-7 sampling diagnostics */
+.sampling-debug{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;padding:7px 10px;border-top:1px solid rgba(20,35,44,.12);background:rgba(20,35,44,.035);color:#55504a;font-size:10px;line-height:1.3}
+.sampling-debug label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;font-weight:650}
+.sampling-debug input{accent-color:#d97832;width:13px;height:13px;margin:0}
+.sampling-key{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.sampling-key i{display:inline-block;width:13px;height:3px;border-radius:2px}
+.sampling-blue{background:#35aaff}.sampling-green{background:#55d68b}.sampling-red{background:#ff554b}.sampling-orange{background:#ffb347}
+@media(max-width:700px){.sampling-debug{gap:6px 10px;font-size:9px;padding:6px}.sampling-key{display:none}}
