@@ -442,11 +442,11 @@ function makeFin7MultiIntervalMesh(interactive=false){
   const valid=rows.map((r,i)=>r.intervals[interval]?i:-1).filter(i=>i>=0);if(valid.length<2)continue;components++;
   const top=[],bottom=[],rowWidth=chordSteps+1;
   for(const ri of valid){const {v}=rows[ri],[left,right]=rows[ri].intervals[interval],z=H*v,t=frontThicknessAt(v),a=[],b=[];
-   // The foil spline is defined over the complete root-to-tip chord, not
-   // independently over each disconnected scanline interval. Keep its global
-   // chord coordinate when a concave outline produces multiple intervals.
-   const rowIntervals=rows[ri].intervals,globalLeft=Math.min(...rowIntervals.map(q=>q[0])),globalRight=Math.max(...rowIntervals.map(q=>q[1])),globalChord=Math.max(1e-6,globalRight-globalLeft);
-   for(let j=0;j<=chordSteps;j++){const local=j/chordSteps,x=left+(right-left)*local,u=Math.max(0,Math.min(1,(x-globalLeft)/globalChord)),f=profile(u,Math.max(t,.1)),cant=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;a.push(addVertex(x,f.top+cant,z));b.push(addVertex(x,f.bottom+cant,z));}
+   // Each disconnected interval is its own local foil section. Map the
+   // foil spline from this interval's leading edge (u=0) to its trailing
+   // edge (u=1), never through the global width of all intervals.
+   const localChord=Math.max(1e-6,right-left);
+   for(let j=0;j<=chordSteps;j++){const local=j/chordSteps,x=left+localChord*local,u=local,f=profile(u,Math.max(t,.1)),cant=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;a.push(addVertex(x,f.top+cant,z));b.push(addVertex(x,f.bottom+cant,z));}
    top.push(a);bottom.push(b);
   }
   for(let r0=0;r0<valid.length-1;r0++){
