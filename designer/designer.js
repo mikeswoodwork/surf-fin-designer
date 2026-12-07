@@ -448,7 +448,7 @@ function makeFin7MultiIntervalMesh(interactive=false){
    if(leftLength<1e-5||rightLength<1e-5){run=[];return;}
    const top=[],bottom=[],stations=run.length;
    for(let r=0;r<stations;r++){
-    const t=r/(stations-1),le=samplePolyline(leftArc,t),te=samplePolyline(rightArc,t),z=(le.z+te.z)*.5,v=Math.max(0,Math.min(1,z/Math.max(1,span))),localChord=Math.hypot(te.x-le.x,te.z-le.z),thickness=frontThicknessAt(v),a=[],b=[];
+    const t=r/(stations-1),le=samplePolyline(leftArc,t),te=samplePolyline(rightArc,t),z=(le.z+te.z)*.5,thickness=frontThicknessAt(t),a=[],b=[];
     for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=le.x+(te.x-le.x)*u,zz=le.z+(te.z-le.z)*u,f=profile(u,Math.max(thickness,.1)),cant=state.finType==="side"?zz*Math.tan((state.cant||0)*Math.PI/180):0;a.push(addVertex(x,r===stations-1?0:f.top+cant,zz));b.push(addVertex(x,r===stations-1?0:f.bottom+cant,zz));}
     top.push(a);bottom.push(b);
    }
