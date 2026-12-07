@@ -438,7 +438,7 @@ function makeFin7SpineDiagnostic(interactive=false){
  const boundary=[];
  for(let si=0;si<segs.length;si++){
   const seg=segs[si];
-  for(let k=0;k<48;k++){
+  for(let k=0;k<=48;k++){
    if(si>0&&k===0)continue;
    const p=bezierPoint(seg,k/48);
    boundary.push({x:p[0]*scale+shiftCorrection*(p[1]/Math.max(1,shape.height||state.height))-tipCorrection*(p[1]/Math.max(1,shape.height||state.height))*.5,z:p[1]});
