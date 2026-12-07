@@ -532,7 +532,7 @@ function makeFin7SpineFoilMesh(interactive=false){
  const collapsedTip=sections[stations].length<1e-4;
  const row=chordSteps+1,regularRows=collapsedTip?stations:stations+1,top=[],bottom=[];
  for(let i=0;i<regularRows;i++){
-  const sec=sections[i],topRow=[],bottomRow[];
+  const sec=sections[i],topRow=[],bottomRow=[];
   // Thickness follows normalized root-to-tip spine station t, not mean endpoint height.
   // This remains continuous even when the spine rises and then bends downward near the tip.
   const thickness=frontThicknessAt(sec.t);
