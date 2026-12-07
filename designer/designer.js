@@ -442,14 +442,14 @@ function makeFin7MultiIntervalMesh(interactive=false){
  const maxIntervals=Math.max(0,...rows.map(r=>r.intervals.length));
  for(let interval=0;interval<maxIntervals;interval++){
   let run=[];
-  const flush=()=>{if(run.length<2){run=[];return;}components++;
+  const flush=()=>{if(run.length<2){run=[];return;}if(run[run.length-1].z>span*.95){const tipX=(run[run.length-1].left+run[run.length-1].right)*.5;run.push({z:span,left:tipX,right:tipX});}components++;
    const leftArc=makeArc(run.map(q=>({x:q.left,z:q.z}))),rightArc=makeArc(run.map(q=>({x:q.right,z:q.z})));
    const leftLength=leftArc[leftArc.length-1].length,rightLength=rightArc[rightArc.length-1].length;
    if(leftLength<1e-5||rightLength<1e-5){run=[];return;}
    const top=[],bottom=[],stations=run.length;
    for(let r=0;r<stations;r++){
     const t=r/(stations-1),le=samplePolyline(leftArc,t),te=samplePolyline(rightArc,t),z=(le.z+te.z)*.5,v=Math.max(0,Math.min(1,z/Math.max(1,span))),localChord=Math.hypot(te.x-le.x,te.z-le.z),thickness=frontThicknessAt(v),a=[],b=[];
-    for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=le.x+(te.x-le.x)*u,zz=le.z+(te.z-le.z)*u,f=profile(u,Math.max(thickness,.1)),cant=state.finType==="side"?zz*Math.tan((state.cant||0)*Math.PI/180):0;a.push(addVertex(x,f.top+cant,zz));b.push(addVertex(x,f.bottom+cant,zz));}
+    for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=le.x+(te.x-le.x)*u,zz=le.z+(te.z-le.z)*u,f=profile(u,Math.max(thickness,.1)),cant=state.finType==="side"?zz*Math.tan((state.cant||0)*Math.PI/180):0;a.push(addVertex(x,r===stations-1?0:f.top+cant,zz));b.push(addVertex(x,r===stations-1?0:f.bottom+cant,zz));}
     top.push(a);bottom.push(b);
    }
    for(let r=0;r<stations-1;r++)for(let j=0;j<chordSteps;j++){addQuad(top[r][j],top[r+1][j],top[r+1][j+1],top[r][j+1]);addQuad(bottom[r][j],bottom[r][j+1],bottom[r+1][j],bottom[r+1][j+1]);}
