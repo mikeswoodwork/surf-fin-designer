@@ -448,34 +448,16 @@ function makeFin7SpineFoilMesh(interactive=false){
  const sample=(path,t)=>{const target=t*path.total;let i=1;while(i<path.out.length&&path.out[i].d<target)i++;const p=path.out[Math.min(i,path.out.length-1)],q=path.out[Math.max(0,i-1)],f=(target-q.d)/Math.max(1e-9,p.d-q.d);return {x:q.x+(p.x-q.x)*f,z:q.z+(p.z-q.z)*f};};
  const stations=interactive?36:120,chordSteps=interactive?18:36,sections=[],center=[];
  for(let i=0;i<=stations;i++){const t=i/stations,L=sample(A,t),R=sample(B,t);center.push({x:(L.x+R.x)*.5,z:(L.z+R.z)*.5});}
- const dot=(a,b)=>a.x*b.x+a.z*b.z;
- // Intersect the local normal with each contour branch independently.
- // This prevents a concave outline from switching to an unrelated edge.
- const branchHit=(path,C,N,expected)=>{
-  const hits=[],eps=1e-8;
-  for(let k=0;k<path.out.length-1;k++){
-   const p=path.out[k],q=path.out[k+1],dp=dot({x:p.x-C.x,z:p.z-C.z},N),dq=dot({x:q.x-C.x,z:q.z-C.z},N);
-   if(Math.abs(dp)<=eps)hits.push({x:p.x,z:p.z,d:dp});
-   if((dp< -eps&&dq>eps)||(dp>eps&&dq< -eps)){
-    const f=dp/(dp-dq);hits.push({x:p.x+(q.x-p.x)*f,z:p.z+(q.z-p.z)*f,d:0});
-   }
-  }
-  if(!hits.length)return null;
-  hits.sort((p,q)=>Math.hypot(p.x-expected.x,p.z-expected.z)-Math.hypot(q.x-expected.x,q.z-expected.z));
-  return hits[0];
- };
+ // Die beiden Konturhälften laufen jeweils von der Root zur Spitze.
+ // Wir koppeln gleiche normierte Bogenlängen (0–100 %) direkt miteinander.
+ // Dadurch hängt die Querschnittszuordnung nicht von einer Normalen ab,
+ // die bei konkaven/freihändig veränderten Konturen ins Leere laufen kann.
+ const stations=interactive?36:120,chordSteps=interactive?18:36,sections=[],center=[];
  for(let i=0;i<=stations;i++){
   const t=i/stations,L=sample(A,t),R=sample(B,t);
-  if(i===0){sections.push({a:L,b:R,t});continue;}
-  if(i===stations){const tipPoint={x:(L.x+R.x)*.5,z:(L.z+R.z)*.5};sections.push({a:tipPoint,b:tipPoint,t});continue;}
-  const C=center[i],p0=center[Math.max(0,i-1)],p1=center[Math.min(stations,i+1)],T={x:p1.x-p0.x,z:p1.z-p0.z},tl=Math.hypot(T.x,T.z);
-  if(tl<1e-7)throw new Error("Mittellinie besitzt eine undefinierte Tangente bei Station "+i+".");
-  T.x/=tl;T.z/=tl;const N={x:-T.z,z:T.x};
-  const aa=branchHit(A,C,N,L),bb=branchHit(B,C,N,R);
-  if(!aa||!bb)throw new Error("Querschnitt "+i+" trifft Leading Edge und Trailing Edge nicht eindeutig.");
-  const sideA=dot({x:aa.x-C.x,z:aa.z-C.z},N),sideB=dot({x:bb.x-C.x,z:bb.z-C.z},N);
-  if(sideA*sideB>=-1e-8)throw new Error("Querschnitt "+i+" liegt nicht zwischen den beiden getrennten Konturhälften.");
-  sections.push({a:aa,b:bb,t});
+  const C={x:(L.x+R.x)*.5,z:(L.z+R.z)*.5};
+  center.push(C);
+  sections.push({a:L,b:R,t});
  }
  const orient=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
  const intersects=(a,b,c,d)=>{const e=1e-7,o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);return ((o1>e&&o2< -e)||(o1< -e&&o2>e))&&((o3>e&&o4< -e)||(o3< -e&&o4>e));};
@@ -511,7 +493,7 @@ function makeFin7SpineFoilMesh(interactive=false){
   addQuad(top[0][j],top[0][j+1],bottom[0][j+1],bottom[0][j]);
   const lastRow=stations;addQuad(top[lastRow][j],bottom[lastRow][j],bottom[lastRow][j+1],top[lastRow][j+1]);
  }
- // Diagnostic geometry is drawn in the fin plane, independently of the foil surface.
+ // Diagnostic geometry: red lines are the actual paired Leading-/Trailing-Edge cross-sections.
  for(let i=1;i<center.length;i++)diagLine(diagnosticSpinePositions,center[i-1],center[i]);
  for(const path of [A,B])for(let i=1;i<path.out.length;i++)diagLine(diagnosticContourPositions,path.out[i-1],path.out[i]);
  const normalEvery=Math.max(1,Math.round(stations/18));
