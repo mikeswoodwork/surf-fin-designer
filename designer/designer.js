@@ -436,7 +436,7 @@ function freeformFin7HasMultipleScanlineIntervals(){
 function makeFin7SpineFoilMesh(interactive=false){
  const shape=getOutlinePoints(),segs=shape?.segments||[],src=sourceSplines.fin7;
  if(segs.length<2)throw new Error("Bézier-Kontur fehlt oder ist unvollständig.");
- const scale=state.base/(shape.base||src.base),tipCorrection=state.tip-sourceTipWidth,shiftCorrection=state.sweep-(shape.sweep||0)*scale,span=Math.max(1,shape.height||state.height);
+ const scale=state.base/(shape.base||src.base),tipCorrection=state.tip,shiftCorrection=state.sweep-(shape.sweep||0)*scale,span=Math.max(1,shape.height||state.height); // Tip chord is defined at the analytically detected rightmost point, not at maximum span.
  const bezierSplit=(seg,t)=>{
   const mix=(a,b)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
   const p01=mix(seg[0],seg[1]),p12=mix(seg[1],seg[2]),p23=mix(seg[2],seg[3]);
