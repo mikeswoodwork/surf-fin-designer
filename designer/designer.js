@@ -446,21 +446,33 @@ function makeFin7SpineFoilMesh(interactive=false){
  const stations=interactive?36:120,chordSteps=interactive?18:36,sections=[],center=[];
  for(let i=0;i<=stations;i++){const t=i/stations,L=sample(A,t),R=sample(B,t);center.push({x:(L.x+R.x)*.5,z:(L.z+R.z)*.5});}
  const dot=(a,b)=>a.x*b.x+a.z*b.z;
+ // Intersect the local normal with each contour branch independently.
+ // This prevents a concave outline from switching to an unrelated edge.
+ const branchHit=(path,C,N,expected)=>{
+  const hits=[],eps=1e-8;
+  for(let k=0;k<path.out.length-1;k++){
+   const p=path.out[k],q=path.out[k+1],dp=dot({x:p.x-C.x,z:p.z-C.z},N),dq=dot({x:q.x-C.x,z:q.z-C.z},N);
+   if(Math.abs(dp)<=eps)hits.push({x:p.x,z:p.z,d:dp});
+   if((dp< -eps&&dq>eps)||(dp>eps&&dq< -eps)){
+    const f=dp/(dp-dq);hits.push({x:p.x+(q.x-p.x)*f,z:p.z+(q.z-p.z)*f,d:0});
+   }
+  }
+  if(!hits.length)return null;
+  hits.sort((p,q)=>Math.hypot(p.x-expected.x,p.z-expected.z)-Math.hypot(q.x-expected.x,q.z-expected.z));
+  return hits[0];
+ };
  for(let i=0;i<=stations;i++){
   const t=i/stations,L=sample(A,t),R=sample(B,t);
   if(i===0){sections.push({a:L,b:R,t});continue;}
   if(i===stations){const tipPoint={x:(L.x+R.x)*.5,z:(L.z+R.z)*.5};sections.push({a:tipPoint,b:tipPoint,t});continue;}
   const C=center[i],p0=center[Math.max(0,i-1)],p1=center[Math.min(stations,i+1)],T={x:p1.x-p0.x,z:p1.z-p0.z},tl=Math.hypot(T.x,T.z);
   if(tl<1e-7)throw new Error("Mittellinie besitzt eine undefinierte Tangente bei Station "+i+".");
-  T.x/=tl;T.z/=tl;const N={x:-T.z,z:T.x},hits=[];
-  for(let k=0;k<boundary.length;k++){
-   const p=boundary[k],q=boundary[(k+1)%boundary.length],dp=dot({x:p.x-C.x,z:p.z-C.z},N),dq=dot({x:q.x-C.x,z:q.z-C.z},N);
-   if((dp<0&&dq>0)||(dp>0&&dq<0)){const f=dp/(dp-dq),x=p.x+(q.x-p.x)*f,z=p.z+(q.z-p.z)*f;hits.push({x,z,d:dot({x:x-C.x,z:z-C.z},N)});}
-  }
-  hits.sort((a,b)=>a.d-b.d);
-  const unique=hits.filter((p,k)=>k===0||Math.hypot(p.x-hits[k-1].x,p.z-hits[k-1].z)>1e-5),neg=unique.filter(p=>p.d< -1e-5),pos=unique.filter(p=>p.d>1e-5);
-  if(!neg.length||!pos.length)throw new Error("Querschnitt "+i+" schneidet die Kontur nicht auf beiden Seiten.");
-  sections.push({a:neg[neg.length-1],b:pos[0],t});
+  T.x/=tl;T.z/=tl;const N={x:-T.z,z:T.x};
+  const aa=branchHit(A,C,N,L),bb=branchHit(B,C,N,R);
+  if(!aa||!bb)throw new Error("Querschnitt "+i+" trifft Leading Edge und Trailing Edge nicht eindeutig.");
+  const sideA=dot({x:aa.x-C.x,z:aa.z-C.z},N),sideB=dot({x:bb.x-C.x,z:bb.z-C.z},N);
+  if(sideA*sideB>=-1e-8)throw new Error("Querschnitt "+i+" liegt nicht zwischen den beiden getrennten Konturhälften.");
+  sections.push({a:aa,b:bb,t});
  }
  const orient=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
  const intersects=(a,b,c,d)=>{const e=1e-7,o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);return ((o1>e&&o2< -e)||(o1< -e&&o2>e))&&((o3>e&&o4< -e)||(o3< -e&&o4>e));};
@@ -472,7 +484,11 @@ function makeFin7SpineFoilMesh(interactive=false){
  const addQuad=(a,b,c,d)=>indices.push(a,b,d,b,c,d);
  const top=[],bottom=[],row=chordSteps+1;
  for(let i=0;i<=stations;i++){
-  const sec=sections[i],topRow=[],bottomRow=[],thickness=frontThicknessAt(sec.t);
+  const sec=sections[i],topRow=[],bottomRow=[];
+  // Front-profile position follows actual normalized fin height, not spine arc length.
+  const localHeight=Math.max(0,Math.min(1,((sec.a.z+sec.b.z)*.5)/span));
+  let thickness=frontThicknessAt(localHeight);
+  if(i===stations)thickness=0;
   for(let j=0;j<=chordSteps;j++){
    const u=j/chordSteps,x=sec.a.x+(sec.b.x-sec.a.x)*u,z=sec.a.z+(sec.b.z-sec.a.z)*u,f=profile(u,thickness),cant=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;
    topRow.push(addVertex(x,f.top+cant,z));bottomRow.push(addVertex(x,f.bottom+cant,z));
