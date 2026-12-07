@@ -446,8 +446,6 @@ function makeFin7SpineFoilMesh(interactive=false){
  const arc=path=>{let d=0;const out=[{...path[0],d:0}];for(let i=1;i<path.length;i++){d+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);out.push({...path[i],d});}if(d<1e-6)throw new Error("Konturpfad ist degeneriert.");return {out,total:d};};
  const A=arc(boundary.slice(0,tip+1)),B=arc(boundary.slice(tip).reverse());
  const sample=(path,t)=>{const target=t*path.total;let i=1;while(i<path.out.length&&path.out[i].d<target)i++;const p=path.out[Math.min(i,path.out.length-1)],q=path.out[Math.max(0,i-1)],f=(target-q.d)/Math.max(1e-9,p.d-q.d);return {x:q.x+(p.x-q.x)*f,z:q.z+(p.z-q.z)*f};};
- const stations=interactive?36:120,chordSteps=interactive?18:36,sections=[],center=[];
- for(let i=0;i<=stations;i++){const t=i/stations,L=sample(A,t),R=sample(B,t);center.push({x:(L.x+R.x)*.5,z:(L.z+R.z)*.5});}
  // Die beiden Konturhälften laufen jeweils von der Root zur Spitze.
  // Wir koppeln gleiche normierte Bogenlängen (0–100 %) direkt miteinander.
  // Dadurch hängt die Querschnittszuordnung nicht von einer Normalen ab,
