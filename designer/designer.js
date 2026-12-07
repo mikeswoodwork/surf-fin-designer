@@ -536,7 +536,11 @@ function makeFin7SpineFoilMesh(interactive=false){
   const thickness=frontThicknessAt(sec.t);
   for(let j=0;j<=chordSteps;j++){
    const u=j/chordSteps,x=sec.a.x+(sec.b.x-sec.a.x)*u,z=sec.a.z+(sec.b.z-sec.a.z)*u,f=profile(u,thickness),cant=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;
-   topRow.push(addVertex(x,f.top+cant,z));bottomRow.push(addVertex(x,f.bottom+cant,z));
+   const topIndex=addVertex(x,f.top+cant,z);
+   topRow.push(topIndex);
+   // At the leading and trailing edges both foil skins meet exactly; share
+   // their vertex instead of adding zero-thickness side-wall geometry.
+   bottomRow.push((j===0||j===chordSteps)?topIndex:addVertex(x,f.bottom+cant,z));
   }
   top.push(topRow);bottom.push(bottomRow);
  }
@@ -544,13 +548,17 @@ function makeFin7SpineFoilMesh(interactive=false){
   addQuad(top[i][j],top[i+1][j],top[i+1][j+1],top[i][j+1]);
   addQuad(bottom[i][j],bottom[i][j+1],bottom[i+1][j],bottom[i+1][j+1]);
  }
- for(let i=0;i<regularRows-1;i++){
-  addQuad(top[i][0],bottom[i][0],bottom[i+1][0],top[i+1][0]);
-  addQuad(top[i][chordSteps],top[i+1][chordSteps],bottom[i+1][chordSteps],bottom[i][chordSteps]);
- }
- for(let j=0;j<chordSteps;j++){
-  addQuad(top[0][j],top[0][j+1],bottom[0][j+1],bottom[0][j]);
-  if(!collapsedTip){const last=regularRows-1;addQuad(top[last][j],bottom[last][j],bottom[last][j+1],top[last][j+1]);}
+ // Root and optional tip caps close the foil shell. Their first/last
+ // chordwise cells are triangles because the skins share the LE/TE vertices.
+ const root=0;
+ indices.push(top[root][1],bottom[root][1],top[root][0]);
+ for(let j=1;j<chordSteps-1;j++)addQuad(top[root][j],top[root][j+1],bottom[root][j+1],bottom[root][j]);
+ indices.push(top[root][chordSteps-1],top[root][chordSteps],bottom[root][chordSteps-1]);
+ if(!collapsedTip){
+  const last=regularRows-1;
+  indices.push(top[last][0],bottom[last][1],top[last][1]);
+  for(let j=1;j<chordSteps-1;j++)addQuad(top[last][j],bottom[last][j],bottom[last][j+1],top[last][j+1]);
+  indices.push(top[last][chordSteps-1],bottom[last][chordSteps-1],top[last][chordSteps]);
  }
  let tipVertex=null;
  if(collapsedTip){
@@ -560,8 +568,7 @@ function makeFin7SpineFoilMesh(interactive=false){
    indices.push(top[last][j],tipVertex,top[last][j+1]);
    indices.push(bottom[last][j],bottom[last][j+1],tipVertex);
   }
-  indices.push(top[last][0],bottom[last][0],tipVertex);
-  indices.push(top[last][chordSteps],tipVertex,bottom[last][chordSteps]);
+  // LE/TE edges are already shared between the two foil skins.
  }
  // Diagnostics use the exact same normalized paths and paired stations as the foil.
  for(let i=1;i<center.length;i++)diagLine(diagnosticSpinePositions,center[i-1],center[i]);
