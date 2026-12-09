@@ -1631,7 +1631,7 @@ function outlineSpanY(){
  return Math.max(1,maxY);
 }
 function splineIntersections(y){
- const shape=getOutlinePoints(),freeSingleFin=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
+ const shape=getOutlinePoints(),freeSingleFin=state.setup==="single"&&["fin7","fin15"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
  const span=freeSingleFin?outlineSpanY():shape.height;
  return bezierHitsAt(shape.segments||[],y*span/state.height);
 }
@@ -1644,7 +1644,7 @@ function outlineAt(v){
  const p=getOutlinePoints(),t=Math.max(0,Math.min(1,v)),y=t*state.height;
  const freeSingleFin=state.setup==="single"&&["fin7","fin15"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
  const bezierParameterGeometry=state.template==="fin37";
- // Fin 7 freeform and Fin 37 parameter edits use the Bezier segments as the
+ // Fin 7 and Fin 15 freeform, plus Fin 37 parameter edits, use the Bezier segments as the
  // authoritative outline. Do not let stale imported edge samples override them.
  if(!freeSingleFin&&!bezierParameterGeometry&&p.lead?.length&&p.trail?.length){
   const sample=edge=>{const target=y;let i=edge.findIndex(q=>q[1]>=target);if(i===0)return edge[0][0];if(i<0)return edge[edge.length-1][0];const a=edge[i-1],b=edge[i],d=b[1]-a[1];return d?a[0]+(b[0]-a[0])*(target-a[1])/d:a[0];};
