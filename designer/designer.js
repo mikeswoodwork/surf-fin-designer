@@ -212,7 +212,7 @@ function applyControlValue(id,value){
  const [,label,min,max]=def;let next=Number(value);if(!Number.isFinite(next))return;next=Math.max(min,Math.min(max,next));
  const old=Number(state[id]??0);if(next===old)return;
   const freeSingleFin=["fin7","fin15","fin37","fin21","fin20"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
-  const bezierParameterGeometry=freeSingleFin;
+  const bezierParameterGeometry=freeSingleFin||state.template==="fin37";
   if(id==="height"){
    const scale=next/old;
    if(bezierParameterGeometry){
