@@ -617,3 +617,9 @@ body.settings-open{overflow:hidden!important}
 .sampling-key i{display:inline-block;width:13px;height:3px;border-radius:2px}
 .sampling-blue{background:#35aaff}.sampling-green{background:#55d68b}.sampling-red{background:#ff554b}.sampling-orange{background:#ffb347}
 @media(max-width:700px){.sampling-debug{gap:5px 8px;font-size:9px;padding:6px 5px}.sampling-key{display:inline-flex}.sampling-key i{width:11px}}
+
+/* v3.51 – local 3D warning for intersecting leading/trailing edges */
+.contour-intersection-notice{position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100% - 28px));box-sizing:border-box;padding:17px 19px;border:1px solid #c88745;border-radius:10px;background:rgba(24,35,40,.97);box-shadow:0 12px 36px rgba(0,0,0,.38);display:flex;flex-direction:column;gap:8px;color:#f2e8dc;text-align:left;pointer-events:none}
+.contour-intersection-notice[hidden]{display:none!important}
+.contour-intersection-notice strong{font-size:13px;color:#f0b36f;line-height:1.35}
+.contour-intersection-notice span{font-size:11px;line-height:1.55;color:#e2e5e3}
