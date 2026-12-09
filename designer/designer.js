@@ -325,7 +325,19 @@ function applyBaseLateral(v){state.baseLateral=Math.max(-5,Math.min(5,Number(v))
 $("base-lateral").addEventListener("input",e=>applyBaseLateral(e.target.value));$("base-lateral").addEventListener("change",()=>{update();finishFinlabHistoryAction();});$("base-lateral-value").addEventListener("input",e=>{if(e.target.value!=="")applyBaseLateral(e.target.value);});$("base-lateral-value").addEventListener("change",()=>{update();finishFinlabHistoryAction();});
 $("base-position-toggle").addEventListener("click",()=>{$("base-position-controls").hidden=!$("base-position-controls").hidden;$("base-position-toggle").textContent=$("base-position-controls").hidden?"Position anpassen":"Position schließen";});
 let scene,camera,renderer,controls,finMesh,finBaseGroup,grid,viewMode="3d";
-let samplingDiagnosticGroup=null,samplingFoilGrid=null;
+let samplingDiagnosticGroup=null,samplingFoilGrid=null,contourIntersectionNotice=null;
+function setContourIntersectionNotice(visible){
+ const host=document.getElementById("viewport");if(!host)return;
+ if(!contourIntersectionNotice){
+  contourIntersectionNotice=document.createElement("div");
+  contourIntersectionNotice.className="contour-intersection-notice";
+  contourIntersectionNotice.setAttribute("role","alert");
+  contourIntersectionNotice.setAttribute("aria-live","assertive");
+  contourIntersectionNotice.innerHTML='<strong>Keine realistische Finnenform möglich</strong><span>Leading Edge und Trailing Edge schneiden sich. Bitte korrigiere die Konturen, damit eine 3D-Darstellung erzeugt werden kann.</span>';
+  host.appendChild(contourIntersectionNotice);
+ }
+ contourIntersectionNotice.hidden=!visible;
+}
 function syncSamplingVisibility(){const diag=document.getElementById('sampling-toggle'),foil=document.getElementById('foil-grid-toggle');if(samplingDiagnosticGroup)samplingDiagnosticGroup.visible=diag?diag.checked:true;if(samplingFoilGrid)samplingFoilGrid.visible=foil?foil.checked:true;}
 function bindSamplingControls(){const diag=document.getElementById('sampling-toggle'),foil=document.getElementById('foil-grid-toggle');if(diag)diag.addEventListener('change',syncSamplingVisibility);if(foil)foil.addEventListener('change',syncSamplingVisibility);}
 window.finlabGetGridVisible=()=>!!grid?.visible;
@@ -335,7 +347,7 @@ applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape");
 const controlsPanel=document.querySelector(".controls");document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab,.tab-panel").forEach(n=>n.classList.remove("active"));b.classList.add("active");$("panel-"+b.dataset.tab).classList.add("active");controlsPanel?.classList.toggle("export-mode",b.dataset.tab==="export");applyViewLayout(b.dataset.tab);}));
 state.basePosition=35;
 state.baseLateral=0;
-function init3d(){const host=$("viewport");try{scene=new THREE.Scene();scene.background=new THREE.Color("#14232c");camera=new THREE.PerspectiveCamera(35,1,.1,3000);camera.position.set(220,170,260);renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;host.innerHTML="";host.appendChild(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(120,180,150);scene.add(key);const fill=new THREE.DirectionalLight(0x8fb6c4,1.1);fill.position.set(-150,30,-100);scene.add(fill);grid=new THREE.GridHelper(260,26,0x52636a,0x30434c);grid.rotation.x=Math.PI/2;grid.position.set(0,0,-15);scene.add(grid);resize();if(window.ResizeObserver)new ResizeObserver(resize).observe(host);else window.addEventListener("resize",resize);animate();}catch(err){host.innerHTML='<div class="preview-error"><strong>3D-Vorschau konnte nicht gestartet werden.</strong><span>'+String(err.message||err)+'</span><small>Bitte Safari neu laden oder WebGL in den Geräteeinstellungen prüfen.</small></div>';console.error("FINLAB 3D init:",err);}}
+function init3d(){const host=$("viewport");try{scene=new THREE.Scene();scene.background=new THREE.Color("#14232c");camera=new THREE.PerspectiveCamera(35,1,.1,3000);camera.position.set(220,170,260);renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;host.innerHTML="";host.appendChild(renderer.domElement);contourIntersectionNotice=null;setContourIntersectionNotice(false);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;scene.add(new THREE.HemisphereLight(0xffffff,0x53616a,2));const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(120,180,150);scene.add(key);const fill=new THREE.DirectionalLight(0x8fb6c4,1.1);fill.position.set(-150,30,-100);scene.add(fill);grid=new THREE.GridHelper(260,26,0x52636a,0x30434c);grid.rotation.x=Math.PI/2;grid.position.set(0,0,-15);scene.add(grid);resize();if(window.ResizeObserver)new ResizeObserver(resize).observe(host);else window.addEventListener("resize",resize);animate();}catch(err){host.innerHTML='<div class="preview-error"><strong>3D-Vorschau konnte nicht gestartet werden.</strong><span>'+String(err.message||err)+'</span><small>Bitte Safari neu laden oder WebGL in den Geräteeinstellungen prüfen.</small></div>';console.error("FINLAB 3D init:",err);}}
 function resize(){if(!renderer)return;const w=$("viewport").clientWidth,h=$("viewport").clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 function fitCameraToFin(){
  if(!camera||!controls||!finMesh)return;
@@ -524,6 +536,13 @@ function makeFin7SpineFoilMesh(interactive=false){
   }
  };
  validateContourPath(A);validateContourPath(B);
+ // Leading Edge und Trailing Edge dürfen sich nicht kreuzen. Der gemeinsame Endpunkt an der Finnen-Spitze ist erlaubt.
+ const samePoint=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)<1e-6;
+ for(let i=0;i<A.out.length-1;i++)for(let j=0;j<B.out.length-1;j++){
+  const sharedTip=i===A.out.length-2&&j===B.out.length-2&&samePoint(A.out[A.out.length-1],B.out[B.out.length-1]);
+  if(sharedTip)continue;
+  if(intersects(A.out[i],A.out[i+1],B.out[j],B.out[j+1]))throw new Error("LE_TE_INTERSECTION: Leading Edge und Trailing Edge schneiden sich. Keine realistische Finnenform möglich.");
+ }
  for(let i=0;i<sections.length-1;i++){
   if(sections[i].length<1e-5)throw new Error("Querschnitt "+i+" besitzt nahezu keine Länge.");
   const ds=Math.hypot(center[i+1].x-center[i].x,center[i+1].z-center[i].z);
@@ -811,7 +830,7 @@ function makeFin(interactive=false,historyRestore=false){samplingDiagnosticGroup
  addDiagnosticLines(result.diagnosticSpinePositions,0x35aaff,1);
  addDiagnosticLines(result.diagnosticNormalPositions,0xff554b,1);
  const hitGeo=new THREE.BufferGeometry();hitGeo.setAttribute("position",new THREE.Float32BufferAttribute(result.diagnosticHitPositions,3));const hitPoints=new THREE.Points(hitGeo,new THREE.PointsMaterial({color:0xffb347,size:7,sizeAttenuation:false,depthTest:false,depthWrite:false}));hitPoints.renderOrder=21;hitPoints.frustumCulled=false;diagnosticGroup.add(hitPoints);samplingDiagnosticGroup=diagnosticGroup;finMesh.add(diagnosticGroup);syncSamplingVisibility();
- result.geo.computeBoundingBox();const bounds=result.geo.boundingBox;finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);setGeometryStatus("Diagnose: Blau=Spine · Grün=Konturen · Rot=Querschnitte · Orange=Querschnitt-Endpunkte · "+result.stations+" Stationen","success");if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin();return;}catch(error){console.error("FINLAB Fin-7 Spine-Foil fehlgeschlagen:",error);setGeometryStatus("Spine-Foil abgebrochen: "+(error?.message||error)+" · Keine Legacy-Ersatzgeometrie angezeigt","error");return;}}
+ setContourIntersectionNotice(false);result.geo.computeBoundingBox();const bounds=result.geo.boundingBox;finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);setGeometryStatus("Diagnose: Blau=Spine · Grün=Konturen · Rot=Querschnitte · Orange=Querschnitt-Endpunkte · "+result.stations+" Stationen","success");if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin();return;}catch(error){console.error("FINLAB Fin-7 Spine-Foil fehlgeschlagen:",error);const contourCrossing=String(error?.message||error).includes("LE_TE_INTERSECTION:");setContourIntersectionNotice(contourCrossing);setGeometryStatus(contourCrossing?"Ungültige Kontur: Leading Edge und Trailing Edge schneiden sich.":"Spine-Foil abgebrochen: "+(error?.message||error)+" · Keine Legacy-Ersatzgeometrie angezeigt","error");return;}}
  // Two foil surfaces; z is span, x is chord, y is thickness.
  for(let side=0;side<2;side++){for(let i=0;i<=segments;i++){const v=i/segments,z=H*v;const edges=outlineAt(v);/* Fin 25 physical mesh always follows the actual outline A–D–C. The virtual B anchor is retained only as metadata for the foil reference and must never widen the mesh root row. */const leading=edges[0],chord=edges[1]-edges[0];for(let j=0;j<=chordSteps;j++){const u=j/chordSteps,x=leading+u*chord;const taper=Math.pow(Math.max(0,1-v),.85);const maxT=i===segments?Math.max(frontThicknessAt(v),.1):frontThicknessAt(v);const f=profile(u,maxT);const foilY=(side===0?f.top:f.bottom);const cantShift=state.finType==="side"?z*Math.tan((state.cant||0)*Math.PI/180):0;const y=foilY+cantShift;verts.push(x,y,z);}}}
  const row=chordSteps+1,layer=(segments+1)*row;
