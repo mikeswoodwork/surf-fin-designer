@@ -211,8 +211,8 @@ function applyControlValue(id,value){
  const def=[...definitions,...foilDefs].find(d=>d[0]===id);if(!def)return;
  const [,label,min,max]=def;let next=Number(value);if(!Number.isFinite(next))return;next=Math.max(min,Math.min(max,next));
  const old=Number(state[id]??0);if(next===old)return;
-  const freeFin7=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
-  const bezierParameterGeometry=freeFin7||state.template==="fin37";
+  const freeSingleFin=state.setup==="single"&&["fin7","fin15"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
+  const bezierParameterGeometry=freeSingleFin||state.template==="fin37";
   if(id==="height"){
    const scale=next/old;
    if(bezierParameterGeometry){
@@ -234,7 +234,7 @@ function applyControlValue(id,value){
   }
  if(id==="thickness"){const front=getFrontSpline(),scale=next/old;front.forEach(seg=>seg.forEach(p=>p[0]*=scale));}
  state[id]=next;
- if(freeFin7)syncFreeformOutlineGeometry();
+ if(freeSingleFin)syncFreeformOutlineGeometry();
  if($(id))$(id).value=fmtNum(next);if($(id+"-value")&&document.activeElement!==$(id+"-value"))$(id+"-value").value=fmtLength(next);
  if($(id+"-out"))$(id+"-out").textContent=fmtLength(next)+(id==="cant"?"°":" "+unitLabel());
  if(!controlFrame)controlFrame=requestAnimationFrame(()=>{controlFrame=0;update({interactive:true});});
@@ -470,12 +470,12 @@ function addFin25CutPlaneOverlay(mesh){
  for(const [x,z] of [[Cx,Cz],[Dx,Dz]]){const marker=new THREE.Mesh(new THREE.SphereGeometry(1.8,12,8),new THREE.MeshBasicMaterial({color:0xffc36c,depthTest:false}));marker.position.set(x,0,z);marker.renderOrder=22;group.add(marker);}
  mesh.add(group);
 }
-function freeformFin7HasMultipleScanlineIntervals(){
- if(!(state.setup==="single"&&state.template==="fin7"&&userPrefs.outlineEditMode==="freeform"))return false;
+function freeformSingleFinHasMultipleScanlineIntervals(){
+ if(!(state.setup==="single"&&["fin7","fin15"].includes(state.template)&&userPrefs.outlineEditMode==="freeform"))return false;
  const n=160,span=outlineSpanY();for(let i=1;i<n;i++){const hits=bezierHitsAt(getOutlinePoints().segments||[],span*i/n);if(hits.length>2)return true;}return false;
 }
-function makeFin7SpineFoilMesh(interactive=false){
- const shape=getOutlinePoints(),segs=shape?.segments||[],src=sourceSplines.fin7;
+function makeSingleSpineFoilMesh(interactive=false){
+ const shape=getOutlinePoints(),segs=shape?.segments||[],src=sourceSplines[state.template]||sourceSplines.fin7;
  if(segs.length<2)throw new Error("Bézier-Kontur fehlt oder ist unvollständig.");
  const scale=state.base/(shape.base||src.base),tipCorrection=state.tip,shiftCorrection=state.sweep-(shape.sweep||0)*scale,span=Math.max(1,shape.height||state.height),heightScale=state.height/span; // Tip chord is defined at the analytically detected rightmost point, not at maximum span.
  const bezierSplit=(seg,t)=>{
@@ -869,15 +869,15 @@ function attachFin7SamplingDiagnostics(target,diagnostics){
  target.add(group);samplingDiagnosticGroup=group;syncSamplingVisibility();
 }
 function makeFin(interactive=false,historyRestore=false){setContourIntersectionNotice(false);setFoilBuildNotice(null);if(samplingDiagnosticGroup?.parent===scene){scene.remove(samplingDiagnosticGroup);disposeMeshTree(samplingDiagnosticGroup);if(finMesh===samplingDiagnosticGroup)finMesh=null;}samplingDiagnosticGroup=null;samplingFoilGrid=null;if(finMesh){scene.remove(finMesh);disposeMeshTree(finMesh);finMesh=null;}
- const freeFin7=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform",outlineShape=getOutlinePoints(),H=state.height*(freeFin7?outlineSpanY()/Math.max(1,outlineShape.height||state.height):1),B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?(historyRestore?120:48):(state.setup==="twin"&&state.template==="fin25"?220:1000),chordSteps=interactive?(historyRestore?18:10):(state.setup==="twin"&&state.template==="fin25"?24:36),verts=[],indices=[];
- if(state.setup==="single"&&state.template==="fin7"){try{const result=makeFin7SpineFoilMesh(interactive),mat=new THREE.MeshStandardMaterial({color:0x55595b,roughness:.48,metalness:.04,side:THREE.DoubleSide});finMesh=new THREE.Mesh(result.geo,mat);finMesh.rotation.x=-Math.PI/2;const gridGeo=new THREE.BufferGeometry();gridGeo.setAttribute("position",new THREE.Float32BufferAttribute(result.gridPositions,3));const gridMat=new THREE.LineBasicMaterial({color:0xf4eadb,transparent:true,opacity:.9,depthTest:true,depthWrite:false});const foilGrid=new THREE.LineSegments(gridGeo,gridMat);samplingFoilGrid=foilGrid;foilGrid.renderOrder=3;foilGrid.frustumCulled=false;finMesh.add(foilGrid);const secGeo=new THREE.BufferGeometry();secGeo.setAttribute("position",new THREE.Float32BufferAttribute(result.sectionLines,3));const secMat=new THREE.LineBasicMaterial({color:0xff554b,transparent:true,opacity:.95,depthTest:true,depthWrite:false});const sectionOverlay=new THREE.LineSegments(secGeo,secMat);sectionOverlay.renderOrder=4;sectionOverlay.frustumCulled=false;finMesh.add(sectionOverlay);
+ const freeSingleFin=state.setup==="single"&&["fin7","fin15"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform",outlineShape=getOutlinePoints(),H=state.height*(freeSingleFin?outlineSpanY()/Math.max(1,outlineShape.height||state.height):1),B=state.base,T=state.tip,S=state.sweep,th=state.thickness,segments=interactive?(historyRestore?120:48):(state.setup==="twin"&&state.template==="fin25"?220:1000),chordSteps=interactive?(historyRestore?18:10):(state.setup==="twin"&&state.template==="fin25"?24:36),verts=[],indices=[];
+ if(state.setup==="single"&&["fin7","fin15"].includes(state.template)){try{const result=makeSingleSpineFoilMesh(interactive),mat=new THREE.MeshStandardMaterial({color:0x55595b,roughness:.48,metalness:.04,side:THREE.DoubleSide});finMesh=new THREE.Mesh(result.geo,mat);finMesh.rotation.x=-Math.PI/2;const gridGeo=new THREE.BufferGeometry();gridGeo.setAttribute("position",new THREE.Float32BufferAttribute(result.gridPositions,3));const gridMat=new THREE.LineBasicMaterial({color:0xf4eadb,transparent:true,opacity:.9,depthTest:true,depthWrite:false});const foilGrid=new THREE.LineSegments(gridGeo,gridMat);samplingFoilGrid=foilGrid;foilGrid.renderOrder=3;foilGrid.frustumCulled=false;finMesh.add(foilGrid);const secGeo=new THREE.BufferGeometry();secGeo.setAttribute("position",new THREE.Float32BufferAttribute(result.sectionLines,3));const secMat=new THREE.LineBasicMaterial({color:0xff554b,transparent:true,opacity:.95,depthTest:true,depthWrite:false});const sectionOverlay=new THREE.LineSegments(secGeo,secMat);sectionOverlay.renderOrder=4;sectionOverlay.frustumCulled=false;finMesh.add(sectionOverlay);
  const diagnosticGroup=new THREE.Group();
  const addDiagnosticLines=(coords,color,opacity=1)=>{const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(coords,3));const m=new THREE.LineBasicMaterial({color,transparent:opacity<1,opacity,depthTest:false,depthWrite:false});const line=new THREE.LineSegments(g,m);line.renderOrder=20;line.frustumCulled=false;diagnosticGroup.add(line);};
  addDiagnosticLines(result.diagnosticContourPositions,0x55d68b,.98);
  addDiagnosticLines(result.diagnosticSpinePositions,0x35aaff,1);
  addDiagnosticLines(result.diagnosticNormalPositions,0xff554b,1);
  const hitGeo=new THREE.BufferGeometry();hitGeo.setAttribute("position",new THREE.Float32BufferAttribute(result.diagnosticHitPositions,3));const hitPoints=new THREE.Points(hitGeo,new THREE.PointsMaterial({color:0xffb347,size:7,sizeAttenuation:false,depthTest:false,depthWrite:false}));hitPoints.renderOrder=21;hitPoints.frustumCulled=false;diagnosticGroup.add(hitPoints);samplingDiagnosticGroup=diagnosticGroup;finMesh.add(diagnosticGroup);syncSamplingVisibility();
- setContourIntersectionNotice(false);result.geo.computeBoundingBox();const bounds=result.geo.boundingBox;finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);setGeometryStatus("Diagnose: Blau=Spine · Grün=Konturen · Rot=Querschnitte · Orange=Querschnitt-Endpunkte · "+result.stations+" Stationen","success");if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin();return;}catch(error){console.error("FINLAB Fin-7 Spine-Foil fehlgeschlagen:",error);const diagnostic=error?.diagnostics||null,contourCrossing=error?.code==="LE_TE_INTERSECTION";setContourIntersectionNotice(contourCrossing);if(diagnostic?.kind==="section-intersections"){
+ setContourIntersectionNotice(false);result.geo.computeBoundingBox();const bounds=result.geo.boundingBox;finMesh.position.set(-(bounds.min.x+bounds.max.x)/2,-(bounds.min.z+bounds.max.z)/2,0);scene.add(finMesh);setGeometryStatus("Diagnose: Blau=Spine · Grün=Konturen · Rot=Querschnitte · Orange=Querschnitt-Endpunkte · "+result.stations+" Stationen","success");if(grid)grid.position.set(0,0,finMesh.position.z-15);updateFinBase();if(!interactive)fitCameraToFin();return;}catch(error){console.error("FINLAB Singlefin Spine-Foil fehlgeschlagen:",error);const diagnostic=error?.diagnostics||null,contourCrossing=error?.code==="LE_TE_INTERSECTION";setContourIntersectionNotice(contourCrossing);if(diagnostic?.kind==="section-intersections"){
  const group=new THREE.Group(),addLines=(coords,color,opacity=1)=>{if(!coords?.length)return;const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(coords,3));const m=new THREE.LineBasicMaterial({color,transparent:opacity<1,opacity,depthTest:false,depthWrite:false});const line=new THREE.LineSegments(g,m);line.renderOrder=25;line.frustumCulled=false;group.add(line);};
  addLines(diagnostic.diagnosticContourPositions,0x55d68b,.98);addLines(diagnostic.diagnosticSpinePositions,0x35aaff,1);addLines(diagnostic.diagnosticNormalPositions,0xff554b,.85);addLines(diagnostic.diagnosticCrossingPositions,0xff554b,1);
  if(diagnostic.diagnosticHitPositions?.length){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(diagnostic.diagnosticHitPositions,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({color:0xffb347,size:7,sizeAttenuation:false,depthTest:false,depthWrite:false}));pts.renderOrder=27;pts.frustumCulled=false;group.add(pts);}
@@ -1631,8 +1631,8 @@ function outlineSpanY(){
  return Math.max(1,maxY);
 }
 function splineIntersections(y){
- const shape=getOutlinePoints(),freeFin7=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
- const span=freeFin7?outlineSpanY():shape.height;
+ const shape=getOutlinePoints(),freeSingleFin=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
+ const span=freeSingleFin?outlineSpanY():shape.height;
  return bezierHitsAt(shape.segments||[],y*span/state.height);
 }
 function getOutlinePoints(){
@@ -1642,11 +1642,11 @@ function getOutlinePoints(){
 }
 function outlineAt(v){
  const p=getOutlinePoints(),t=Math.max(0,Math.min(1,v)),y=t*state.height;
- const freeFin7=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
+ const freeSingleFin=state.setup==="single"&&["fin7","fin15"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
  const bezierParameterGeometry=state.template==="fin37";
  // Fin 7 freeform and Fin 37 parameter edits use the Bezier segments as the
  // authoritative outline. Do not let stale imported edge samples override them.
- if(!freeFin7&&!bezierParameterGeometry&&p.lead?.length&&p.trail?.length){
+ if(!freeSingleFin&&!bezierParameterGeometry&&p.lead?.length&&p.trail?.length){
   const sample=edge=>{const target=y;let i=edge.findIndex(q=>q[1]>=target);if(i===0)return edge[0][0];if(i<0)return edge[edge.length-1][0];const a=edge[i-1],b=edge[i],d=b[1]-a[1];return d?a[0]+(b[0]-a[0])*(target-a[1])/d:a[0];};
   const rootWidth=Math.max(1e-6,p.base||(p.trail[0][0]-p.lead[0][0])),scale=state.base/rootWidth,offset=state.sweep*t,rootX=p.lead[0][0];return [(sample(p.lead)-rootX)*scale+rootX+offset,(sample(p.trail)-rootX)*scale+rootX+offset];
  }
@@ -1670,19 +1670,19 @@ function outlineViewMap(){
  const displayPoint=p=>outlineDisplayPoint(p);
  const pts=[];segs.forEach(seg=>{for(let i=0;i<=80;i++)pts.push(displayPoint(bezierPoint(seg,i/80)));});
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
- const freeFin7=isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
+ const freeSingleFin=state.setup==="single"&&["fin7","fin15"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
  let minX,minY,scale,ox,oy,maxX,maxY;
- if(freeFin7&&outlineFixedViewTransform){
+ if(freeSingleFin&&outlineFixedViewTransform){
   ({minX,minY,maxX,maxY,scale,ox,oy}=outlineFixedViewTransform);
  }else{
   const rawMinX=Math.min(...xs),rawMaxX=Math.max(...xs),rawMinY=Math.min(0,...ys),rawMaxY=Math.max(state.height,...ys);
-  if(freeFin7){
+  if(freeSingleFin){
    const padX=Math.max(24,(rawMaxX-rawMinX)*.18),padY=Math.max(24,state.height*.18);
    minX=rawMinX-padX;maxX=rawMaxX+padX;minY=rawMinY-padY;maxY=rawMaxY+padY;
   }else{minX=rawMinX;maxX=rawMaxX;minY=rawMinY;maxY=rawMaxY;}
   scale=Math.min(290/Math.max(1,maxX-minX),330/Math.max(1,maxY-minY));
   ox=(320-(maxX-minX)*scale)/2;oy=(360-(maxY-minY)*scale)/2;
-  if(freeFin7)outlineFixedViewTransform={minX,minY,maxX,maxY,scale,ox,oy};
+  if(freeSingleFin)outlineFixedViewTransform={minX,minY,maxX,maxY,scale,ox,oy};
  }
  const toScreen=([x,y])=>[ox+(x-minX)*scale,360-oy-(y-minY)*scale];
  const displayToSvg=[scale,0,0,-scale,ox-minX*scale,360-oy+minY*scale];
