@@ -549,7 +549,7 @@ function makeSingleSpineFoilMesh(interactive=false){
  };
  const transformPath=(points,side)=>{
   const sign=side==="leading"?-1:1;
-  return points.map(p=>{const q=transformFinOutlinePoint([p.x,p.z],{shape,source:src,state,side:sign,tipCorrection,sweepCorrection:shiftCorrection});return {x:q.x,z:q.z};});
+  return points.map(p=>{const q=transformFinOutlinePoint([p.x,p.z],{shape,source:src,state,side:sign,tipCorrection:state.tip-sourceTipWidth,sweepCorrection:shiftCorrection});return {x:q.x,z:q.z};});
  };
  const arc=path=>{
   if(path.length<2)throw new Error("Leading Edge oder Trailing Edge enthält zu wenige Punkte.");
