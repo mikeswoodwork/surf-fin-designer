@@ -119,7 +119,7 @@ function saveDesign(){
  try{
   const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
   if(true){
-   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?22:state.template==="fin37"?13:7,state:cloneData(state),referenceImage,referenceCalibration,referenceOrientation,referenceVisible,referenceOpacity,outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect,quadFin:state.setup==="quad"?quadFin:null,quadRatio:state.setup==="quad"?quadRatio:null,quadMode:state.setup==="quad"?quadMode:null,quadBoxBase:state.setup==="quad"?quadBoxBase:null,quadBoxes:state.setup==="quad"?cloneData(quadBoxes):null,quadBoxPositions:state.setup==="quad"?cloneData(quadBoxPositions):null};
+   const snapshot={geometrySchemaVersion:state.template==="fin25"&&state.setup==="twin"?23:state.template==="fin37"?14:8,state:cloneData(state),referenceImage,referenceCalibration,referenceOrientation,referenceVisible,referenceOpacity,outlinePoints:cloneData(outlinePoints),foilSpline:cloneData(foilSpline),frontSpline:cloneData(frontSpline),importedOutline:cloneData(importedOutline),importedAspect,quadFin:state.setup==="quad"?quadFin:null,quadRatio:state.setup==="quad"?quadRatio:null,quadMode:state.setup==="quad"?quadMode:null,quadBoxBase:state.setup==="quad"?quadBoxBase:null,quadBoxes:state.setup==="quad"?cloneData(quadBoxes):null,quadBoxPositions:state.setup==="quad"?cloneData(quadBoxPositions):null};
    const activeKey=designKey(),previousSnapshot=all[activeKey];
    queueFinlabHistory(historyKey(),previousSnapshot,snapshot);
    all[activeKey]=snapshot;
@@ -158,7 +158,7 @@ function restoreDesign(setup,finType){try{const all=JSON.parse(localStorage.getI
   state.keelBevelCut=Math.max(0,Math.min(200,startX-oldEnd));
   saved.state.keelBevelCut=state.keelBevelCut;saved.geometrySchemaVersion=12;all[key]=saved;
  }
- const expectedGeometryVersion=state.template==="fin37"?(13):(state.template==="fin25"&&setup==="twin"?22:7);
+ const expectedGeometryVersion=state.template==="fin37"?(14):(state.template==="fin25"&&setup==="twin"?23:8);
  if(isBuiltIn&&saved.geometrySchemaVersion!==expectedGeometryVersion){
   // Rebuild legacy built-in outlines from the canonical source once.
   // Preserve dimensions/settings, but discard coordinates corrupted by prior migrations.
@@ -265,15 +265,6 @@ $("foilType").addEventListener("change",e=>{state.foilType=e.target.value;update
 $("setup").addEventListener("change",e=>{
  if(e.target.value===state.setup)return;
  saveDesign();
- if(e.target.value==="sidebites"){
-  const all=JSON.parse(localStorage.getItem(DESIGN_STORAGE_KEY)||"{}");
-  state.setup="sidebites";state.finType="side";state.template=["fin37","fin21","fin20"].includes(all._sidebitesTemplate)?all._sidebitesTemplate:"fin37";
-  const restored=restoreDesign("sidebites","side");
-  if(!restored)startFreshSetup("sidebites");
-  enforceSetupRules();ensureFin37NativeOrientation();restoreControlsFromState();renderExportFinList();update();
-  requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
-  return;
- }
  if(e.target.value==="quad"){quadFin="front";quadRatio=.75;quadMode="proportional";quadBoxBase=null;quadBoxes={front:"futures",rear:"futures-half"};}
  startFreshSetup(e.target.value);enforceSetupRules();syncOutlineEditorMode();ensureFin37NativeOrientation();state.basePosition=35;restoreControlsFromState();saveDesign();$("model-label").textContent=e.target.selectedOptions[0].text+" · "+(state.finType==="center"?"Centerfin":"Sidefin");update();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
 });
@@ -2643,4 +2634,4 @@ $("reset").addEventListener("click",()=>{
  }
  restoreControlsFromState();syncInputs();syncQuadControls();update();saveDesign();
 });
-bindOutlineEditor();syncOutlineEditorMode();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(isOutlineFreeformSupported())outlineFixedViewTransform=null;if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();bindSamplingControls();init3d();update();if(initialSetup==="sidebites")saveDesign();refreshHistoryButtons();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
+bindOutlineEditor();syncOutlineEditorMode();bindProfileEditors();bindPointKeyboard();bindReferenceImage();bindSettings();configureAutosaveInterval();prepareSetupEntry(initialSetup);const initialDesignRestored=restoreDesign(initialSetup,initialSetup==="single"?"center":"side");if(!initialDesignRestored){outlinePoints=defaultOutline();templateValues();}if(isOutlineFreeformSupported())outlineFixedViewTransform=null;if(params.get("test")==="usbox"){state.setup="single";state.finType="center";state.template="fin7";state.box="usbox";state.basePosition=35;outlinePoints=null;importedOutline=null;}enforceSetupRules();restoreControlsFromState();if((state.template!=="custom"||state.setup==="sidebites")&&!outlinePoints)templateValues();buildControls();bindSamplingControls();init3d();update();if(initialSetup==="sidebites")saveDesign();refreshHistoryButtons();requestAnimationFrame(()=>applyViewLayout(document.querySelector(".tab.active")?.dataset.tab||"shape"));
