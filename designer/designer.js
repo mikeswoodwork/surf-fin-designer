@@ -2180,10 +2180,44 @@ function bindOutlineEditor(){
   return bestDistance<=38?best:null;
  };
  svg.addEventListener("pointerdown",e=>{if(!isOutlineFreeformSupported()||userPrefs.outlineEditMode!=="freeform")return;const handle=nearestOutlineHandle(e.clientX,e.clientY);if(!handle)return;e.preventDefault();e.stopPropagation();dragPoint={seg:Number(handle.dataset.seg),cp:Number(handle.dataset.cp),pointerId:e.pointerId,map:outlineViewMap()};selectEditorPoint("outline",dragPoint.seg,dragPoint.cp);svg.setPointerCapture(e.pointerId);requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg='"+selectedPoint.seg+"'][data-cp='"+selectedPoint.cp+"']");h?.focus({preventScroll:true});});});
- svg.addEventListener("pointermove",e=>{if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;outlinePending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};if(outlineFrame)return;outlineFrame=requestAnimationFrame(()=>{outlineFrame=0;const job=outlinePending;if(!job||!dragPoint||dragPoint.pointerId!==job.pointerId)return;const pt=svg.createSVGPoint();pt.x=job.x;pt.y=job.y;const local=pt.matrixTransform(svg.getScreenCTM().inverse()),map=dragPoint.map,p=snapEditorPoint(map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp)),seg=getOutlinePoints().segments[dragPoint.seg],cp=dragPoint.cp;markQuadRearEdited();if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(dragPoint.seg,cp,p);}else{seg[cp]=p;syncCoupledTangent(dragPoint.seg,cp);}syncOutlineParametersAfterEdit(false);$("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false);});});
+ const applyOutlineDrag=job=>{
+  if(!job||!dragPoint||dragPoint.pointerId!==job.pointerId)return;
+  const ctm=svg.getScreenCTM();if(!ctm)return;
+  const pt=svg.createSVGPoint();pt.x=job.x;pt.y=job.y;
+  const local=pt.matrixTransform(ctm.inverse()),map=dragPoint.map;
+  const p=snapEditorPoint(map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp));
+  const seg=getOutlinePoints().segments[dragPoint.seg],cp=dragPoint.cp;
+  if(!seg)return;
+  markQuadRearEdited();
+  if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(dragPoint.seg,cp,p);}
+  else{seg[cp]=p;syncCoupledTangent(dragPoint.seg,cp);}
+  syncOutlineParametersAfterEdit(false);
+  $("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false);
+ };
+ const queueOutlineDrag=e=>{
+  if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;
+  outlinePending={x:e.clientX,y:e.clientY,pointerId:e.pointerId};
+  if(outlineFrame)return;
+  outlineFrame=requestAnimationFrame(()=>{outlineFrame=0;const job=outlinePending;outlinePending=null;applyOutlineDrag(job);});
+ };
+ // Listen on window as well as relying on pointer capture. Safari/iPad can
+ // occasionally drop SVG pointer delivery when a dragged handle approaches
+ // or crosses the SVG viewport edge.
+ window.addEventListener("pointermove",queueOutlineDrag,true);
  svg.addEventListener("click",e=>{if(isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform"&&outlineAddPointArmed){if(insertOutlinePointAt(e.clientX,e.clientY)){disarmOutlinePointInsert();syncOutlineEditorMode();}}});
  svg.addEventListener("dblclick",e=>{if(!isOutlineFreeformSupported()||userPrefs.outlineEditMode!=="freeform"||Date.now()-outlineLastInsertAt<400)return;e.preventDefault();insertOutlinePointAt(e.clientX,e.clientY);});
- const finish=e=>{if(dragPoint&&dragPoint.pointerId===e.pointerId){dragPoint=null;syncOutlineParametersAfterEdit(true);update();finishFinlabHistoryAction();}};svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);svg.addEventListener("lostpointercapture",()=>{dragPoint=null;});
+ const finish=e=>{
+  if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;
+  if(outlineFrame){cancelAnimationFrame(outlineFrame);outlineFrame=0;}
+  const pending=outlinePending;outlinePending=null;if(pending)applyOutlineDrag(pending);
+  dragPoint=null;
+  try{if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);}catch{}
+  syncOutlineParametersAfterEdit(true);update();finishFinlabHistoryAction();
+ };
+ window.addEventListener("pointerup",finish,true);
+ window.addEventListener("pointercancel",finish,true);
+ // Do not cancel a drag on lostpointercapture: window-level pointer tracking
+ // continues it, which avoids a dropped tip handle at the viewport boundary.
 
 }
 
