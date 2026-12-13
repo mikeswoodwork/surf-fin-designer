@@ -1730,8 +1730,13 @@ function outlineViewMap(){
  // Freeze model mapping at map creation. state dimensions are synchronized
  // during dragging; reading live values here caused pointer/tangent drift.
  const mapState={height:state.height,base:state.base,tip:state.tip,sweep:state.sweep};
- const sweepCorrection=mapState.sweep-(shape.sweep||0);
- return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp,sideOverride)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=Number.isFinite(sideOverride)?sideOverride:outlineSideSign(raw);return inverseFinOutlinePoint(shown,{shape,state:mapState,side:sign,tipCorrection:mapState.tip-sourceTipWidth,sweepCorrection});}};
+ // Snapshot the outline reference dimensions too. During a freeform drag,
+ // syncOutlineParametersAfterEdit updates shape.height/base on every frame.
+ // Using that live object in the inverse transform makes the coordinate map
+ // move underneath the pointer, especially when a handle crosses the tip.
+ const mapShape=cloneData(shape);
+ const sweepCorrection=mapState.sweep-(mapShape.sweep||0);
+ return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp,sideOverride)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=Number.isFinite(sideOverride)?sideOverride:outlineSideSign(raw);return inverseFinOutlinePoint(shown,{shape:mapShape,state:mapState,side:sign,tipCorrection:mapState.tip-sourceTipWidth,sweepCorrection});}};
 }
 function bezierOutlinePath(map){
  const segs=getOutlinePoints().segments;if(!segs?.length)return "";
