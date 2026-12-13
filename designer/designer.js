@@ -212,7 +212,7 @@ function applyControlValue(id,value){
  const [,label,min,max]=def;let next=Number(value);if(!Number.isFinite(next))return;next=Math.max(min,Math.min(max,next));
  const old=Number(state[id]??0);if(next===old)return;
   const freeSingleFin=["fin7","fin15","fin37","fin21","fin20"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
-  const bezierParameterGeometry=freeSingleFin||state.template==="fin37";
+  const bezierParameterGeometry=freeSingleFin||state.template==="fin37"||(state.setup==="twin"&&state.template==="fin25");
   if(id==="height"){
    const scale=next/old;
    if(bezierParameterGeometry){
@@ -227,8 +227,9 @@ function applyControlValue(id,value){
   }
   if(id==="base"&&bezierParameterGeometry){
    const shape=getOutlinePoints(),segs=shape.segments||[],rootX=segs[0]?.[0]?.[0]??0,scale=next/old;
-   // Scale the complete outline and all tangent handles from the leading-edge
-   // root datum. This keeps the root chord and the Bézier contour coincident.
+   // Root-chord changes are horizontal (X) scaling, never spanwise (Y).
+   // Apply the same rule to Fin 37 and the special Fin 25 keel geometry.
+   // Scale every anchor and tangent around the leading-edge root datum.
    segs.forEach(seg=>seg.forEach(p=>{p[0]=rootX+(p[0]-rootX)*scale;}));
    shape.base=Math.max(1,(shape.base||old)*scale);
   }
