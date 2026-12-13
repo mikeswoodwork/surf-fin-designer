@@ -494,11 +494,16 @@ function inverseFinOutlinePoint(point,{shape,state:dimensions,side=0,tipCorrecti
 function validateFinTransformModel(){
  const shape={base:100,height:100,sweep:0,segments:[[[0,0],[0,30],[0,70],[0,100]],[[100,100],[100,70],[100,30],[100,0]]]};
  const dims={base:120,height:150,sweep:20};
- const rootA=transformFinOutlinePoint([0,0],{shape,state:dims,side:-1});
- const rootB=transformFinOutlinePoint([100,0],{shape,state:dims,side:1});
- const tipA=transformFinOutlinePoint([50,100],{shape,state:dims,side:-1});
+ const rootA=transformFinOutlinePoint([0,0],{shape,state:dims,side:-1,tipCorrection:12});
+ const rootB=transformFinOutlinePoint([100,0],{shape,state:dims,side:1,tipCorrection:12});
+ const tipA=transformFinOutlinePoint([50,100],{shape,state:dims,side:-1,tipCorrection:12});
  if(Math.abs((rootB.x-rootA.x)-120)>1e-6)throw new Error("Root-Chord-Transformation verletzt die Basisbreite.");
- if(Math.abs(tipA.z-150)>1e-6||Math.abs(tipA.x-70)>1e-6)throw new Error("Höhen- oder Sweep-Transformation ist nicht unabhängig.");
+ if(Math.abs(tipA.z-150)>1e-6||Math.abs(tipA.x-64)>1e-6)throw new Error("Höhen- oder Sweep-Transformation ist nicht unabhängig.");
+ for(const side of [-1,1])for(const point of [[4,0],[18,25],[63,68],[96,100]]){
+  const shown=transformFinOutlinePoint(point,{shape,state:dims,side,tipCorrection:12});
+  const restored=inverseFinOutlinePoint([shown.x,shown.z],{shape,state:dims,side,tipCorrection:12});
+  if(Math.abs(restored[0]-point[0])>1e-8||Math.abs(restored[1]-point[1])>1e-8)throw new Error("Vorwärts- und Rücktransformation sind nicht invers.");
+ }
  return true;
 }
 window.finlabValidateTransform=validateFinTransformModel;
@@ -516,7 +521,7 @@ function makeSingleSpineFoilMesh(interactive=false){
  const derivativeRootsX=seg=>{
   // Root-anchored scaling is nonlinear along the span. Bracket every local
   // maximum after applying the exact transform, then refine it numerically.
-  const xAt=t=>{const p=bezierPoint(seg,t);return transformFinOutlinePoint(p,{shape,source:src,state,side:0,tipCorrection:state.tip-sourceTipWidth,sweepCorrection:shiftCorrection}).x;};
+  const xAt=t=>{const p=bezierPoint(seg,t);return transformFinOutlinePoint(p,{shape,source:src,state,side:outlineSideSign(p),tipCorrection:state.tip-sourceTipWidth,sweepCorrection:shiftCorrection}).x;};
   const roots=[],steps=96,values=Array.from({length:steps+1},(_,i)=>xAt(i/steps));
   for(let i=1;i<steps;i++)if(values[i]>=values[i-1]&&values[i]>=values[i+1]){
    let lo=(i-1)/steps,hi=(i+1)/steps;
