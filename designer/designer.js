@@ -1731,7 +1731,7 @@ function outlineViewMap(){
  // during dragging; reading live values here caused pointer/tangent drift.
  const mapState={height:state.height,base:state.base,tip:state.tip,sweep:state.sweep};
  const sweepCorrection=mapState.sweep-(shape.sweep||0);
- return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw);return inverseFinOutlinePoint(shown,{shape,state:mapState,side:sign,tipCorrection:mapState.tip-sourceTipWidth,sweepCorrection});}};
+ return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp,sideOverride)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=Number.isFinite(sideOverride)?sideOverride:outlineSideSign(raw);return inverseFinOutlinePoint(shown,{shape,state:mapState,side:sign,tipCorrection:mapState.tip-sourceTipWidth,sweepCorrection});}};
 }
 function bezierOutlinePath(map){
  const segs=getOutlinePoints().segments;if(!segs?.length)return "";
@@ -2179,13 +2179,13 @@ function bindOutlineEditor(){
   for(const el of candidates){const p=svg.createSVGPoint();p.x=Number(el.getAttribute("cx"));p.y=Number(el.getAttribute("cy"));const screen=p.matrixTransform(svg.getScreenCTM());const distance=Math.hypot(screen.x-clientX,screen.y-clientY);if(distance<bestDistance){bestDistance=distance;best=el;}}
   return bestDistance<=38?best:null;
  };
- svg.addEventListener("pointerdown",e=>{if(!isOutlineFreeformSupported()||userPrefs.outlineEditMode!=="freeform")return;const handle=nearestOutlineHandle(e.clientX,e.clientY);if(!handle)return;e.preventDefault();e.stopPropagation();dragPoint={seg:Number(handle.dataset.seg),cp:Number(handle.dataset.cp),pointerId:e.pointerId,map:outlineViewMap()};selectEditorPoint("outline",dragPoint.seg,dragPoint.cp);svg.setPointerCapture(e.pointerId);requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg='"+selectedPoint.seg+"'][data-cp='"+selectedPoint.cp+"']");h?.focus({preventScroll:true});});});
+ svg.addEventListener("pointerdown",e=>{if(!isOutlineFreeformSupported()||userPrefs.outlineEditMode!=="freeform")return;const handle=nearestOutlineHandle(e.clientX,e.clientY);if(!handle)return;e.preventDefault();e.stopPropagation();dragPoint={seg:Number(handle.dataset.seg),cp:Number(handle.dataset.cp),side:outlineSideSign(getOutlinePoints().segments[Number(handle.dataset.seg)][Number(handle.dataset.cp)]),pointerId:e.pointerId,map:outlineViewMap()};selectEditorPoint("outline",dragPoint.seg,dragPoint.cp);svg.setPointerCapture(e.pointerId);requestAnimationFrame(()=>{const h=document.querySelector("#outline-handles .handle-hit[data-seg='"+selectedPoint.seg+"'][data-cp='"+selectedPoint.cp+"']");h?.focus({preventScroll:true});});});
  const applyOutlineDrag=job=>{
   if(!job||!dragPoint||dragPoint.pointerId!==job.pointerId)return;
   const ctm=svg.getScreenCTM();if(!ctm)return;
   const pt=svg.createSVGPoint();pt.x=job.x;pt.y=job.y;
   const local=pt.matrixTransform(ctm.inverse()),map=dragPoint.map;
-  const p=snapEditorPoint(map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp));
+  const p=snapEditorPoint(map.toModel([local.x,local.y],dragPoint.seg,dragPoint.cp,dragPoint.side));
   const seg=getOutlinePoints().segments[dragPoint.seg],cp=dragPoint.cp;
   if(!seg)return;
   markQuadRearEdited();
