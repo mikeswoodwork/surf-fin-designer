@@ -467,21 +467,29 @@ function freeformSingleFinHasMultipleScanlineIntervals(){
 }
 // Shared dimensional transform for the canonical fin outline.
 // Coordinates are in the outline's native X/span plane; side is -1 for LE and +1 for TE.
-function transformFinOutlinePoint(point,{shape,source,state:dimensions,side=0,tipCorrection=0,sweepCorrection=null}={}){
+function finOutlineTransformMetrics(shape,dimensions){
  const segments=shape?.segments||[],first=segments[0]?.[0],last=segments[segments.length-1]?.[3];
  const nativeHeight=Math.max(1,Number(shape?.height)||Number(dimensions?.height)||1);
- const nativeBase=Math.max(1e-6,Number(shape?.base)||Number(source?.base)||1);
+ const nativeBase=Math.max(1e-6,Number(shape?.base)||Number(dimensions?.base)||1);
  const targetBase=Math.max(1e-6,Number(dimensions?.base)||nativeBase);
  const targetHeight=Math.max(1e-6,Number(dimensions?.height)||nativeHeight);
- const t=Math.max(0,Math.min(1,Number(point?.[1]||0)/nativeHeight));
- const smooth=t*t*(3-2*t);
- const fade=1-smooth;
  const rootCenter=first&&last?(first[0]+last[0])*.5:0;
- const baseScale=targetBase/nativeBase;
- const rootScale=1+(baseScale-1)*fade;
+ return {nativeHeight,nativeBase,targetBase,targetHeight,rootCenter,baseScale:targetBase/nativeBase};
+}
+function transformFinOutlinePoint(point,{shape,source,state:dimensions,side=0,tipCorrection=0,sweepCorrection=null}={}){
+ const m=finOutlineTransformMetrics(shape,dimensions),t=Math.max(0,Math.min(1,Number(point?.[1]||0)/m.nativeHeight));
+ const fade=1-t*t*(3-2*t),rootScale=1+(m.baseScale-1)*fade;
  const sweep=Number.isFinite(sweepCorrection)?sweepCorrection:(Number(dimensions?.sweep)||0)-(Number(shape?.sweep)||0);
  const tip=Number(tipCorrection)||0;
- return {x:rootCenter+(Number(point[0])-rootCenter)*rootScale+sweep*t+Math.sign(side)*tip*t*.5,z:Number(point[1])*targetHeight/nativeHeight,t,rootWeight:fade};
+ return {x:m.rootCenter+(Number(point[0])-m.rootCenter)*rootScale+sweep*t+Math.sign(side)*tip*t*.5,z:Number(point[1])*m.targetHeight/m.nativeHeight,t,rootWeight:fade};
+}
+function inverseFinOutlinePoint(point,{shape,state:dimensions,side=0,tipCorrection=0,sweepCorrection=null}={}){
+ const m=finOutlineTransformMetrics(shape,dimensions),z=Number(point?.[1]),y=z*m.nativeHeight/m.targetHeight;
+ const t=Math.max(0,Math.min(1,y/m.nativeHeight)),fade=1-t*t*(3-2*t),rootScale=1+(m.baseScale-1)*fade;
+ const sweep=Number.isFinite(sweepCorrection)?sweepCorrection:(Number(dimensions?.sweep)||0)-(Number(shape?.sweep)||0);
+ const tip=Number(tipCorrection)||0;
+ const x=m.rootCenter+(Number(point[0])-sweep*t-Math.sign(side)*tip*t*.5-m.rootCenter)/rootScale;
+ return [x,y];
 }
 function validateFinTransformModel(){
  const shape={base:100,height:100,sweep:0,segments:[[[0,0],[0,30],[0,70],[0,100]],[[100,100],[100,70],[100,30],[100,0]]]};
@@ -497,7 +505,7 @@ window.finlabValidateTransform=validateFinTransformModel;
 function makeSingleSpineFoilMesh(interactive=false){
  const shape=getOutlinePoints(),segs=shape?.segments||[],src=sourceSplines[state.template]||sourceSplines.fin7;
  if(segs.length<2)throw new Error("Bézier-Kontur fehlt oder ist unvollständig.");
- const scale=state.base/(shape.base||src.base),span=Math.max(1,shape.height||state.height),shiftCorrection=state.sweep-(shape.sweep||0); // Tip chord is defined at the analytically detected rightmost point, not at maximum span.
+ const span=Math.max(1,shape.height||state.height),shiftCorrection=state.sweep-(shape.sweep||0); // Tip chord is defined at the rightmost point after the shared dimensional transform.
  const bezierSplit=(seg,t)=>{
   const mix=(a,b)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
   const p01=mix(seg[0],seg[1]),p12=mix(seg[1],seg[2]),p23=mix(seg[2],seg[3]);
@@ -506,13 +514,15 @@ function makeSingleSpineFoilMesh(interactive=false){
  };
  const reverseBezier=seg=>[[...seg[3]],[...seg[2]],[...seg[1]],[...seg[0]]];
  const derivativeRootsX=seg=>{
-  // The actual displayed X coordinate includes the current sweep transform.
-  const k=shiftCorrection/span,coordinate=seg.map(p=>p[0]*scale+p[1]*k);
-  const [x0,x1,x2,x3]=coordinate;
-  const a=-x0+3*x1-3*x2+x3,b=3*x0-6*x1+3*x2,c=-3*x0+3*x1;
-  const A=3*a,B=2*b,C=c,roots=[];
-  if(Math.abs(A)<1e-12){if(Math.abs(B)>1e-12){const t=-C/B;if(t>1e-9&&t<1-1e-9)roots.push(t);}}
-  else{const d=B*B-4*A*C;if(d>=0){const q=Math.sqrt(d),t1=(-B-q)/(2*A),t2=(-B+q)/(2*A);if(t1>1e-9&&t1<1-1e-9)roots.push(t1);if(t2>1e-9&&t2<1-1e-9)roots.push(t2);}}
+  // Root-anchored scaling is nonlinear along the span. Bracket every local
+  // maximum after applying the exact transform, then refine it numerically.
+  const xAt=t=>{const p=bezierPoint(seg,t);return transformFinOutlinePoint(p,{shape,source:src,state,side:0,tipCorrection:state.tip-sourceTipWidth,sweepCorrection:shiftCorrection}).x;};
+  const roots=[],steps=96,values=Array.from({length:steps+1},(_,i)=>xAt(i/steps));
+  for(let i=1;i<steps;i++)if(values[i]>=values[i-1]&&values[i]>=values[i+1]){
+   let lo=(i-1)/steps,hi=(i+1)/steps;
+   for(let q=0;q<36;q++){const a=lo+(hi-lo)*.38196601125,b=hi-(hi-lo)*.38196601125;if(xAt(a)<xAt(b))lo=a;else hi=b;}
+   roots.push((lo+hi)*.5);
+  }
   return roots;
  };
  // Find the true rightmost point of the cubic contour, not the nearest of
@@ -520,7 +530,7 @@ function makeSingleSpineFoilMesh(interactive=false){
  let tipHit=null;
  for(let si=0;si<segs.length;si++){
   const candidates=[0,...derivativeRootsX(segs[si]),1].sort((a,b)=>a-b);
-  for(const t of candidates){const p=bezierPoint(segs[si],t),displayX=p[0]*scale+p[1]*shiftCorrection/span;if(!tipHit||displayX>tipHit.displayX+1e-9)tipHit={si,t,p,displayX};}
+  for(const t of candidates){const p=bezierPoint(segs[si],t),displayX=transformFinOutlinePoint(p,{shape,source:src,state,side:0,tipCorrection:state.tip-sourceTipWidth,sweepCorrection:shiftCorrection}).x;if(!tipHit||displayX>tipHit.displayX+1e-9)tipHit={si,t,p,displayX};}
  }
  if(!tipHit||tipHit.si<0||tipHit.si>segs.length-1)throw new Error("Analytisches X-Maximum der Finnenkontur fehlt.");
  let leftSegments=[],rightSegments=[];
@@ -1661,23 +1671,29 @@ function getOutlinePoints(){
  return outlinePoints;
 }
 function outlineAt(v){
- const p=getOutlinePoints(),t=Math.max(0,Math.min(1,v)),y=t*state.height;
+ const p=getOutlinePoints(),t=Math.max(0,Math.min(1,v));
  const freeSingleFin=["fin7","fin15","fin37","fin21","fin20"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
- const bezierParameterGeometry=state.template==="fin37";
- // Fin 7 and Fin 15 freeform, plus Fin 37 parameter edits, use the Bezier segments as the
- // authoritative outline. Do not let stale imported edge samples override them.
- if(!freeSingleFin&&!bezierParameterGeometry&&p.lead?.length&&p.trail?.length){
-  const sample=edge=>{const target=y;let i=edge.findIndex(q=>q[1]>=target);if(i===0)return edge[0][0];if(i<0)return edge[edge.length-1][0];const a=edge[i-1],b=edge[i],d=b[1]-a[1];return d?a[0]+(b[0]-a[0])*(target-a[1])/d:a[0];};
-  const rootWidth=Math.max(1e-6,p.base||(p.trail[0][0]-p.lead[0][0])),scale=state.base/rootWidth,offset=state.sweep*t,rootX=p.lead[0][0];return [(sample(p.lead)-rootX)*scale+rootX+offset,(sample(p.trail)-rootX)*scale+rootX+offset];
+ // Built-in Bezier outlines are the canonical source in both editing modes.
+ // Legacy sampled imports remain supported when no canonical segment data exists.
+ if(!p.segments?.length&&!freeSingleFin&&p.lead?.length&&p.trail?.length){
+  const y=t*state.height,sample=edge=>{let i=edge.findIndex(q=>q[1]>=y);if(i===0)return edge[0][0];if(i<0)return edge[edge.length-1][0];const a=edge[i-1],b=edge[i],d=b[1]-a[1];return d?a[0]+(b[0]-a[0])*(y-a[1])/d:a[0];};
+  const rootWidth=Math.max(1e-6,p.base||(p.trail[0][0]-p.lead[0][0])),scale=state.base/rootWidth,offset=state.sweep*t,rootX=p.lead[0][0];
+  return [(sample(p.lead)-rootX)*scale+rootX+offset,(sample(p.trail)-rootX)*scale+rootX+offset];
  }
- const sampleY=Math.min(y,state.height-1e-4),hits=splineIntersections(sampleY);if(hits.length===0)return [0,0];
- const s=sourceSplines[state.template]||sourceSplines.fin37,scale=state.base/(p.base||s.base);
- if(hits.length===1){const x=hits[0]*scale,tipCorrection=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(p.sweep||0)*scale)*t;return [x+shift-tipCorrection,x+shift+tipCorrection];}
- const left=hits[0]*scale,right=hits[hits.length-1]*scale;
- const tipCorrection=(state.tip-sourceTipWidth)*t*.5,shift=(state.sweep-(p.sweep||0)*scale)*t;
- // Fin 37 retains the native PDF direction: LE is the first/root point at x=0,
- // TE is the last/root point at x=-base. Do not mirror or rotate its side view.
- return state.template==="fin37"?[right+shift+tipCorrection,left+shift-tipCorrection]:[left+shift-tipCorrection,right+shift+tipCorrection];
+ const shape=p,src=sourceSplines[state.template]||sourceSplines.fin37,nativeHeight=Math.max(1,shape.height||src.height);
+ const nativeY=Math.min(t*nativeHeight,nativeHeight-1e-4),hits=bezierHitsAt(shape.segments||[],nativeY);
+ if(!hits.length)return [0,0];
+ const tipCorrection=state.tip-sourceTipWidth;
+ const transformed=hits.map(x=>({x,side:x>=(shape.segments[0][0][0]+shape.segments[shape.segments.length-1][3][0])*.5?1:-1}));
+ if(transformed.length===1){
+  const q=transformFinOutlinePoint([transformed[0].x,nativeY],{shape,source:src,state,side:0,tipCorrection});
+  return [q.x-tipCorrection*t*.5,q.x+tipCorrection*t*.5];
+ }
+ const left=transformed[0],right=transformed[transformed.length-1];
+ const a=transformFinOutlinePoint([left.x,nativeY],{shape,source:src,state,side:left.side,tipCorrection});
+ const b=transformFinOutlinePoint([right.x,nativeY],{shape,source:src,state,side:right.side,tipCorrection});
+ // Preserve Fin 37's native PDF direction while using the identical transform as Freehand.
+ return state.template==="fin37"?[b.x,a.x]:[a.x,b.x];
 }
 function sweepOffset(y,s){return state.sweep*(y/s.height);}
 function pointSlope(points,k){return 0;}
@@ -1708,8 +1724,9 @@ function outlineViewMap(){
  const displayToSvg=[scale,0,0,-scale,ox-minX*scale,360-oy+minY*scale];
  // Freeze model mapping at map creation. state dimensions are synchronized
  // during dragging; reading live values here caused pointer/tangent drift.
- const mapHeight=state.height,mapBase=state.base,mapTip=state.tip,mapSweep=state.sweep,shapeHeight=shape.height||src.height,shapeBase=shape.base||src.base;
- return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw),sc=mapBase/shapeBase,t=shown[1]/mapHeight,tip=(mapTip-sourceTipWidth)*t*.5,shift=(mapSweep-(shape.sweep||0)*sc)*t;return [(shown[0]-shift-sign*tip)/sc,shown[1]*shapeHeight/mapHeight];}};
+ const mapState={height:state.height,base:state.base,tip:state.tip,sweep:state.sweep};
+ const sweepCorrection=mapState.sweep-(shape.sweep||0);
+ return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=outlineSideSign(raw);return inverseFinOutlinePoint(shown,{shape,state:mapState,side:sign,tipCorrection:mapState.tip-sourceTipWidth,sweepCorrection});}};
 }
 function bezierOutlinePath(map){
  const segs=getOutlinePoints().segments;if(!segs?.length)return "";
