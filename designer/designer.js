@@ -1669,8 +1669,12 @@ function outlineAt(v){
  // Legacy sampled imports remain supported when no canonical segment data exists.
  if(!p.segments?.length&&!freeSingleFin&&p.lead?.length&&p.trail?.length){
   const y=t*state.height,sample=edge=>{let i=edge.findIndex(q=>q[1]>=y);if(i===0)return edge[0][0];if(i<0)return edge[edge.length-1][0];const a=edge[i-1],b=edge[i],d=b[1]-a[1];return d?a[0]+(b[0]-a[0])*(y-a[1])/d:a[0];};
-  const rootWidth=Math.max(1e-6,p.base||(p.trail[0][0]-p.lead[0][0])),scale=state.base/rootWidth,offset=state.sweep*t,rootX=p.lead[0][0];
-  return [(sample(p.lead)-rootX)*scale+rootX+offset,(sample(p.trail)-rootX)*scale+rootX+offset];
+  const rootWidth=Math.max(1e-6,p.base||Math.abs(p.trail[0][0]-p.lead[0][0])),scale=state.base/rootWidth,offset=state.sweep*t;
+  // Legacy sampled outlines use the same centered, root-weighted horizontal
+  // stretch as canonical Bézier outlines: full effect at the root, fading to
+  // zero at the tip. Never pin one rail as the scaling origin.
+  const rootCenter=(p.lead[0][0]+p.trail[0][0])*.5,fade=1-t*t*(3-2*t),rootScale=1+(scale-1)*fade;
+  return [(sample(p.lead)-rootCenter)*rootScale+rootCenter+offset,(sample(p.trail)-rootCenter)*rootScale+rootCenter+offset];
  }
  const shape=p,src=sourceSplines[state.template]||sourceSplines.fin37,nativeHeight=Math.max(1,shape.height||src.height);
  const nativeY=Math.min(t*nativeHeight,nativeHeight-1e-4),hits=bezierHitsAt(shape.segments||[],nativeY);
