@@ -1799,11 +1799,11 @@ function bindRepresentativeEditor(svg){
  svg.addEventListener("pointerup",finish);svg.addEventListener("pointercancel",finish);
 }
 function isOutlineFreeformSupported(){const segments=getOutlinePoints()?.segments;return Array.isArray(segments)&&segments.length>0;}
-function drawOutlineHandles(refreshFields=true){
+function drawOutlineHandles(refreshFields=true,suppliedMap=null){
  const group=$("outline-handles"),tg=$("tangent-handles");if(!group||!tg)return;
  if(!isOutlineFreeformSupported()){group.replaceChildren();tg.replaceChildren();$("representative-handles")?.replaceChildren();return;}
  if(userPrefs.outlineEditMode!=="freeform"){group.replaceChildren();tg.replaceChildren();$("representative-handles")?.replaceChildren();if(refreshFields)updateTangentFields();return;}
- const segs=getOutlinePoints().segments,map=outlineViewMap(),els=[],lines=[],anchorHits=[],tangentHits=[];
+ const segs=getOutlinePoints().segments,map=suppliedMap||outlineViewMap(),els=[],lines=[],anchorHits=[],tangentHits=[];
  if(!Array.isArray(segs)){group.replaceChildren();tg.replaceChildren();selectedPoint=null;updateTangentFields();return;}
  segs.forEach((seg,si)=>{
   seg.forEach((p,pi)=>{
@@ -2191,7 +2191,7 @@ function bindOutlineEditor(){
   if(cp===0||cp===3){p[1]=Math.max(0,p[1]);syncBezierJoin(dragPoint.seg,cp,p);}
   else{seg[cp]=p;syncCoupledTangent(dragPoint.seg,cp);}
   syncOutlineParametersAfterEdit(false);
-  $("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false);
+  $("side-view-path").setAttribute("d",bezierOutlinePath(map));drawOutlineHandles(false,map);
  };
  const queueOutlineDrag=e=>{
   if(!dragPoint||dragPoint.pointerId!==e.pointerId)return;
