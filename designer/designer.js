@@ -465,14 +465,14 @@ function finOutlineTransformMetrics(shape,dimensions){
 }
 function transformFinOutlinePoint(point,{shape,source,state:dimensions,side=0,tipCorrection=0,sweepCorrection=null}={}){
  const m=finOutlineTransformMetrics(shape,dimensions),t=Math.max(0,Math.min(1,Number(point?.[1]||0)/m.nativeHeight));
- const fade=1-t*t*(3-2*t),rootScale=1+(m.baseScale-1)*fade;
+ const rootScale=m.baseScale;
  const sweep=Number.isFinite(sweepCorrection)?sweepCorrection:(Number(dimensions?.sweep)||0)-(Number(shape?.sweep)||0);
  const tip=Number(tipCorrection)||0;
- return {x:m.rootCenter+(Number(point[0])-m.rootCenter)*rootScale+sweep*t+Math.sign(side)*tip*t*.5,z:Number(point[1])*m.targetHeight/m.nativeHeight,t,rootWeight:fade};
+ return {x:m.rootCenter+(Number(point[0])-m.rootCenter)*rootScale+sweep*t+Math.sign(side)*tip*t*.5,z:Number(point[1])*m.targetHeight/m.nativeHeight,t,rootWeight:1};
 }
 function inverseFinOutlinePoint(point,{shape,state:dimensions,side=0,tipCorrection=0,sweepCorrection=null}={}){
  const m=finOutlineTransformMetrics(shape,dimensions),z=Number(point?.[1]),y=z*m.nativeHeight/m.targetHeight;
- const t=Math.max(0,Math.min(1,y/m.nativeHeight)),fade=1-t*t*(3-2*t),rootScale=1+(m.baseScale-1)*fade;
+ const t=Math.max(0,Math.min(1,y/m.nativeHeight)),rootScale=m.baseScale;
  const sweep=Number.isFinite(sweepCorrection)?sweepCorrection:(Number(dimensions?.sweep)||0)-(Number(shape?.sweep)||0);
  const tip=Number(tipCorrection)||0;
  const x=m.rootCenter+(Number(point[0])-sweep*t-Math.sign(side)*tip*t*.5-m.rootCenter)/rootScale;
@@ -1673,7 +1673,7 @@ function outlineAt(v){
   // Legacy sampled outlines use the same centered, root-weighted horizontal
   // stretch as canonical Bézier outlines: full effect at the root, fading to
   // zero at the tip. Never pin one rail as the scaling origin.
-  const rootCenter=(p.lead[0][0]+p.trail[0][0])*.5,fade=1-t*t*(3-2*t),rootScale=1+(scale-1)*fade;
+  const rootCenter=(p.lead[0][0]+p.trail[0][0])*.5,rootScale=scale;
   return [(sample(p.lead)-rootCenter)*rootScale+rootCenter+offset,(sample(p.trail)-rootCenter)*rootScale+rootCenter+offset];
  }
  const shape=p,src=sourceSplines[state.template]||sourceSplines.fin37,nativeHeight=Math.max(1,shape.height||src.height);
