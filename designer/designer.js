@@ -212,26 +212,12 @@ function applyControlValue(id,value){
  const [,label,min,max]=def;let next=Number(value);if(!Number.isFinite(next))return;next=Math.max(min,Math.min(max,next));
  const old=Number(state[id]??0);if(next===old)return;
   const freeSingleFin=["fin7","fin15","fin37","fin21","fin20"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
-  const bezierParameterGeometry=freeSingleFin||state.template==="fin37"||(state.setup==="twin"&&state.template==="fin25");
-  if(id==="height"){
+  // Keep the canonical Bézier control points unchanged when a dimensional
+  // parameter changes. The shared transform scales the rendered geometry.
+  // This avoids cumulative distortion and keeps all anchors/tangents coherent.
+  if(id==="height"&&frontSpline){
    const scale=next/old;
-   if(bezierParameterGeometry){
-    const shape=getOutlinePoints();
-    // In freeform mode the Bézier spline is the source geometry. Scale its
-    // span coordinates (including tangent handles) around the root datum so
-    // the 2D outline, anchors and 3D mesh all use the same physical geometry.
-    shape.segments.forEach(seg=>seg.forEach(p=>{p[1]*=scale;}));
-    shape.height=Math.max(1,(shape.height||old)*scale);
-   }
-   if(frontSpline)frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=scale));
-  }
-  if(id==="base"&&bezierParameterGeometry){
-   const shape=getOutlinePoints(),segs=shape.segments||[],rootX=segs[0]?.[0]?.[0]??0,scale=next/old;
-   // Root-chord changes are horizontal (X) scaling, never spanwise (Y).
-   // Apply the same rule to Fin 37 and the special Fin 25 keel geometry.
-   // Scale every anchor and tangent around the leading-edge root datum.
-   segs.forEach(seg=>seg.forEach(p=>{p[0]=rootX+(p[0]-rootX)*scale;}));
-   shape.base=Math.max(1,(shape.base||old)*scale);
+   frontSpline.forEach(seg=>seg.forEach(p=>p[1]*=scale));
   }
  if(id==="thickness"){const front=getFrontSpline(),scale=next/old;front.forEach(seg=>seg.forEach(p=>p[0]*=scale));}
  state[id]=next;
@@ -1705,11 +1691,26 @@ function sweepOffset(y,s){return state.sweep*(y/s.height);}
 function pointSlope(points,k){return 0;}
 function edgeX(points,y){return 0;}
 function outline(){const p=[],n=2500;for(let i=0;i<=n;i++){const v=i/n;p.push([outlineAt(v)[0],state.height*v]);}for(let i=n;i>=0;i--){const v=i/n;p.push([outlineAt(v)[1],state.height*v]);}return p;}
-function outlineSideSign(p){const hits=rawSplineIntersections(p[1]);if(hits.length<2)return 1;return p[0]>=(hits[0]+hits[hits.length-1])/2?1:-1;}
+function outlineSideSign(p,shape=getOutlinePoints()){
+ const segs=shape?.segments||[],first=segs[0]?.[0],last=segs[segs.length-1]?.[3];
+ if(!first||!last)return 1;
+ const rootCenter=(first[0]+last[0])*.5;
+ return Number(p?.[0])>=rootCenter?1:-1;
+}
 function outlineDisplayPoint(p,sign=outlineSideSign(p)){const shape=getOutlinePoints(),src=sourceSplines[state.template]||sourceSplines.fin37,q=transformFinOutlinePoint(p,{shape,source:src,state,side:sign,tipCorrection:state.tip-sourceTipWidth});return [q.x,q.z];}
 function outlineViewMap(){
  const shape=getOutlinePoints(),segs=shape.segments,src=sourceSplines[state.template]||sourceSplines.fin37;
- const displayPoint=p=>outlineDisplayPoint(p);
+ // Freeze both forward and inverse dimensional transforms for the lifetime
+ // of this view map. Re-rendered handles must use exactly the same mapping
+ // as pointer inversion, including Fin 25's special root/bevel geometry.
+ const mapState={height:state.height,base:state.base,tip:state.tip,sweep:state.sweep};
+ const mapShape=cloneData(shape),tipCorrection=mapState.tip-sourceTipWidth;
+ const sweepCorrection=mapState.sweep-(mapShape.sweep||0);
+ const mapSide=p=>outlineSideSign(p,mapShape);
+ const displayPoint=(p,side=mapSide(p))=>{
+  const q=transformFinOutlinePoint(p,{shape:mapShape,source:src,state:mapState,side,tipCorrection,sweepCorrection});
+  return [q.x,q.z];
+ };
  const pts=[];segs.forEach(seg=>{for(let i=0;i<=80;i++)pts.push(displayPoint(bezierPoint(seg,i/80)));});
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  const freeSingleFin=["fin7","fin15","fin37","fin21","fin20"].includes(state.template)&&isOutlineFreeformSupported()&&userPrefs.outlineEditMode==="freeform";
@@ -1717,9 +1718,9 @@ function outlineViewMap(){
  if(freeSingleFin&&outlineFixedViewTransform){
   ({minX,minY,maxX,maxY,scale,ox,oy}=outlineFixedViewTransform);
  }else{
-  const rawMinX=Math.min(...xs),rawMaxX=Math.max(...xs),rawMinY=Math.min(0,...ys),rawMaxY=Math.max(state.height,...ys);
+  const rawMinX=Math.min(...xs),rawMaxX=Math.max(...xs),rawMinY=Math.min(0,...ys),rawMaxY=Math.max(mapState.height,...ys);
   if(freeSingleFin){
-   const padX=Math.max(24,(rawMaxX-rawMinX)*.18),padY=Math.max(24,state.height*.18);
+   const padX=Math.max(24,(rawMaxX-rawMinX)*.18),padY=Math.max(24,mapState.height*.18);
    minX=rawMinX-padX;maxX=rawMaxX+padX;minY=rawMinY-padY;maxY=rawMaxY+padY;
   }else{minX=rawMinX;maxX=rawMaxX;minY=rawMinY;maxY=rawMaxY;}
   scale=Math.min(290/Math.max(1,maxX-minX),330/Math.max(1,maxY-minY));
@@ -1728,16 +1729,7 @@ function outlineViewMap(){
  }
  const toScreen=([x,y])=>[ox+(x-minX)*scale,360-oy-(y-minY)*scale];
  const displayToSvg=[scale,0,0,-scale,ox-minX*scale,360-oy+minY*scale];
- // Freeze model mapping at map creation. state dimensions are synchronized
- // during dragging; reading live values here caused pointer/tangent drift.
- const mapState={height:state.height,base:state.base,tip:state.tip,sweep:state.sweep};
- // Snapshot the outline reference dimensions too. During a freeform drag,
- // syncOutlineParametersAfterEdit updates shape.height/base on every frame.
- // Using that live object in the inverse transform makes the coordinate map
- // move underneath the pointer, especially when a handle crosses the tip.
- const mapShape=cloneData(shape);
- const sweepCorrection=mapState.sweep-(mapShape.sweep||0);
- return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp,sideOverride)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=Number.isFinite(sideOverride)?sideOverride:outlineSideSign(raw);return inverseFinOutlinePoint(shown,{shape:mapShape,state:mapState,side:sign,tipCorrection:mapState.tip-sourceTipWidth,sweepCorrection});}};
+ return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp,sideOverride)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=Number.isFinite(sideOverride)?sideOverride:mapSide(raw);return inverseFinOutlinePoint(shown,{shape:mapShape,state:mapState,side:sign,tipCorrection,sweepCorrection});}};
 }
 function bezierOutlinePath(map){
  const segs=getOutlinePoints().segments;if(!segs?.length)return "";
