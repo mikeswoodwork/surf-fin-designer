@@ -1707,6 +1707,7 @@ function outlineViewMap(){
  const mapShape=cloneData(shape),tipCorrection=mapState.tip-sourceTipWidth;
  const sweepCorrection=mapState.sweep-(mapShape.sweep||0);
  const mapSide=p=>outlineSideSign(p,mapShape);
+ const pointSides=segs.map(seg=>seg.map(p=>mapSide(p)));
  const displayPoint=(p,side=mapSide(p))=>{
   const q=transformFinOutlinePoint(p,{shape:mapShape,source:src,state:mapState,side,tipCorrection,sweepCorrection});
   return [q.x,q.z];
@@ -1729,7 +1730,7 @@ function outlineViewMap(){
  }
  const toScreen=([x,y])=>[ox+(x-minX)*scale,360-oy-(y-minY)*scale];
  const displayToSvg=[scale,0,0,-scale,ox-minX*scale,360-oy+minY*scale];
- return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p)),toModel:([x,y],si,cp,sideOverride)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=Number.isFinite(sideOverride)?sideOverride:mapSide(raw);return inverseFinOutlinePoint(shown,{shape:mapShape,state:mapState,side:sign,tipCorrection,sweepCorrection});}};
+ return {scale,minX,minY,ox,oy,displayToSvg,toDisplay:displayPoint,toSvgDisplay:toScreen,toSvg:(p,si,cp)=>toScreen(displayPoint(p,Number.isInteger(si)&&Number.isInteger(cp)?pointSides[si]?.[cp]:undefined)),toModel:([x,y],si,cp,sideOverride)=>{const shown=[(x-ox)/scale+minX,(360-y-oy)/scale+minY],raw=segs[si][cp],sign=Number.isFinite(sideOverride)?sideOverride:mapSide(raw);return inverseFinOutlinePoint(shown,{shape:mapShape,state:mapState,side:sign,tipCorrection,sweepCorrection});}};
 }
 function bezierOutlinePath(map){
  const segs=getOutlinePoints().segments;if(!segs?.length)return "";
